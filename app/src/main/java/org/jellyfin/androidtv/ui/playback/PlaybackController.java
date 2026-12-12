@@ -48,6 +48,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import kotlin.Lazy;
 import timber.log.Timber;
@@ -570,8 +571,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     /**
-     * Whether a track's language is the wanted one. Codes come in different forms for the same language: 2 letters
-     * from the settings ("en"), and 3 letters from files and the server, sometimes in two variants ("ger" and "deu").
+     * Whether a track's language is the wanted one. Codes come in different forms for the same language: the audio
+     * setting uses 2 letters ("en"), the subtitle setting 3 letters ("eng"), and files and the server use 3 letters,
+     * sometimes in two variants ("ger" and "deu").
      */
     private static boolean isSameLanguage(@NonNull String wanted, @Nullable String trackLanguage) {
         if (trackLanguage == null) return false;
@@ -661,12 +663,18 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     private int mLastIndex = -1;
+    private UUID mLastStartedItemId = null;
 
     private void startItem(BaseItemDto item, long position, StreamInfo response) {
         if (mVideoManager == null) {
             Timber.w("Video manager is null, can't start item");
             return;
         }
+
+        // A different item than the last one (next episode, other channel), not a restart of the same item
+        // after a quality change, an error retry or for burned-in subtitles
+        boolean isNewItem = !item.getId().equals(mLastStartedItemId);
+        mLastStartedItemId = item.getId();
 
         if (mCurrentIndex != mLastIndex) {
             clearPlaybackSessionOptions();
@@ -695,10 +703,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        // Get subtitle info and try to find a matching track based on user preferences
-        MediaSourceInfo mediaSource = response.getMediaSource();
-        Integer preferredSubtitleIndex = findPreferredSubtitleTrack(mediaSource);
-        mCurrentOptions.setSubtitleStreamIndex(preferredSubtitleIndex);
+        // Pick the subtitle track from the user's preference when an item starts. On a restart keep the track
+        // that was playing, so a subtitle the user picked or turned off stays that way.
+        if (isNewItem) {
+            MediaSourceInfo mediaSource = response.getMediaSource();
+            mCurrentOptions.setSubtitleStreamIndex(findPreferredSubtitleTrack(mediaSource));
+        }
         setDefaultAudioIndex(response);
 
         // Save the selected audio language for the next episode
@@ -824,6 +834,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return null;
         }
 
+        // "Default" is not a language: use the track the server picked
+        if (preferredLanguage == SubtitleLanguage.DEFAULT) {
+            return mediaSource.getDefaultSubtitleStreamIndex();
+        }
+
         String preferredLangCode = preferredLanguage.getCode();
         if (preferredLangCode == null || preferredLangCode.isEmpty()) {
             return null;
@@ -831,28 +846,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
         Timber.d("Looking for subtitle track matching language: %s", preferredLangCode);
 
-        // First pass: look for exact language match
         for (MediaStream stream : mediaSource.getMediaStreams()) {
-            if (stream.getType() == MediaStreamType.SUBTITLE &&
-                    stream.getLanguage() != null &&
-                    stream.getLanguage().equalsIgnoreCase(preferredLangCode)) {
-                Timber.d("Found exact language match for %s at index %d",
-                        preferredLangCode, stream.getIndex());
+            if (stream.getType() == MediaStreamType.SUBTITLE && isSameLanguage(preferredLangCode, stream.getLanguage())) {
+                Timber.d("Found language match for %s at index %d", preferredLangCode, stream.getIndex());
                 return stream.getIndex();
-            }
-        }
-
-        // Second pass: look for partial language match (e.g., "en" matches "eng")
-        if (preferredLangCode.length() >= 2) {
-            String langPrefix = preferredLangCode.substring(0, 2).toLowerCase();
-            for (MediaStream stream : mediaSource.getMediaStreams()) {
-                if (stream.getType() == MediaStreamType.SUBTITLE &&
-                        stream.getLanguage() != null &&
-                        stream.getLanguage().toLowerCase().startsWith(langPrefix)) {
-                    Timber.d("Found partial language match for %s at index %d",
-                            preferredLangCode, stream.getIndex());
-                    return stream.getIndex();
-                }
             }
         }
 
