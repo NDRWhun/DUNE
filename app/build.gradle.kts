@@ -231,10 +231,6 @@ dependencies {
 	// Licenses
 	implementation(libs.aboutlibraries)
 
-	// Logging
-	implementation(libs.timber)
-	implementation(libs.slf4j.timber)
-
 	// Network
 	implementation("com.squareup.okhttp3:okhttp:4.11.0")
 
