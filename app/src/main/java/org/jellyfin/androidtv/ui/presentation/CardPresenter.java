@@ -577,6 +577,8 @@ public class CardPresenter extends Presenter {
             } else if (mCardView instanceof InfoUnderSummaryCardView) {
                 ((InfoUnderSummaryCardView) mCardView).setResolutionIndicator(null);
                 ((InfoUnderSummaryCardView) mCardView).setAudioCodecIndicator(null);
+                ((InfoUnderSummaryCardView) mCardView).setResumeProgress(0);
+                ((InfoUnderSummaryCardView) mCardView).setWatchedIndicator(false, 0);
             }
 
             // Cancel any pending image load and clear image
@@ -681,6 +683,9 @@ public class CardPresenter extends Presenter {
                 infoCardView.setSummary(rowItem.getBaseItem() != null ? rowItem.getBaseItem().getOverview() : "");
 
                 BaseItemDto itemDto = rowItem.getBaseItem();
+                // A recycled card still shows the indicators of its previous item, hide them first
+                infoCardView.setWatchedIndicator(false, 0);
+                infoCardView.setResumeProgress(0);
                 if (itemDto != null) {
                     infoCardView.setCommunityRating(itemDto.getCommunityRating());
                     infoCardView.setCriticRating(itemDto.getCriticRating());
