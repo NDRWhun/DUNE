@@ -2,7 +2,7 @@
   <img src="https://files.catbox.moe/jqk9rl.jpg" alt="DUNE" width="100%">
 </p>
 
-# DUNE - Jellyfin Android TV Client
+# DUNE - an Android TV client for Jellyfin
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue?labelColor=555555&style=for-the-badge)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 [![Latest Release](https://img.shields.io/github/v/release/NDRWhun/DUNE?label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/releases/latest)
@@ -92,7 +92,7 @@ cd DUNE
 
 This project uses the following third-party libraries:
 
-- **Jellyfin SDK** - [GPL-2.0](https://github.com/jellyfin/sdk-kotlin)
+- **Jellyfin SDK** - [LGPL-3.0](https://github.com/jellyfin/jellyfin-sdk-kotlin)
 - **AndroidX Libraries** - [Apache-2.0](https://developer.android.com/jetpack/androidx)
 - **Kotlin Coroutines** - [Apache-2.0](https://github.com/Kotlin/kotlinx.coroutines)
 - **Koin** - [Apache-2.0](https://insert-koin.io/)

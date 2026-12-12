@@ -1,5 +1,7 @@
-Dune - Jellyfin Android TV Client
+DUNE - an Android TV client for Jellyfin
 Copyright (C) 2023-2025 Sam42a
+Modified since December 2026 by NDRWhun (https://github.com/NDRWhun/DUNE);
+the git history records what changed and when.
 
 This is a fork of Jellyfin for Android TV, which is free and open source software
 distributed under the terms of the GNU General Public License v2.0 (GPL-2.0).
@@ -32,8 +34,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 Third-party libraries used in this project:
 
-- Jellyfin SDK (GPL-2.0)
-  https://github.com/jellyfin/sdk-kotlin
+- Jellyfin SDK (LGPL-3.0)
+  https://github.com/jellyfin/jellyfin-sdk-kotlin
 
 - AndroidX Libraries (Apache-2.0)
   https://developer.android.com/jetpack/androidx
@@ -65,5 +67,5 @@ Third-party libraries used in this project:
 - ExoPlayer (Apache-2.0)
   https://exoplayer.dev/
 
-Full license texts are available in the respective library source code and in the
-app/src/main/assets/licenses directory.
+Full license texts are available in the respective library source code and on the
+app's Licenses screen (Settings, under About).
