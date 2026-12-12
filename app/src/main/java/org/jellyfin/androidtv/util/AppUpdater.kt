@@ -17,7 +17,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jellyfin.androidtv.R
-import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -73,46 +72,27 @@ class AppUpdater(private val context: Context) {
         notificationManager.cancel(NOTIFICATION_ID)
     }
 
-    suspend fun checkForUpdates(currentVersion: String): UpdateResult {
-        return try {
+    suspend fun checkForUpdates(currentVersion: String): UpdateResult = withContext(Dispatchers.IO) {
+        try {
             val request = Request.Builder()
                 .url(GITHUB_RELEASES_URL)
                 .build()
 
-            val response = withContext(Dispatchers.IO) {
-                client.newCall(request).execute()
+            client.newCall(request).execute().use { response ->
+                // GitHub answers 404 while no release has been published
+                if (response.code == 404) return@use UpdateResult.NoUpdateAvailable
+                if (!response.isSuccessful) return@use UpdateResult.Error("Failed to check for updates: ${response.code}")
+
+                val json = response.body?.string() ?: return@use UpdateResult.Error("Empty response from server")
+                val release = parseGitHubRelease(json) ?: return@use UpdateResult.Error("No APK found in the latest release")
+
+                if (compareAppVersions(release.version, currentVersion) > 0) UpdateResult.UpdateAvailable(release)
+                else UpdateResult.NoUpdateAvailable
             }
-
-            if (!response.isSuccessful) {
-                return UpdateResult.Error("Failed to check for updates: ${response.code}")
-            }
-
-            val json = response.body?.string() ?: return UpdateResult.Error("Empty response from server")
-            val release = JSONObject(json)
-            val latestVersion = release.getString("tag_name").trimStart('v')
-            val assets = release.getJSONArray("assets")
-
-            // Find the APK asset
-            var downloadUrl = ""
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                if (asset.getString("content_type") == "application/vnd.android.package-archive" ||
-                    asset.getString("name").endsWith(".apk")) {
-                    downloadUrl = asset.getString("browser_download_url")
-                    break
-                }
-            }
-
-            if (downloadUrl.isEmpty()) {
-                return UpdateResult.Error("No APK found in the latest release")
-            }
-
-            if (compareAppVersions(currentVersion, latestVersion) >= 0) {
-                return UpdateResult.NoUpdateAvailable
-            }
-
-            UpdateResult.UpdateAvailable(latestVersion, downloadUrl)
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            UpdateResult.Error("Error checking for updates: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            // The answer was not a release
             UpdateResult.Error("Error checking for updates: ${e.message}")
         }
     }

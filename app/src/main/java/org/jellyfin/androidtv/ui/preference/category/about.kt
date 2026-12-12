@@ -69,20 +69,20 @@ private fun checkForUpdates(context: Context) {
                 // Show update available message
                 Toast.makeText(
                     context,
-                    context.getString(R.string.update_available_message, result.version),
+                    context.getString(R.string.update_available_message, result.release.version),
                     Toast.LENGTH_LONG
                 ).show()
 
                 // Start download and install in a coroutine
                 Toast.makeText(context, "Starting download...", Toast.LENGTH_SHORT).show()
-				Timber.tag("UpdateCheck").d("Starting download for version ${result.version}")
+				Timber.tag("UpdateCheck").d("Starting download for version ${result.release.version}")
                 CoroutineScope(Dispatchers.Main).launch {
                     try {
 						Timber.tag("UpdateCheck").d("Launching download coroutine")
                         withContext(Dispatchers.IO) {
                             try {
 								Timber.tag("UpdateCheck").d("Calling downloadAndInstall")
-                                appUpdater.downloadAndInstall(result.version, result.downloadUrl)
+                                appUpdater.downloadAndInstall(result.release.version, result.release.apkUrl)
 								Timber.tag("UpdateCheck").d("downloadAndInstall completed")
                             } catch (e: Exception) {
 								Timber.tag("UpdateCheck").e(e, "Error in downloadAndInstall")
