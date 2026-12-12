@@ -200,10 +200,11 @@ class AppUpdater(private val context: Context) {
 	@Suppress("DEPRECATION")
 	private fun PackageInfo.signingCertificates(): Set<Signature>? {
 		val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) signingInfo else null
-		val certificates = when {
-			info == null -> signatures
-			info.hasMultipleSigners() -> info.apkContentsSigners
-			else -> info.signingCertificateHistory
+		// The second SDK check is for lint, which cannot tell that info is only set on Android 9 and later
+		val certificates = if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+		} else {
+			signatures
 		}
 		return certificates?.toSet()?.takeIf { it.isNotEmpty() }
 	}
