@@ -1,6 +1,6 @@
 [versions]
 aboutlibraries = "15.3.0"
-acra = "5.12.0"
+acra = "5.14.2"
 android-compileSdk = "37.2"
 android-desugar = "2.1.5"
 android-gradle = "9.5.3"
