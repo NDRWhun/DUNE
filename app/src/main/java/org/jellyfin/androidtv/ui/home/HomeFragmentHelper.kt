@@ -89,7 +89,8 @@ class HomeFragmentHelper(
             imageTypeLimit = 1,
             limit = ITEM_LIMIT_NEXT_UP,
             enableResumable = false,
-            fields = ItemRepository.getBrowseFields(userPreferences)
+            fields = ItemRepository.getBrowseFields(userPreferences),
+            nextUpDateCutoff = getNextUpDateCutoff(userPreferences[UserPreferences.homeNextUpMaxDays])
         )
 
         // Check if series thumbnails are enabled

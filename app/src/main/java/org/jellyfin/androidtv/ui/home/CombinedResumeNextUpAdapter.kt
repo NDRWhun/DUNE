@@ -118,7 +118,8 @@ class CombinedResumeNextUpAdapter(
                     limit = NEXT_UP_LIMIT,
                     enableResumable = false,
                     fields = ItemRepository.getBrowseFields(userPreferences),
-                    imageTypeLimit = 1
+                    imageTypeLimit = 1,
+                    nextUpDateCutoff = getNextUpDateCutoff(userPreferences[UserPreferences.homeNextUpMaxDays])
                 )
             ).content
             response.items ?: emptyList()
