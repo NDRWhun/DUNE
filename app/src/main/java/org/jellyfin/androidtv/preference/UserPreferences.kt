@@ -122,6 +122,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Default: 15000ms (15 seconds)
 		 */
 		var playerControlsHideDuration = intPreference("pref_player_controls_hide_duration", 15_000)
+
+		/**
+		 * Skip back or forward with left and right while the player controls are hidden
+		 */
+		var dpadSkipWhenHidden = booleanPreference("dpad_skip_when_hidden", true)
+
 		/**
 		 * Duration in seconds to subtract from resume time
 		 */

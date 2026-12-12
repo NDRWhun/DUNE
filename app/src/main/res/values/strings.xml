@@ -669,6 +669,8 @@
     <string name="skip_duration_20_seconds">20 Seconds</string>
     <string name="segment_type_unknown">Unknown segments</string>
     <string name="skip_forward_length">Skip forward length</string>
+    <string name="pref_dpad_skip_when_hidden">Skip with left and right</string>
+    <string name="pref_dpad_skip_when_hidden_summary">While the player controls are hidden, left skips back and right skips forward</string>
     <string name="player_controls_hide_duration">Hide Player UI Controls Duration</string>
     <string name="player_controls_hide_duration_summary">Time in seconds before player controls automatically hide</string>
     <string name="preference_enable_trickplay">Enable trickplay in video player</string>

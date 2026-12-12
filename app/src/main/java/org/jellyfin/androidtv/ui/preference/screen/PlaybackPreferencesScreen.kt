@@ -87,6 +87,12 @@ class PlaybackPreferencesScreen : OptionsFragment() {
 				bind(userSettingPreferences, userSettingPreferences.skipForwardLength)
 			}
 
+			checkbox {
+				setTitle(R.string.pref_dpad_skip_when_hidden)
+				setContent(R.string.pref_dpad_skip_when_hidden_summary)
+				bind(userPreferences, UserPreferences.dpadSkipWhenHidden)
+			}
+
 			@Suppress("MagicNumber")
 			seekbar {
 				setTitle(R.string.player_controls_hide_duration)

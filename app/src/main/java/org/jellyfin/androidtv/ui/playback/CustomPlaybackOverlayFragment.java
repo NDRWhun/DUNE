@@ -618,6 +618,22 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
                     if (!mIsVisible) {
                         if (!playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
+                            // Skip back or forward with left and right, like the rewind and fast forward keys
+                            if ((keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_LEFT)
+                                    && userPreferences.getValue().get(UserPreferences.Companion.getDpadSkipWhenHidden())) {
+                                // Keep the controls hidden, so the next press skips again instead of moving the seek bar
+                                leanbackOverlayFragment.setShouldShowOverlay(false);
+
+                                // Holding the key skips once instead of once for every key repeat
+                                if (event.getRepeatCount() == 0) {
+                                    if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+                                        playbackControllerContainer.getValue().getPlaybackController().fastForward();
+                                    else
+                                        playbackControllerContainer.getValue().getPlaybackController().rewind();
+                                }
+                                return true;
+                            }
+
                             if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                                 setFadingEnabled(true);
                                 return true;
