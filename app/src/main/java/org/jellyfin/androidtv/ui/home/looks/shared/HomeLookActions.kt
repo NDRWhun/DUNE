@@ -26,7 +26,10 @@ interface HomeLookActions {
 	fun openLibrary(library: LookLibrary)
 
 	/**
-	 * Loads [HomeLooksState.libraryContent] for a library, for looks that show one library at a time.
+	 * Loads [HomeLooksState.libraryContent] for a library, for looks that show one library at a time. Call it
+	 * each time the look shows a library: content that loaded in the last 5 minutes isn't loaded again. A load
+	 * that stopped when the home screen hid goes on when it shows again. When nothing could be loaded the
+	 * content is [LookLibraryContent.failed], and [retry] or this function tries again.
 	 */
 	fun loadLibrary(library: LookLibrary)
 

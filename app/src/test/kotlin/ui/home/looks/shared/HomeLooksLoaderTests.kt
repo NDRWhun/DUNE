@@ -181,8 +181,65 @@ class HomeLooksLoaderTests : FunSpec({
 		val repository = FakeHomeLooksRepository().apply { genres = emptyList() }
 		val state = MutableStateFlow(HomeLooksState())
 
-		HomeLooksLoader(repository, state).loadLibrary(shows)
+		HomeLooksLoader(repository, state).loadLibrary(shows) shouldBe true
 
-		state.value.libraryContent.getValue(shows.id).rows.shouldBeEmpty()
+		with(state.value.libraryContent.getValue(shows.id)) {
+			rows.shouldBeEmpty()
+			failed shouldBe false
+		}
+	}
+
+	test("A library that can't be loaded is failed until it loads") {
+		val repository = FakeHomeLooksRepository()
+		repository.failing += listOf("featured", "continue watching", "latest", "Comedy", "Action").map { "$it in ${movies.id}" }
+		val state = MutableStateFlow(HomeLooksState())
+		val loader = HomeLooksLoader(repository, state)
+
+		loader.loadLibrary(movies) shouldBe false
+
+		with(state.value.libraryContent.getValue(movies.id)) {
+			loading shouldBe false
+			failed shouldBe true
+		}
+
+		repository.failing.clear()
+		repository.sections["latest in ${movies.id}"] = items("New movie")
+		loader.loadLibrary(movies) shouldBe true
+
+		with(state.value.libraryContent.getValue(movies.id)) {
+			failed shouldBe false
+			rows.map { it.items } shouldBe listOf(items("New movie"))
+		}
+	}
+
+	test("A library section that fails to reload keeps what it showed") {
+		val repository = FakeHomeLooksRepository()
+		repository.sections["featured in ${movies.id}"] = items("Movie hero")
+		repository.sections["continue watching in ${movies.id}"] = items("Resumed movie")
+		repository.sections["latest in ${movies.id}"] = items("New movie")
+		repository.sections["Comedy in ${movies.id}"] = items("Funny movie")
+		val state = MutableStateFlow(HomeLooksState())
+		val loader = HomeLooksLoader(repository, state)
+		loader.loadLibrary(movies)
+
+		repository.sections["continue watching in ${movies.id}"] = items("Resumed movie 2")
+		repository.failing += setOf("featured in ${movies.id}", "latest in ${movies.id}")
+		loader.loadLibrary(movies) shouldBe true
+
+		with(state.value.libraryContent.getValue(movies.id)) {
+			failed shouldBe false
+			featured shouldBe items("Movie hero")
+			rows.map { it.items } shouldBe listOf(items("Resumed movie 2"), items("New movie"), items("Funny movie"))
+		}
+
+		// When nothing reloads, the library keeps showing what it loaded before
+		repository.failing += setOf("continue watching in ${movies.id}", "Comedy in ${movies.id}", "Action in ${movies.id}")
+		loader.loadLibrary(movies) shouldBe false
+
+		with(state.value.libraryContent.getValue(movies.id)) {
+			failed shouldBe false
+			featured shouldBe items("Movie hero")
+			rows.map { it.items } shouldBe listOf(items("Resumed movie 2"), items("New movie"), items("Funny movie"))
+		}
 	}
 })

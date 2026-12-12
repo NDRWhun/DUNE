@@ -73,7 +73,15 @@ data class HomeLooksState(
  */
 @Immutable
 data class LookLibraryContent(
+	/**
+	 * True while the library loads. When it reloads, it still shows what it loaded before.
+	 */
 	val loading: Boolean = true,
+	/**
+	 * True when nothing of the library could be loaded. [HomeLookActions.retry] or [HomeLookActions.loadLibrary]
+	 * loads it again.
+	 */
+	val failed: Boolean = false,
 	val featured: List<LookItem> = emptyList(),
 	val rows: List<LookRow> = emptyList(),
 )

@@ -40,10 +40,16 @@ class HomeLooksViewModel(
 	private val libraryLoads = mutableMapOf<UUID, TimeMark>()
 
 	/**
+	 * The library the look showed last with [loadLibrary].
+	 */
+	private var shownLibrary: LookLibrary? = null
+
+	/**
 	 * Loads the home screen: everything on the first start and when the data is old, otherwise only the rows
 	 * that change by watching something.
 	 */
 	fun start() {
+		resumeLibrary()
 		if (homeJob?.isActive == true) return
 
 		val full = lastFullLoad.isOlderThan(FULL_RELOAD_AFTER) || _state.value.failed
@@ -68,7 +74,7 @@ class HomeLooksViewModel(
 	}
 
 	/**
-	 * Reloads everything now.
+	 * Reloads everything now, the library the look shows included.
 	 */
 	fun retry() {
 		invalidate()
@@ -89,17 +95,30 @@ class HomeLooksViewModel(
 	 * Loads the hero and rows of one library into [HomeLooksState.libraryContent], unless they are recent.
 	 */
 	fun loadLibrary(library: LookLibrary) {
+		shownLibrary = library
 		if (libraryJobId == library.id && libraryJob?.isActive == true) return
 
 		val content = _state.value.libraryContent[library.id]
-		if (content != null && !content.loading && !libraryLoads[library.id].isOlderThan(FULL_RELOAD_AFTER)) return
+		val recent = content != null && !content.loading && !content.failed &&
+			!libraryLoads[library.id].isOlderThan(FULL_RELOAD_AFTER)
+		if (recent) return
 
 		libraryJob?.cancel()
 		libraryJobId = library.id
 		libraryJob = viewModelScope.launch {
-			loader.loadLibrary(library)
-			libraryLoads[library.id] = TimeSource.Monotonic.markNow()
+			// A failed load isn't recent, the next request tries again
+			if (loader.loadLibrary(library)) libraryLoads[library.id] = TimeSource.Monotonic.markNow()
 		}
+	}
+
+	/**
+	 * Loads the library the look shows again when its load stopped with the home screen, failed, or was
+	 * invalidated by [invalidate] or [retry].
+	 */
+	private fun resumeLibrary() {
+		val library = shownLibrary ?: return
+		val content = _state.value.libraryContent[library.id]
+		if (content == null || content.loading || content.failed || library.id !in libraryLoads) loadLibrary(library)
 	}
 
 	/**

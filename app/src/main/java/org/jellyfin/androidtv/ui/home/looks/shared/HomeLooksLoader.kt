@@ -67,11 +67,12 @@ class HomeLooksLoader(
 
 	/**
 	 * Loads the hero and rows of a single library: continue watching, recently added and the genre rows,
-	 * all limited to that library.
+	 * all limited to that library. A section that fails keeps what it showed before. Returns true when at least
+	 * one section loaded.
 	 */
-	suspend fun loadLibrary(library: LookLibrary): Unit = coroutineScope {
+	suspend fun loadLibrary(library: LookLibrary): Boolean = coroutineScope {
 		state.update {
-			val content = it.libraryContent[library.id]?.copy(loading = true) ?: LookLibraryContent(loading = true)
+			val content = it.libraryContent[library.id]?.copy(loading = true, failed = false) ?: LookLibraryContent(loading = true)
 			it.copy(libraryContent = it.libraryContent + (library.id to content))
 		}
 
@@ -82,24 +83,31 @@ class HomeLooksLoader(
 			async { genre to section("$genre in ${library.name}") { repository.genre(genre, library.id) } }
 		}
 
-		val rows = buildList {
-			resume.await()?.let { add(LookRow(LookRowKind.CONTINUE_WATCHING, it)) }
-			latest.await()?.let { add(LookRow(LookRowKind.LATEST, it, library = library)) }
-			genres.awaitAll().forEach { (genre, items) ->
-				if (items != null) add(LookRow(LookRowKind.GENRE, items, genre = genre))
-			}
-		}.filter { it.items.isNotEmpty() }
+		// Each row with its new items, or with null when it failed to load
+		val loadedRows = buildList<Pair<LookRow, List<LookItem>?>> {
+			add(LookRow(LookRowKind.CONTINUE_WATCHING, emptyList()) to resume.await())
+			add(LookRow(LookRowKind.LATEST, emptyList(), library = library) to latest.await())
+			genres.awaitAll().forEach { (genre, items) -> add(LookRow(LookRowKind.GENRE, emptyList(), genre = genre) to items) }
+		}
 		val featuredItems = featured.await()
+		val loaded = featuredItems != null || loadedRows.any { (_, items) -> items != null }
 
-		state.update {
-			val previous = it.libraryContent[library.id]
+		state.update { current ->
+			val previous = current.libraryContent[library.id]
+			val rows = loadedRows.mapNotNull { (row, items) ->
+				if (items != null) row.copy(items = items)
+				else previous?.rows?.firstOrNull { it.key == row.key }
+			}.filter { it.items.isNotEmpty() }
+			val featuredContent = featuredItems ?: previous?.featured.orEmpty()
 			val content = LookLibraryContent(
 				loading = false,
-				featured = featuredItems ?: previous?.featured.orEmpty(),
-				rows = rows.ifEmpty { previous?.rows.orEmpty() },
+				failed = !loaded && featuredContent.isEmpty() && rows.isEmpty(),
+				featured = featuredContent,
+				rows = rows,
 			)
-			it.copy(libraryContent = it.libraryContent + (library.id to content))
+			current.copy(libraryContent = current.libraryContent + (library.id to content))
 		}
+		loaded
 	}
 
 	private suspend fun loadLibrariesAndLatest(): Boolean {
