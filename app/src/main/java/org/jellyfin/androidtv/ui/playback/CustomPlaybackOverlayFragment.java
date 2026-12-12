@@ -1455,6 +1455,13 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         navigationRepository.getValue().navigate(Destinations.INSTANCE.nextUp(id), true);
     }
 
+    public void showStillWatching(@NonNull UUID id) {
+        if (navigating) return;
+        navigating = true;
+
+        navigationRepository.getValue().navigate(Destinations.INSTANCE.stillWatching(id), true);
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
