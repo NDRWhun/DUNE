@@ -573,7 +573,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     /**
      * Whether a track's language is the wanted one. Codes come in different forms for the same language: the audio
      * setting uses 2 letters ("en"), the subtitle setting 3 letters ("eng"), and files and the server use 3 letters,
-     * sometimes in two variants ("ger" and "deu").
+     * sometimes in two variants ("ger" and "deu"), and some subtitle files have a region ("zh-tw", "pt-br").
      */
     private static boolean isSameLanguage(@NonNull String wanted, @Nullable String trackLanguage) {
         if (trackLanguage == null) return false;
