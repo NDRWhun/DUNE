@@ -26,7 +26,6 @@ androidx-recyclerview = "1.4.0"
 androidx-startup = "1.2.0"
 androidx-tv-material = "1.1.0"
 androidx-tvprovider = "1.1.0"
-androidx-window = "1.5.1"
 androidx-work = "2.12.0"
 coil = "3.7.0"
 detekt = "1.23.8"
@@ -90,7 +89,6 @@ androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version
 androidx-startup = { module = "androidx.startup:startup-runtime", version.ref = "androidx-startup" }
 androidx-tv-material = { module = "androidx.tv:tv-material", version.ref = "androidx-tv-material" }
 androidx-tvprovider = { module = "androidx.tvprovider:tvprovider", version.ref = "androidx-tvprovider" }
-androidx-window = { module = "androidx.window:window", version.ref = "androidx-window" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 
 # Dependency Injection
