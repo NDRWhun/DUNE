@@ -61,7 +61,13 @@ fun InitialFocus(requester: FocusRequester, ready: Boolean = true) {
 	var done by remember { mutableStateOf(false) }
 
 	LaunchedEffect(ready) {
-		if (ready && !done) done = requester.awaitRequestFocus()
+		if (ready && !done) {
+			// Focus that arrives in the same moment as the first composition can go unnoticed: a button then
+			// has focus without showing it. Wait for the first frame, when the target is placed and its own
+			// focus listeners are running.
+			withFrameNanos { }
+			done = requester.awaitRequestFocus()
+		}
 	}
 }
 
