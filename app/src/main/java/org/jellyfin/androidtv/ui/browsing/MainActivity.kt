@@ -39,6 +39,7 @@ import org.jellyfin.androidtv.ui.navigation.NavigationAction
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.playback.ExternalPlayerActivity
+import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingTracker
 import org.jellyfin.androidtv.ui.screensaver.InAppScreensaver
 import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
@@ -67,6 +68,7 @@ class MainActivity : FragmentActivity() {
 	private val sessionRepository by inject<SessionRepository>()
 	private val userRepository by inject<UserRepository>()
 	private val screensaverViewModel by viewModel<ScreensaverViewModel>()
+	private val stillWatchingTracker by inject<StillWatchingTracker>()
 	private val workManager by inject<WorkManager>()
 	private val socketHandler by inject<SocketHandler>()
 	private val api by inject<ApiClient>()
@@ -378,6 +380,7 @@ class MainActivity : FragmentActivity() {
 		super.onUserInteraction()
 
 		screensaverViewModel.notifyInteraction(false)
+		stillWatchingTracker.notifyInteraction()
 	}
 
 	@Suppress("RestrictedApi") // False positive
