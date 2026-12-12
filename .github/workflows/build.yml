@@ -6,6 +6,8 @@ name: Build
 #
 # Before anything runs Gradle, gradle/wrapper/gradle-wrapper.jar is checked against the jars Gradle published.
 # The unit tests run next to the APK build, and a release is only published when they pass.
+# Lint and detekt run after the tests. They only report: their findings never fail the run, and
+# their reports are kept on the run's page with the test reports.
 
 on:
   push:
@@ -139,7 +141,7 @@ jobs:
           retention-days: 30
 
   checks:
-    name: Run the unit tests
+    name: Run the unit tests, lint and detekt
     needs: wrapper
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -159,6 +161,17 @@ jobs:
       # The shipped app variant (enhanced), and every library module
       - name: Run the unit tests
         run: ./gradlew testEnhancedDebugUnitTest testDebugUnitTest
+
+      # Lint and detekt only report. Their findings never fail the run (abortOnError = false and
+      # ignoreFailures = true in the Gradle files), and continue-on-error keeps a crash in either tool
+      # from holding up a release. Lint also covers the library modules (checkDependencies = true).
+      - name: Run lint
+        continue-on-error: true
+        run: ./gradlew lintEnhancedDebug
+
+      - name: Run detekt
+        continue-on-error: true
+        run: ./gradlew detekt
 
       - name: Upload the reports
         if: ${{ !cancelled() }}
