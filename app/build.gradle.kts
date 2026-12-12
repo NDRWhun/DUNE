@@ -128,19 +128,22 @@ android {
 		}
 	}
 
-	// The screenshot tests of the home looks only run with -Pscreenshots (the screenshots job in CI).
-	// They need the app resources; the other unit tests don't, and skip them.
+	// The screenshot tests of the home looks only run with -Pscreenshots (the screenshots job in CI), and then
+	// nothing else runs. They need the app resources; the other unit tests don't, and skip them.
 	val screenshotTests = project.hasProperty("screenshots")
 	testOptions.unitTests.isIncludeAndroidResources = screenshotTests
 
 	testOptions.unitTests.all {
-		it.useJUnitPlatform()
-
 		if (screenshotTests) {
+			// The screenshot tests are JUnit 4 tests. They are picked by file name instead of with --tests,
+			// because kotest fails on the specs that a --tests filter leaves out.
+			it.useJUnitPlatform { excludeEngines("kotest") }
+			it.include("**/*ScreenshotTests*")
 			it.systemProperty("roborazzi.test.record", "true")
 			it.systemProperty("robolectric.graphicsMode", "NATIVE")
 			it.maxHeapSize = "2g"
 		} else {
+			it.useJUnitPlatform()
 			it.exclude("**/*ScreenshotTest*")
 		}
 	}
