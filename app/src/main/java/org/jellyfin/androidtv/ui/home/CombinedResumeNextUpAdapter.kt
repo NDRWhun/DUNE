@@ -2,8 +2,10 @@ package org.jellyfin.androidtv.ui.home
 
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.Row
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,10 +34,13 @@ class CombinedResumeNextUpAdapter(
     private val userPreferences: UserPreferences,
     cardPresenter: CardPresenter,
     rowsAdapter: MutableObjectAdapter<Row>,
-    private val apiClient: ApiClient
+    private val apiClient: ApiClient,
+    // Scope of the home screen, so loads stop when it is closed
+    private val scope: CoroutineScope
 ) : ItemRowAdapter(null, null, 0, userPreferences[UserPreferences.seriesThumbnailsEnabled], cardPresenter, rowsAdapter) {
 
     private var row: ListRow? = null
+    private var loadJob: Job? = null
 
     companion object {
         private const val RESUME_LIMIT = 25
@@ -44,6 +49,7 @@ class CombinedResumeNextUpAdapter(
     }
 
     override fun setRow(row: ListRow) {
+        super.setRow(row)
         this.row = row
     }
 
@@ -57,7 +63,10 @@ class CombinedResumeNextUpAdapter(
     }
 
     fun loadData() {
-        CoroutineScope(Dispatchers.IO).launch {
+        // Home refreshes its rows on every return and on server events. Stop the previous load, so an
+        // older result can not finish later and replace the newer one.
+        loadJob?.cancel()
+        loadJob = scope.launch(Dispatchers.IO) {
             try {
                 val resumeDeferred = async { loadResumeItems() }
                 val nextUpDeferred = async { loadNextUpItems() }
@@ -71,6 +80,8 @@ class CombinedResumeNextUpAdapter(
 
                 Timber.d("CombinedContinueWatching: Loaded ${combinedItems.size} items (${resumeItems.size} resume + ${nextUpItems.size} next up)")
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error loading combined continue watching data")
             }

@@ -27,6 +27,7 @@ import org.jellyfin.sdk.model.api.request.GetRecordingsRequest
 import org.jellyfin.sdk.model.api.request.GetResumeItemsRequest
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.androidtv.ui.home.HomeFragmentMusicVideosRow
+import kotlinx.coroutines.CoroutineScope
 
 class HomeFragmentHelper(
     private val context: Context,
@@ -131,7 +132,7 @@ class HomeFragmentHelper(
         }
     }
 
-    fun loadContinueWatchingCombined(): HomeFragmentRow {
+    fun loadContinueWatchingCombined(scope: CoroutineScope): HomeFragmentRow {
         // Combined continue watching and next up
         return object : HomeFragmentRow {
             override fun addToRowsAdapter(
@@ -159,7 +160,8 @@ class HomeFragmentHelper(
                     userPreferences = userPreferences,
                     cardPresenter = combinedPresenter,
                     rowsAdapter = rowsAdapter,
-                    apiClient = apiClient
+                    apiClient = apiClient,
+                    scope = scope
                 )
 
                 val header =

@@ -351,7 +351,8 @@ class HomeFragment : Fragment() {
     }
 }
             val libraryAction = {
-                navigationRepository.navigate(Destinations.home)
+                // Replace the current home screen instead of stacking another one on top of it
+                navigationRepository.reset(Destinations.home, clearHistory = true)
             }
 
             val favoritesAction = {

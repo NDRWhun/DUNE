@@ -581,6 +581,8 @@ public class CardPresenter extends Presenter {
             } else if (mCardView instanceof InfoUnderSummaryCardView) {
                 ((InfoUnderSummaryCardView) mCardView).setResolutionIndicator(null);
                 ((InfoUnderSummaryCardView) mCardView).setAudioCodecIndicator(null);
+                ((InfoUnderSummaryCardView) mCardView).setResumeProgress(0);
+                ((InfoUnderSummaryCardView) mCardView).setWatchedIndicator(false, 0);
             }
 
             // Cancel any pending image load and clear image
@@ -688,6 +690,9 @@ public class CardPresenter extends Presenter {
                 infoCardView.setSummary(rowItem.getBaseItem() != null ? rowItem.getBaseItem().getOverview() : "");
 
                 BaseItemDto itemDto = rowItem.getBaseItem();
+                // A recycled card still shows the indicators of its previous item, hide them first
+                infoCardView.setWatchedIndicator(false, 0);
+                infoCardView.setResumeProgress(0);
                 if (itemDto != null) {
                     infoCardView.setCommunityRating(itemDto.getCommunityRating());
                     infoCardView.setCriticRating(itemDto.getCriticRating());
@@ -882,20 +887,9 @@ public class CardPresenter extends Presenter {
             if (mediaSource.getMediaStreams() != null) {
                 for (org.jellyfin.sdk.model.api.MediaStream mediaStream : mediaSource.getMediaStreams()) {
                     if (mediaStream.getType() == org.jellyfin.sdk.model.api.MediaStreamType.VIDEO && mediaStream.getWidth() != null && mediaStream.getHeight() != null) {
-                        int width = mediaStream.getWidth();
-                        int height = mediaStream.getHeight();
-
-                        if (height >= 2160) {
-                            return "4K";
-                        } else if (height >= 1440) {
-                            return "FHD";
-                        } else if (height >= 1080) {
-                            return "HD";
-                        } else if (height >= 720) {
-                            return "HD";
-                        } else {
-                            return "SD";
-                        }
+                        // Use the same width or height thresholds as the details screen, so a 1920x1080 film is
+                        // FHD and a 3840x1600 film is 4K on both
+                        return MediaLabelFormatter.INSTANCE.formatResolution(mediaStream.getWidth(), mediaStream.getHeight());
                     }
                 }
             }

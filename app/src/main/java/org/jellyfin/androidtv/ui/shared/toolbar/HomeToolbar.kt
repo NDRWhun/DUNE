@@ -55,6 +55,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.ui.browsing.BrowsingUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -389,7 +390,8 @@ fun HomeToolbar(
                 val userViewsRepository = koinInject<UserViewsRepository>()
                 val coroutineScope = rememberCoroutineScope()
 
-                fun showError(message: String) {
+                // Called from the IO coroutine below; a Toast must be created on the main thread
+                suspend fun showError(message: String) = withContext(Dispatchers.Main) {
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
 
@@ -428,6 +430,8 @@ fun HomeToolbar(
                             } else {
                                 showError("No movies found in the library")
                             }
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             Timber.e(e, "Error getting random movie")
                             showError("Error: ${e.message ?: "Unknown error"}")
