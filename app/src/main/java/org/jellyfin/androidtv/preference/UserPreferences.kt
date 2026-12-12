@@ -249,6 +249,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var seriesThumbnailsEnabled = booleanPreference("pref_enable_series_thumbnails", true)
 
 		/**
+		 * Maximum days since last watch to show an item in next up.
+		 * Set to 0 to disable (no cutoff).
+		 */
+		var homeNextUpMaxDays = intPreference("home_next_up_max_days", 0)
+
+		/**
 		 * Enable thumbnails in GoogleTV Launcher
 		 */
 		var launcherThumbnailsEnabled = booleanPreference("pref_enable_launcher_thumbnails", true)
