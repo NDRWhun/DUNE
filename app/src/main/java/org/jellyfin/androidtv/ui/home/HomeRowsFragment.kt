@@ -159,7 +159,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 						HomeSectionType.RESUME_BOOK -> null // Books are not (yet) supported
 						HomeSectionType.ACTIVE_RECORDINGS -> helper.loadLatestLiveTvRecordings()
 						HomeSectionType.NEXT_UP -> helper.loadNextUp()
-						HomeSectionType.CONTINUE_WATCHING_COMBINED -> helper.loadContinueWatchingCombined()
+						HomeSectionType.CONTINUE_WATCHING_COMBINED -> helper.loadContinueWatchingCombined(lifecycleScope)
 						HomeSectionType.LIVE_TV -> if (includeLiveTvRows) {
 							listOf(liveTVRow, helper.loadOnNow())
 						} else {
