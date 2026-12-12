@@ -23,3 +23,10 @@ Kotlin Android TV client for Jellyfin. It's a fork of the official jellyfin-andr
   Keep memory use modest, because many TVs have 2 to 3 GB of RAM.
 - `.gitignore` ignores image files (`*.png`, `*.jpg`, `*.webp`), so add new image resources with `git add -f`.
 - Keep the app ID `Dune.enhanced.tv`. Don't change signing settings or secrets.
+
+## Commits and pull requests
+
+- Commits are authored by the repository owner (NDRWhun). Don't add `Co-Authored-By: Claude` trailers, and don't
+  add "Generated with Claude Code" lines to commits, pull request descriptions or comments.
+- When you reuse code from upstream Jellyfin or another author, credit them with a `Co-authored-by:` trailer.
+  The GPL needs that attribution, and the original DUNE was criticised for dropping it.

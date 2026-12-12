@@ -2,6 +2,7 @@ name: Claude
 
 # Mention @claude in an issue, a pull request comment or a review, and Claude answers or makes the change.
 # It pushes its work to a branch and replies with a link for opening the pull request; it never merges.
+# Its commits are authored as the repository owner, without Claude credit lines.
 # Only the repository owner can trigger it, and only the owner's comments are passed to it.
 # Needs the Claude GitHub App (https://github.com/apps/claude) installed on this repository, and an
 # ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN repository secret.
@@ -71,5 +72,9 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           include_comments_by_actor: NDRWhun,claude[bot]
+          # Commit as the repository owner, and leave Claude credit lines out of commits and pull requests
+          bot_name: NDRWhun
+          bot_id: "24816483"
+          settings: '{"attribution": {"commit": "", "pr": ""}}'
           claude_args: |
             --allowedTools "Bash(./gradlew:*)"
