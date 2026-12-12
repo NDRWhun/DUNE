@@ -74,6 +74,12 @@ class LeanbackChannelWorker(
 		 * chapters and trickplay data would make these responses huge for large libraries.
 		 */
 		private val libraryChannelFields = setOf(ItemFields.OVERVIEW)
+
+		/**
+		 * Number of programs per bulkInsert. A program takes a few KB, so this stays far below the 1 MB binder
+		 * transaction limit.
+		 */
+		private const val PROGRAM_INSERT_BATCH_SIZE = 50
 	}
 
 	private val api by inject<ApiClient>()
@@ -193,17 +199,19 @@ class LeanbackChannelWorker(
 				if (channel == null) {
 					Timber.e("Skipping channel because it was not available")
 				} else {
-					items.map { item ->
-						createPreviewProgram(
-							channel,
-							item,
-							preferParentThumb,
-							preferLauncherThumb
-						)
-					}.let {
+					// Insert in batches: one bulkInsert with hundreds of programs exceeds the binder transaction
+					// size limit, and ContentResolver then silently inserts nothing
+					items.chunked(PROGRAM_INSERT_BATCH_SIZE).forEach { batch ->
 						context.contentResolver.bulkInsert(
 							TvContractCompat.PreviewPrograms.CONTENT_URI,
-							it.toTypedArray()
+							batch.map { item ->
+								createPreviewProgram(
+									channel,
+									item,
+									preferParentThumb,
+									preferLauncherThumb
+								)
+							}.toTypedArray()
 						)
 					}
 				}
