@@ -107,35 +107,13 @@ class AppUpdater(private val context: Context) {
                 return UpdateResult.Error("No APK found in the latest release")
             }
 
-            if (compareVersions(currentVersion, latestVersion) >= 0) {
+            if (compareAppVersions(currentVersion, latestVersion) >= 0) {
                 return UpdateResult.NoUpdateAvailable
             }
 
             UpdateResult.UpdateAvailable(latestVersion, downloadUrl)
         } catch (e: Exception) {
             UpdateResult.Error("Error checking for updates: ${e.message}")
-        }
-    }
-
-    // Compares versions like "0.1.2". A test build such as "0.1.2-dev.5" counts as older than the release "0.1.2".
-    private fun compareVersions(version1: String, version2: String): Int {
-        val v1 = version1.substringBefore('-').split(".").map { it.toIntOrNull() ?: 0 }
-        val v2 = version2.substringBefore('-').split(".").map { it.toIntOrNull() ?: 0 }
-
-        for (i in 0 until maxOf(v1.size, v2.size)) {
-            val num1 = if (i < v1.size) v1[i] else 0
-            val num2 = if (i < v2.size) v2[i] else 0
-
-            if (num1 < num2) return -1
-            if (num1 > num2) return 1
-        }
-
-        val preRelease1 = '-' in version1
-        val preRelease2 = '-' in version2
-        return when {
-            preRelease1 == preRelease2 -> 0
-            preRelease1 -> -1
-            else -> 1
         }
     }
 
