@@ -110,4 +110,56 @@ class AppReleaseTests : FunSpec({
 		parseSha256Digest("sha256:1234") shouldBe null
 		parseSha256Digest("sha512:$SHA256$SHA256") shouldBe null
 	}
+
+	test("releaseNotesToPlainText() turns GitHub's generated notes into plain text") {
+		val notes = listOf(
+			"<!-- Release notes generated using configuration in .github/release.yml at master -->",
+			"",
+			"## What's Changed",
+			"* Check the **SHA-256** of updates by @NDRWhun in https://github.com/NDRWhun/DUNE/pull/9",
+			"* Shrink the APK with `R8` by @NDRWhun in https://github.com/NDRWhun/DUNE/pull/10",
+			"",
+			"**Full Changelog**: https://github.com/NDRWhun/DUNE/compare/v0.1.2...v0.1.3",
+		).joinToString("\r\n")
+
+		releaseNotesToPlainText(notes) shouldBe listOf(
+			"What's Changed",
+			"• Check the SHA-256 of updates by @NDRWhun (#9)",
+			"• Shrink the APK with R8 by @NDRWhun (#10)",
+		).joinToString("\n")
+	}
+
+	test("releaseNotesToPlainText() keeps hand-written notes readable") {
+		val notes = listOf(
+			"### Other changes ",
+			"  -  Add an [episode selector](https://example.com/docs) to the player",
+			"",
+			"",
+			"",
+			"Thanks for testing!",
+		).joinToString("\n")
+
+		releaseNotesToPlainText(notes) shouldBe listOf(
+			"Other changes",
+			"  • Add an episode selector to the player",
+			"",
+			"Thanks for testing!",
+		).joinToString("\n")
+	}
+
+	test("releaseNotesToPlainText() cuts long notes at a line break") {
+		val line = "* " + "a".repeat(97)
+		val notes = List(30) { line }.joinToString("\n")
+
+		val text = releaseNotesToPlainText(notes, maxLength = 1500)
+		text.endsWith("a…") shouldBe true
+		(text.length <= 1501) shouldBe true
+		text.lines().size shouldBe 15
+		text.lines().all { it.startsWith("• ") } shouldBe true
+	}
+
+	test("releaseNotesToPlainText() leaves short notes alone and accepts empty notes") {
+		releaseNotesToPlainText("Small fixes.") shouldBe "Small fixes."
+		releaseNotesToPlainText("") shouldBe ""
+	}
 })

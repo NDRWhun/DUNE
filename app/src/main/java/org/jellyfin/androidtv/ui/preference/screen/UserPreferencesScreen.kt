@@ -49,6 +49,6 @@ class UserPreferencesScreen : OptionsFragment() {
 
 		}
 
-		aboutCategory()
+		aboutCategory(this@UserPreferencesScreen)
 	}
 }
