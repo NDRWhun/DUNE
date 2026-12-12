@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.preference.dsl.OptionsScreen
 import org.jellyfin.androidtv.ui.preference.dsl.link
@@ -15,7 +16,7 @@ import org.jellyfin.androidtv.util.AppUpdater
 import org.jellyfin.androidtv.util.UpdateResult
 import timber.log.Timber
 
-private const val CURRENT_VERSION = "0.1.1"
+private val CURRENT_VERSION = BuildConfig.VERSION_NAME
 
 fun OptionsScreen.aboutCategory() = category {
     setTitle(R.string.pref_about_title)

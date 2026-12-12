@@ -48,7 +48,7 @@ fun createDeviceProfileReport(
 	appendLine("---")
 	appendLine("client: Dune for Android TV")
 	appendLine("client_version: ${BuildConfig.VERSION_NAME}")
-	appendLine("client_repository: https://github.com/Sam42a/DUNE")
+	appendLine("client_repository: https://github.com/NDRWhun/DUNE")
 	appendLine("type: media_capabilities_report")
 	appendLine("format: markdown")
 	appendLine("---")

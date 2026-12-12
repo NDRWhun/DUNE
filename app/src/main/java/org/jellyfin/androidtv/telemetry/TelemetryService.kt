@@ -95,7 +95,7 @@ object TelemetryService {
 			appendLine("---")
 			appendLine("client: Dune,a Jellyfin Client for Android TV")
 			appendLine("client_version: ${BuildConfig.VERSION_NAME}")
-			appendLine("client_repository: https://github.com/Sam42a/DUNE")
+			appendLine("client_repository: https://github.com/NDRWhun/DUNE")
 			appendLine("type: crash_report")
 			appendLine("format: markdown")
 			appendLine("---")

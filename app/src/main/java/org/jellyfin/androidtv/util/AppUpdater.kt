@@ -33,7 +33,7 @@ class AppUpdater(private val context: Context) {
 
     private val CHANNEL_ID = "app_updater_channel"
     private val NOTIFICATION_ID = 1
-    private val GITHUB_RELEASES_URL = "https://api.github.com/repos/Sam42a/DUNE/releases/latest"
+    private val GITHUB_RELEASES_URL = "https://api.github.com/repos/NDRWhun/DUNE/releases/latest"
     private val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
     init {
@@ -117,9 +117,10 @@ class AppUpdater(private val context: Context) {
         }
     }
 
+    // Compares versions like "0.1.2". A test build such as "0.1.2-dev.5" counts as older than the release "0.1.2".
     private fun compareVersions(version1: String, version2: String): Int {
-        val v1 = version1.split(".").map { it.toInt() }
-        val v2 = version2.split(".").map { it.toInt() }
+        val v1 = version1.substringBefore('-').split(".").map { it.toIntOrNull() ?: 0 }
+        val v2 = version2.substringBefore('-').split(".").map { it.toIntOrNull() ?: 0 }
 
         for (i in 0 until maxOf(v1.size, v2.size)) {
             val num1 = if (i < v1.size) v1[i] else 0
@@ -129,7 +130,13 @@ class AppUpdater(private val context: Context) {
             if (num1 > num2) return 1
         }
 
-        return 0
+        val preRelease1 = '-' in version1
+        val preRelease2 = '-' in version2
+        return when {
+            preRelease1 == preRelease2 -> 0
+            preRelease1 -> -1
+            else -> 1
+        }
     }
 
     suspend fun downloadAndInstall(version: String, downloadUrl: String) {
