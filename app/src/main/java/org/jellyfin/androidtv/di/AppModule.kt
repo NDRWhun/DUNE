@@ -112,8 +112,6 @@ val appModule = module {
 		val context = androidContext()
 		val userPreferences: UserPreferences = get()
 
-		// Memory cache size (in bytes)
-		val memoryCacheSize = 700L * 1024 * 1024
 		val diskCacheSizeMb = userPreferences[UserPreferences.diskCacheSizeMb]
 		val diskCacheDir = File(context.cacheDir, "image_cache")
 		if (!diskCacheDir.exists()) {
@@ -124,10 +122,12 @@ val appModule = module {
 			serviceLoaderEnabled(false)
 			logger(CoilTimberLogger(if (BuildConfig.DEBUG) Logger.Level.Warn else Logger.Level.Error))
 
-			// Configure memory cache
+			// Configure memory cache like Coil's default: a share of the memory Android gives this app (20%, or 15% on
+			// low-RAM devices). The cache holds decoded bitmaps, and a fixed size such as 700 MB is more than a 2-3 GB TV
+			// can spare.
 			memoryCache {
 				coil3.memory.MemoryCache.Builder()
-					.maxSizeBytes(memoryCacheSize)
+					.maxSizePercent(context)
 					.build()
 			}
 
