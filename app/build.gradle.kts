@@ -1,14 +1,23 @@
 plugins {
-	id("com.android.application")
-	kotlin("android")
-	alias(libs.plugins.kotlin.serialization)
-	alias(libs.plugins.kotlin.compose)
 	alias(libs.plugins.aboutlibraries)
+	alias(libs.plugins.android.application)
+	alias(libs.plugins.kotlin.compose)
+	alias(libs.plugins.kotlin.serialization)
 }
 
 java {
 	toolchain {
 		languageVersion.set(JavaLanguageVersion.of(21))
+	}
+}
+
+// Kotlin compiler options (Kotlin support is built into the Android Gradle Plugin)
+kotlin {
+	jvmToolchain(21)
+
+	compilerOptions {
+		jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+		jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
 	}
 }
 
@@ -30,24 +39,13 @@ android {
 		buildConfig = true
 		viewBinding = true
 		compose = true
+		resValues = true
 	}
 
 	compileOptions {
 		isCoreLibraryDesugaringEnabled = true
 		sourceCompatibility = JavaVersion.VERSION_21
 		targetCompatibility = JavaVersion.VERSION_21
-	}
-
-	// Configure Kotlin compiler options
-	kotlin {
-		jvmToolchain(21)
-	}
-
-	tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-		compilerOptions {
-			jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-			jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
-		}
 	}
 
 	// Release signing key. CI passes it in through environment variables (see .github/workflows/build.yml):
@@ -118,17 +116,17 @@ android {
 		checkDependencies = true
 	}
 
-	// Configure output file names for APKs, e.g. Dune.androidtv-0.1.2.apk
-	applicationVariants.all {
-		val variant = this
-		variant.outputs.all {
-			val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-			output.outputFileName = "Dune.androidtv-${variant.versionName}.apk"
-		}
-	}
-
 	testOptions.unitTests.all {
 		it.useJUnitPlatform()
+	}
+}
+
+androidComponents {
+	// Configure output file names for APKs, e.g. Dune.androidtv-0.1.2.apk
+	onVariants { variant ->
+		variant.outputs.forEach { output ->
+			output.outputFileName.set(output.versionName.map { versionName -> "Dune.androidtv-$versionName.apk" })
+		}
 	}
 }
 
