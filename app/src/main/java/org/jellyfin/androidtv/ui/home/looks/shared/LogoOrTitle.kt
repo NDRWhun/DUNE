@@ -20,6 +20,8 @@ import androidx.tv.material3.Text
  * The title logo of an item, fitted into [size], or its title as text when it has no logo or the logo can't
  * be loaded. Both take the same space, so the layout doesn't move when a logo fails.
  *
+ * @param titleStyle the style of the title text. Give it a color: there is no theme around the looks, so the
+ * text would otherwise be black.
  * @param alignment where the logo or title sits inside [size], bottom-left by default like the hero texts.
  */
 @Composable
