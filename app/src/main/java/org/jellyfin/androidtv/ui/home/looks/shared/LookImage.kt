@@ -1,14 +1,15 @@
 package org.jellyfin.androidtv.ui.home.looks.shared
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -40,6 +41,12 @@ interface LookImageSource {
 		modifier: Modifier,
 		onError: () -> Unit,
 	)
+
+	/**
+	 * Starts loading [image] at [size] pixels in the background, so it shows right away when it is drawn later.
+	 * [cover] is true for images that cover their box, false for images that fit in it (logos).
+	 */
+	fun preload(image: JellyfinImage, size: IntSize, cover: Boolean) = Unit
 }
 
 val LocalLookImageSource = staticCompositionLocalOf<LookImageSource> {
@@ -80,6 +87,25 @@ fun LookImage(
 }
 
 /**
+ * Loads [images] in the background at the size they will be drawn at, like the next backdrops of a hero, so
+ * they show without a delay. Keep the list short: a hero loads at most about 3 backdrops ahead.
+ */
+@Composable
+fun PreloadLookImages(
+	images: List<JellyfinImage>,
+	size: DpSize,
+	cover: Boolean = true,
+) {
+	val source = LocalLookImageSource.current
+	val density = LocalDensity.current
+
+	LaunchedEffect(images, size, density, cover) {
+		val requestSize = size.toRequestSize(density)
+		images.forEach { image -> source.preload(image, requestSize, cover) }
+	}
+}
+
+/**
  * The size in pixels to request for an image shown at this size.
  */
 fun DpSize.toRequestSize(density: Density) = with(density) {
@@ -106,11 +132,23 @@ fun JellyfinImage.getLookUrl(api: ApiClient, size: IntSize, cover: Boolean): Str
 
 /**
  * Loads images from the server with the app's Coil image loader (and its memory and disk caches).
+ *
+ * @param context the application context
  */
 class CoilLookImageSource(
+	private val context: Context,
 	private val api: ApiClient,
 	private val imageLoader: ImageLoader,
 ) : LookImageSource {
+	private fun request(image: JellyfinImage, size: IntSize, cover: Boolean) = ImageRequest.Builder(context)
+		.data(image.getLookUrl(api, size, cover))
+		.size(size.width, size.height)
+		.build()
+
+	override fun preload(image: JellyfinImage, size: IntSize, cover: Boolean) {
+		imageLoader.enqueue(request(image, size, cover))
+	}
+
 	@Composable
 	override fun Image(
 		image: JellyfinImage,
@@ -121,13 +159,7 @@ class CoilLookImageSource(
 		modifier: Modifier,
 		onError: () -> Unit,
 	) {
-		val context = LocalContext.current
-		val request = remember(image, size, contentScale) {
-			ImageRequest.Builder(context)
-				.data(image.getLookUrl(api, size, contentScale.covers))
-				.size(size.width, size.height)
-				.build()
-		}
+		val request = remember(image, size, contentScale) { request(image, size, contentScale.covers) }
 
 		AsyncImage(
 			model = request,

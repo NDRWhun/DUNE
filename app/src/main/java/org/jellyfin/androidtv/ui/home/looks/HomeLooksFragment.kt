@@ -62,7 +62,7 @@ class HomeLooksFragment : Fragment() {
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
 		// Set before the first composition, so it doesn't start with the wrong look
 		homeStyle.value = userPreferences[UserPreferences.homeStyle]
-		val imageSource = CoilLookImageSource(api, imageLoader)
+		val imageSource = CoilLookImageSource(requireContext().applicationContext, api, imageLoader)
 
 		return ComposeView(requireContext()).apply {
 			// With an id the saveable state (scroll positions) survives leaving the home screen
