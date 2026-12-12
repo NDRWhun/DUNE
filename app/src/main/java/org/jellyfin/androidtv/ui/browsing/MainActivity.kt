@@ -1,6 +1,8 @@
 package org.jellyfin.androidtv.ui.browsing
 
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -36,6 +38,7 @@ import org.jellyfin.androidtv.ui.background.AppBackground
 import org.jellyfin.androidtv.ui.navigation.NavigationAction
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.navigation.Destinations
+import org.jellyfin.androidtv.ui.playback.ExternalPlayerActivity
 import org.jellyfin.androidtv.ui.screensaver.InAppScreensaver
 import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
@@ -71,6 +74,24 @@ class MainActivity : FragmentActivity() {
 	private lateinit var binding: ActivityMainBinding
 
 	private var isAtRoot = true
+
+	// DUNE opened its external player or another app, which covers this activity while it is still in use
+	private var openedOtherActivity = false
+	// The system screensaver is running on top of DUNE
+	private var isDreaming = false
+	// onStop kept the session for one of the two reasons above
+	private var keptSessionInBackground = false
+	private val systemStateReceiver = object : BroadcastReceiver() {
+		override fun onReceive(context: Context, intent: Intent) {
+			when (intent.action) {
+				Intent.ACTION_DREAMING_STARTED -> isDreaming = true
+				Intent.ACTION_DREAMING_STOPPED -> isDreaming = false
+				// Going to standby ends a session that was kept while DUNE was covered
+				Intent.ACTION_SCREEN_OFF -> if (keptSessionInBackground) endSessionIfRequired()
+			}
+		}
+	}
+
 	private val backPressedCallback = object : OnBackPressedCallback(true) {
 		override fun handleOnBackPressed() {
 			if (navigationRepository.canGoBack) {
@@ -93,6 +114,13 @@ class MainActivity : FragmentActivity() {
 		// Initialize view binding first
 		binding = ActivityMainBinding.inflate(layoutInflater)
 		setContentView(binding.root)
+
+		// Watch the system screensaver and standby, onStop uses them to decide about the session
+		ContextCompat.registerReceiver(this, systemStateReceiver, IntentFilter().apply {
+			addAction(Intent.ACTION_DREAMING_STARTED)
+			addAction(Intent.ACTION_DREAMING_STOPPED)
+			addAction(Intent.ACTION_SCREEN_OFF)
+		}, ContextCompat.RECEIVER_NOT_EXPORTED)
 
 		if (!validateAuthentication()) return
 
@@ -214,6 +242,12 @@ class MainActivity : FragmentActivity() {
 	override fun onResume() {
 		super.onResume()
 
+		// Back in DUNE, nothing covers this activity any more (also when an activity opened from here
+		// closed right away, or a screensaver end was not reported)
+		openedOtherActivity = false
+		isDreaming = false
+		keptSessionInBackground = false
+
 		if (!validateAuthentication()) return
 
 		applyTheme()
@@ -258,14 +292,43 @@ class MainActivity : FragmentActivity() {
 
 		workManager.enqueue(OneTimeWorkRequestBuilder<LeanbackChannelWorker>().build())
 
-		// Only clear session if the activity is finishing
-		if (isFinishing) {
-			lifecycleScope.launch(Dispatchers.IO) {
-				Timber.d("MainActivity finishing, cleaning up session")
-				sessionRepository.restoreSession(destroyOnly = true)
-			}
+		// Keep the session while DUNE's external player, an app opened from DUNE or the system
+		// screensaver covers this activity, so coming back keeps working. Any other stop (Home,
+		// another app or input, standby, finishing) ends it when the sign-in settings ask for that.
+		if (!isFinishing && (openedOtherActivity || isDreaming)) {
+			Timber.d("MainActivity covered by another activity or the screensaver, keeping session")
+			keptSessionInBackground = true
 		} else {
-			Timber.d("MainActivity stopped but not finishing, keeping session")
+			endSessionIfRequired()
+		}
+	}
+
+	override fun onDestroy() {
+		unregisterReceiver(systemStateReceiver)
+
+		super.onDestroy()
+	}
+
+	@Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+	override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+		super.startActivityForResult(intent, requestCode, options)
+
+		// Only reached when the activity was started. Remember whether it is DUNE's external player or
+		// another app, for example a trailer, so that onStop keeps the session while it is shown.
+		val component = intent.component
+		openedOtherActivity = component == null || component.packageName != packageName ||
+			component.className == ExternalPlayerActivity::class.java.name
+	}
+
+	/**
+	 * Ends the session when "Always authenticate" is enabled or automatic sign-in is set to
+	 * disabled. In all other cases restoreSession(destroyOnly = true) keeps it.
+	 */
+	private fun endSessionIfRequired() {
+		keptSessionInBackground = false
+		lifecycleScope.launch(Dispatchers.IO) {
+			Timber.d("Left MainActivity, cleaning up session")
+			sessionRepository.restoreSession(destroyOnly = true)
 		}
 	}
 

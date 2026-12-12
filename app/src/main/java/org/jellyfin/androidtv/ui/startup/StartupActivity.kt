@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.JellyfinApplication
@@ -75,6 +76,9 @@ class StartupActivity : FragmentActivity() {
 	private val socketHandler: SocketHandler by inject()
 
 	private lateinit var binding: ActivityStartupBinding
+
+	// The sign-in screens were shown before the session was created
+	private var showedSignIn = false
 
 	private val networkPermissionsRequester = registerForActivityResult(
 		ActivityResultContracts.RequestMultiplePermissions()
@@ -145,6 +149,12 @@ class StartupActivity : FragmentActivity() {
 
 	private fun onPermissionsGranted() = sessionRepository.state
 		.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
+		// DUNE is opened from outside (launcher, channels, search). With "Always authenticate" or
+		// automatic sign-in disabled, a session that MainActivity kept while the external player or
+		// the screensaver covered it must not let the next person in.
+		.onStart {
+			if (sessionRepository.currentSession.value != null) sessionRepository.restoreSession(destroyOnly = true)
+		}
 		.filter { it == SessionRepositoryState.READY }
 		.map { sessionRepository.currentSession.value }
 		.distinctUntilChanged()
@@ -168,6 +178,8 @@ class StartupActivity : FragmentActivity() {
 					openNextActivity()
 				}
 			} else {
+				showedSignIn = true
+
 				// Clear audio queue in case left over from last run
 				mediaManager.clearAudioQueue()
 
@@ -205,6 +217,10 @@ class StartupActivity : FragmentActivity() {
 						Intent.FLAG_ACTIVITY_NEW_TASK
 				}
 			}
+
+			// MainActivity may still show the screens of the session that ended before this sign-in,
+			// possibly of another user. Start over from the home screen.
+			if (showedSignIn) navigationRepository.reset(clearHistory = true)
 
 			Timber.d("Starting MainActivity with intent: $mainIntent")
 			Timber.d("Intent data: ${mainIntent.data}")
