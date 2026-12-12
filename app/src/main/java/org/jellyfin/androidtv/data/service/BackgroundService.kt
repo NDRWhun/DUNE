@@ -3,8 +3,12 @@ package org.jellyfin.androidtv.data.service
 import android.content.Context
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.Scale
 import coil3.toBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +45,12 @@ class BackgroundService(
 	companion object {
 		val SLIDESHOW_DURATION = 30.seconds
 		val TRANSITION_DURATION = 800.milliseconds
+
+		/**
+		 * How long an item has to stay selected before its backdrops are loaded. Moving focus along a row selects every
+		 * item on the way, and their backdrops would otherwise all be downloaded and decoded.
+		 */
+		val SELECTION_DELAY = 200.milliseconds
 	}
 
 	// Async
@@ -49,9 +59,10 @@ class BackgroundService(
 	private var updateBackgroundTimerJob: Job? = null
 	private var lastBackgroundTimerUpdate = 0L
 
-	// Current background data
-	private var _backgrounds = emptyList<ImageBitmap>()
-	private var _currentIndex = 0
+	// Current background data: the backdrop URLs of the slideshow and the one backdrop loaded from them. The next
+	// backdrop is only loaded when the slideshow reaches it, so a single backdrop is kept in memory.
+	private var _backgroundUrls = emptyList<String>()
+	private var _background: LoadedBackground? = null
 	private var _currentBackground = MutableStateFlow<ImageBitmap?>(null)
 	private var _enabled = MutableStateFlow(true)
 	private var _preventLoginBackgroundOverride = MutableStateFlow(false)
@@ -63,6 +74,15 @@ class BackgroundService(
 	val backdropFadingIntensity get() = _fadingIntensity.asStateFlow()
 	private var _dynamicColors = MutableStateFlow(true)
 	val backdropDynamicColors get() = _dynamicColors.asStateFlow()
+
+	// Backdrops are loaded at most at the size of the screen in pixels
+	private val screenWidth get() = context.resources.displayMetrics.widthPixels
+	private val screenHeight get() = context.resources.displayMetrics.heightPixels
+
+	/**
+	 * A backdrop loaded from [url].
+	 */
+	private class LoadedBackground(val url: String, val image: ImageBitmap)
 
 	/**
 	 * Use splashscreen from [server] as background.
@@ -102,17 +122,17 @@ class BackgroundService(
 
 		_fadingIntensity.value = userPreferences[UserPreferences.backdropFadingIntensity]
 
-		// Get all backdrop URLs
+		// Get all backdrop URLs, scaled down by the server to fit the screen
 		val backdropUrls = (baseItem.itemBackdropImages + baseItem.parentBackdropImages)
-			.map { it.getUrl(api) }
+			.map { it.getUrl(api, maxWidth = screenWidth, maxHeight = screenHeight) }
 			.toMutableSet()
 
 		// If no backdrops are available, use the primary image as fallback
 		if (backdropUrls.isEmpty()) {
 			val primaryImageUrl = imageHelper.getPrimaryImageUrl(
 				item = baseItem,
-				width = 1920,
-				height = 1080
+				width = screenWidth,
+				height = screenHeight
 			)
 
 			if (primaryImageUrl != null) {
@@ -120,10 +140,11 @@ class BackgroundService(
 			}
 		}
 
-		loadBackgrounds(backdropUrls)
+		// Items are selected while focus moves over them: only load the backdrops of an item that stays selected
+		loadBackgrounds(backdropUrls, SELECTION_DELAY)
 	}
 
-	private fun loadBackgrounds(backdropUrls: Set<String>) {
+	private fun loadBackgrounds(backdropUrls: Set<String>, loadDelay: Duration = Duration.ZERO) {
 		if (backdropUrls.isEmpty()) return clearBackgrounds()
 
 		// Re-enable backgrounds if disabled
@@ -131,42 +152,100 @@ class BackgroundService(
 
 		// Cancel current loading job
 		loadBackgroundsJob?.cancel()
-		loadBackgroundsJob = scope.launch(Dispatchers.IO) {
-			val backgrounds = backdropUrls.mapNotNull { url ->
-				try {
-					imageLoader.execute(
-						request = ImageRequest.Builder(context).data(url).build()
-					).image?.toBitmap()?.asImageBitmap()
-				} catch (e: CancellationException) {
-					// Newer backgrounds were requested or they were cleared: stop instead of replacing them below
-					throw e
-				} catch (e: Exception) {
-					null
-				}
-			}
+		_backgroundUrls = backdropUrls.toList()
+		loadBackgroundsJob = scope.launch {
+			// Newer backgrounds and clearBackgrounds() cancel this job while it waits
+			delay(loadDelay)
 
-			// Apply them on the main thread, where newer loads and clearBackgrounds() cancel this job: a job that is
-			// cancelled after its last download then stops here instead of replacing newer backgrounds
-			withContext(Dispatchers.Main) {
-				_backgrounds = backgrounds
-
-				// Go to first background
-				_currentIndex = 0
+			// Show the first backdrop, the others are loaded when the slideshow reaches them
+			if (!showFirstBackground(_backgroundUrls)) {
+				// None of the backdrops loaded
+				_background = null
 				update()
 			}
+		}
+	}
+
+	/**
+	 * Load the first backdrop of [urls] that loads, and show it. Backdrops that fail to load are left out of the
+	 * slideshow. Returns false when none of them loaded.
+	 *
+	 * This runs on the main thread, where newer loads and clearBackgrounds() cancel the job: a job that is cancelled
+	 * while a backdrop loads stops when it gets back here, instead of replacing newer backgrounds.
+	 */
+	private suspend fun showFirstBackground(urls: List<String>): Boolean {
+		for (url in urls) {
+			val image = loadBackground(url)
+			if (image == null) {
+				_backgroundUrls = _backgroundUrls - url
+				continue
+			}
+
+			_background = LoadedBackground(url, image)
+			update()
+			return true
+		}
+
+		return false
+	}
+
+	/**
+	 * Load the backdrop at [url], decoded at most at the size of the screen. Returns null when it fails to load.
+	 */
+	private suspend fun loadBackground(url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+		try {
+			imageLoader.execute(
+				request = ImageRequest.Builder(context)
+					.data(url)
+					.size(screenWidth, screenHeight)
+					.scale(Scale.FIT)
+					// Smaller images are drawn scaled up anyway, don't enlarge them in memory
+					.precision(Precision.INEXACT)
+					.build()
+			).image?.toBitmap()?.asImageBitmap()
+		} catch (e: CancellationException) {
+			// Newer backgrounds were requested or they were cleared: stop instead of replacing them
+			throw e
+		} catch (e: Exception) {
+			null
+		}
+	}
+
+	/**
+	 * Load the next backdrop of the slideshow and show it.
+	 */
+	private fun showNextBackground() {
+		// The backdrops of a newly selected item are loading, they start a new slideshow
+		if (loadBackgroundsJob?.isActive == true) return
+
+		// Don't load backdrops nobody sees: wait for the next turn while backgrounds are disabled (during playback) or
+		// blocked, or while the app is in the background
+		val appStarted = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+		if (!_enabled.value || _blockAllBackgrounds.value || !appStarted) return setTimer()
+
+		val current = _background ?: return
+		val currentIndex = _backgroundUrls.indexOf(current.url)
+		if (currentIndex == -1) return
+
+		// The other backdrops, in slideshow order after the current one. When none of them loads they are all left
+		// out, and the current backdrop stays without a slideshow.
+		val nextUrls = _backgroundUrls.drop(currentIndex + 1) + _backgroundUrls.take(currentIndex)
+		loadBackgroundsJob = scope.launch {
+			showFirstBackground(nextUrls)
 		}
 	}
 
 	fun clearBackgrounds() {
 		_preventLoginBackgroundOverride.value = false
 		loadBackgroundsJob?.cancel()
+		_backgroundUrls = emptyList()
 
 		// Re-enable backgrounds if disabled
 		_enabled.value = true
 
-		if (_backgrounds.isEmpty()) return
+		if (_background == null) return
 
-		_backgrounds = emptyList()
+		_background = null
 		update()
 	}
 
@@ -211,25 +290,21 @@ class BackgroundService(
 
 		lastBackgroundTimerUpdate = now
 
-		// Get next background to show
-		if (_currentIndex >= _backgrounds.size) _currentIndex = 0
-
 		// Set background
-		_currentBackground.value = _backgrounds.getOrNull(_currentIndex)
+		_currentBackground.value = _background?.image
 
 		// Set timer for next background
-		if (_backgrounds.size > 1) setTimer()
+		if (_background != null && _backgroundUrls.size > 1) setTimer()
 		else updateBackgroundTimerJob?.cancel()
 	}
 
-	private fun setTimer(updateDelay: Duration = SLIDESHOW_DURATION, increaseIndex: Boolean = true) {
+	private fun setTimer(updateDelay: Duration = SLIDESHOW_DURATION, showNext: Boolean = true) {
 		updateBackgroundTimerJob?.cancel()
 		updateBackgroundTimerJob = scope.launch {
 			delay(updateDelay)
 
-			if (increaseIndex) _currentIndex++
-
-			update()
+			if (showNext) showNextBackground()
+			else update()
 		}
 	}
 }
