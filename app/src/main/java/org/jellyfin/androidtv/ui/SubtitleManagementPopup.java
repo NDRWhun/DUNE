@@ -341,6 +341,9 @@ public class SubtitleManagementPopup {
                             responseBody = response.body().string();
                             Timber.tag("SubtitleManagement").i("Download success: %s", responseBody);
                             mainHandler.post(() -> {
+                                mProgressBar.setVisibility(View.GONE);
+                                mAvailableSubtitlesList.setEnabled(true);
+                                isRequestActive = false;
                                 Utils.showToast(mAnchorView.getContext(), "Subtitle downloaded successfully");
                                 loadCurrentSubtitles();
                             });

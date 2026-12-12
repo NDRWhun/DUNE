@@ -45,6 +45,7 @@ import org.jellyfin.sdk.api.client.extensions.userViewsApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.extensions.ticks
 import org.koin.core.component.KoinComponent
@@ -66,6 +67,19 @@ class LeanbackChannelWorker(
 ) : CoroutineWorker(context, workerParams), KoinComponent {
 	companion object {
 		const val PERIODIC_UPDATE_REQUEST_NAME = "LeanbackChannelPeriodicUpdateRequest"
+
+		/**
+		 * Fields for the channels that list a whole library. [createPreviewProgram] only needs the overview, the
+		 * server always sends names, dates, runtimes and image tags. Heavy fields like media sources, streams,
+		 * chapters and trickplay data would make these responses huge for large libraries.
+		 */
+		private val libraryChannelFields = setOf(ItemFields.OVERVIEW)
+
+		/**
+		 * Number of programs per bulkInsert. A program takes a few KB, so this stays far below the 1 MB binder
+		 * transaction limit.
+		 */
+		private const val PROGRAM_INSERT_BATCH_SIZE = 50
 	}
 
 	private val api by inject<ApiClient>()
@@ -185,17 +199,19 @@ class LeanbackChannelWorker(
 				if (channel == null) {
 					Timber.e("Skipping channel because it was not available")
 				} else {
-					items.map { item ->
-						createPreviewProgram(
-							channel,
-							item,
-							preferParentThumb,
-							preferLauncherThumb
-						)
-					}.let {
+					// Insert in batches: one bulkInsert with hundreds of programs exceeds the binder transaction
+					// size limit, and ContentResolver then silently inserts nothing
+					items.chunked(PROGRAM_INSERT_BATCH_SIZE).forEach { batch ->
 						context.contentResolver.bulkInsert(
 							TvContractCompat.PreviewPrograms.CONTENT_URI,
-							it.toTypedArray()
+							batch.map { item ->
+								createPreviewProgram(
+									channel,
+									item,
+									preferParentThumb,
+									preferLauncherThumb
+								)
+							}.toTypedArray()
 						)
 					}
 				}
@@ -375,7 +391,8 @@ class LeanbackChannelWorker(
 				api.itemsApi.getItems(
 					includeItemTypes = listOf(BaseItemKind.MOVIE),
 					recursive = true,
-					fields = ItemRepository.itemFields
+					fields = libraryChannelFields,
+					imageTypeLimit = 1
 				).content.items
 			} catch (e: Exception) {
 				Timber.e(e, "Error getting movies")
@@ -389,7 +406,8 @@ class LeanbackChannelWorker(
 				api.itemsApi.getItems(
 					includeItemTypes = listOf(BaseItemKind.BOX_SET),
 					recursive = true,
-					fields = ItemRepository.itemFields
+					fields = libraryChannelFields,
+					imageTypeLimit = 1
 				).content.items
 			} catch (e: Exception) {
 				Timber.e(e, "Error getting collections")
@@ -403,7 +421,8 @@ class LeanbackChannelWorker(
 				api.itemsApi.getItems(
 					includeItemTypes = listOf(BaseItemKind.SERIES),
 					recursive = true,
-					fields = ItemRepository.itemFields
+					fields = libraryChannelFields,
+					imageTypeLimit = 1
 				).content.items
 			} catch (e: Exception) {
 				Timber.e(e, "Error getting shows")

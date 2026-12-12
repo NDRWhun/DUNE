@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.di
 
 import android.content.Context
 import android.os.Build
+import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import java.io.File
 import coil3.annotation.ExperimentalCoilApi
@@ -104,7 +105,7 @@ val appModule = module {
 	}
 
 	single {
-		SocketHandler(get(), get(), get(), get(), get(), get(), get(), get(), get())
+		SocketHandler(get(), get(), get(), get(), get(), get(), get(), get(), get(), ProcessLifecycleOwner.get().lifecycle)
 	}
 
 	// Coil (images)
