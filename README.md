@@ -5,9 +5,14 @@
 # DUNE - Jellyfin Android TV Client
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue?labelColor=555555&style=for-the-badge)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
-[![Latest Release](https://img.shields.io/github/v/release/Sam42a/DUNE?label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/Sam42a/DUNE/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/NDRWhun/DUNE?label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/releases/latest)
 [![GitHub Stars](https://img.shields.io/github/stars/Sam42a/DUNE?label=Stars&labelColor=555555&style=for-the-badge)](https://github.com/Sam42a/DUNE/stargazers)
 [![Support Me](https://img.shields.io/badge/Support_Me-Buy_a_Coffee-orange?labelColor=555555&style=for-the-badge)](https://coff.ee/sam42)
+
+> [!NOTE]
+> **This is a maintained fork.** The original [Sam42a/DUNE](https://github.com/Sam42a/DUNE) has been archived. Here, GitHub Actions builds every change, and each version tag is published as a signed APK under [Releases](https://github.com/NDRWhun/DUNE/releases), which the app's "Check for updates" button installs.
+>
+> Builds from this fork are signed with a different key than the original DUNE releases, so uninstall the original app before installing one (you will need to sign in again).
 
 <p align="center">
   <br>
@@ -62,8 +67,8 @@ This project uses the same translation system as the original Jellyfin Android T
 ### Build Instructions
 ```bash
 # Clone repository
-git clone https://github.com/Sam42a/DUNE.git
-cd DUNE-main
+git clone https://github.com/NDRWhun/DUNE.git
+cd DUNE
 
 # Build standard version
 ./gradlew assembleStandardRelease
