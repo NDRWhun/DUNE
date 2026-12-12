@@ -45,6 +45,7 @@ import org.jellyfin.sdk.api.client.extensions.userViewsApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.extensions.ticks
 import org.koin.core.component.KoinComponent
@@ -66,6 +67,13 @@ class LeanbackChannelWorker(
 ) : CoroutineWorker(context, workerParams), KoinComponent {
 	companion object {
 		const val PERIODIC_UPDATE_REQUEST_NAME = "LeanbackChannelPeriodicUpdateRequest"
+
+		/**
+		 * Fields for the channels that list a whole library. [createPreviewProgram] only needs the overview, the
+		 * server always sends names, dates, runtimes and image tags. Heavy fields like media sources, streams,
+		 * chapters and trickplay data would make these responses huge for large libraries.
+		 */
+		private val libraryChannelFields = setOf(ItemFields.OVERVIEW)
 	}
 
 	private val api by inject<ApiClient>()
@@ -375,7 +383,8 @@ class LeanbackChannelWorker(
 				api.itemsApi.getItems(
 					includeItemTypes = listOf(BaseItemKind.MOVIE),
 					recursive = true,
-					fields = ItemRepository.itemFields
+					fields = libraryChannelFields,
+					imageTypeLimit = 1
 				).content.items
 			} catch (e: Exception) {
 				Timber.e(e, "Error getting movies")
@@ -389,7 +398,8 @@ class LeanbackChannelWorker(
 				api.itemsApi.getItems(
 					includeItemTypes = listOf(BaseItemKind.BOX_SET),
 					recursive = true,
-					fields = ItemRepository.itemFields
+					fields = libraryChannelFields,
+					imageTypeLimit = 1
 				).content.items
 			} catch (e: Exception) {
 				Timber.e(e, "Error getting collections")
@@ -403,7 +413,8 @@ class LeanbackChannelWorker(
 				api.itemsApi.getItems(
 					includeItemTypes = listOf(BaseItemKind.SERIES),
 					recursive = true,
-					fields = ItemRepository.itemFields
+					fields = libraryChannelFields,
+					imageTypeLimit = 1
 				).content.items
 			} catch (e: Exception) {
 				Timber.e(e, "Error getting shows")
