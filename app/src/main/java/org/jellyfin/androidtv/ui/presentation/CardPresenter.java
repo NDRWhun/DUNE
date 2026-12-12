@@ -880,20 +880,9 @@ public class CardPresenter extends Presenter {
             if (mediaSource.getMediaStreams() != null) {
                 for (org.jellyfin.sdk.model.api.MediaStream mediaStream : mediaSource.getMediaStreams()) {
                     if (mediaStream.getType() == org.jellyfin.sdk.model.api.MediaStreamType.VIDEO && mediaStream.getWidth() != null && mediaStream.getHeight() != null) {
-                        int width = mediaStream.getWidth();
-                        int height = mediaStream.getHeight();
-
-                        if (height >= 2160) {
-                            return "4K";
-                        } else if (height >= 1440) {
-                            return "FHD";
-                        } else if (height >= 1080) {
-                            return "HD";
-                        } else if (height >= 720) {
-                            return "HD";
-                        } else {
-                            return "SD";
-                        }
+                        // Use the same width or height thresholds as the details screen, so a 1920x1080 film is
+                        // FHD and a 3840x1600 film is 4K on both
+                        return MediaLabelFormatter.INSTANCE.formatResolution(mediaStream.getWidth(), mediaStream.getHeight());
                     }
                 }
             }

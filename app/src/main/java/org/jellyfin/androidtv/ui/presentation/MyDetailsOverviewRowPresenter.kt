@@ -268,7 +268,8 @@ object MediaLabelFormatter {
 			.joinToString("  |  ")
 	}
 
-	private fun formatResolution(width: Int?, height: Int?): String {
+	// Also used by CardPresenter for the resolution badge on cards
+	fun formatResolution(width: Int?, height: Int?): String {
 		if (width == null || height == null) return "SD"
 		return when {
 			width >= 7600 || height >= 4300 -> "8K"
