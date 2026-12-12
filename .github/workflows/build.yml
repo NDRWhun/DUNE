@@ -113,7 +113,7 @@ jobs:
         env:
           JELLYFIN_VERSION: ${{ steps.version.outputs.version }}
           DUNE_KEYSTORE_PASSWORD: ${{ secrets.DUNE_KEYSTORE_PASSWORD }}
-        run: ./gradlew assembleEnhancedRelease
+        run: ./gradlew assembleEnhancedRelease --stacktrace --info
 
       - name: Check the APK
         id: apk
