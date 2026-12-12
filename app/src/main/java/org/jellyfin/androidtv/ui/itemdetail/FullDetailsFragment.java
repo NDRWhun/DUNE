@@ -1277,9 +1277,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (mVersionsButton != null) actionsList.add(mVersionsButton);
         if (mRecordButton != null) actionsList.add(mRecordButton);
         if (mRecSeriesButton != null) actionsList.add(mRecSeriesButton);
-        if (mSeriesSettingsButton != null) actionsList.add(mSeriesSettingsButton);
+        // Series settings and Previous episode are hidden on purpose when there is no series recording or no
+        // previous episode; only include them when they apply, so they are not shown again below
+        if (mSeriesSettingsButton != null && mProgramInfo != null && mProgramInfo.getSeriesTimerId() != null) actionsList.add(mSeriesSettingsButton);
         if (mWatchedToggleButton != null) actionsList.add(mWatchedToggleButton);
-        if (mPrevButton != null) actionsList.add(mPrevButton);
+        if (mPrevButton != null && mPrevItemId != null) actionsList.add(mPrevButton);
         if (deleteButton != null) actionsList.add(deleteButton);
 
         // reverse the list so the less important actions are hidden first

@@ -286,9 +286,11 @@ fun FullDetailsFragment.resumePlayback() {
 }
 
 fun FullDetailsFragment.getLiveTvSeriesTimer(
-	id: String,
+	id: String?,
 	callback: (timer: SeriesTimerInfoDto) -> Unit,
 ) {
+	if (id == null) return
+
 	val api by inject<ApiClient>()
 
 	lifecycleScope.launch {
