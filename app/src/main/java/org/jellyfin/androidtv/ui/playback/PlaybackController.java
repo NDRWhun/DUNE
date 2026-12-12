@@ -671,11 +671,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        // A different item than the last one (next episode, other channel), not a restart of the same item
-        // after a quality change, an error retry or for burned-in subtitles
-        boolean isNewItem = !item.getId().equals(mLastStartedItemId);
-        mLastStartedItemId = item.getId();
-
         if (mCurrentIndex != mLastIndex) {
             clearPlaybackSessionOptions();
             mCurrentOptions.setAudioStreamIndex(null);
@@ -703,9 +698,13 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        // Pick the subtitle track from the user's preference when an item starts. On a restart keep the track
-        // that was playing, so a subtitle the user picked or turned off stays that way.
-        if (isNewItem) {
+        // Pick the subtitle track from the user's preference when a different item than the last one starts (next
+        // episode, other channel). On a restart of the same item (quality change, error retry, burned-in subtitles)
+        // keep the track that was playing, so a subtitle the user picked or turned off stays that way. An item only
+        // counts as started once the server returned a stream, so the preference still applies when the first try
+        // had to drop subtitles that could not be burned in.
+        if (!item.getId().equals(mLastStartedItemId)) {
+            mLastStartedItemId = item.getId();
             MediaSourceInfo mediaSource = response.getMediaSource();
             mCurrentOptions.setSubtitleStreamIndex(findPreferredSubtitleTrack(mediaSource));
         }
