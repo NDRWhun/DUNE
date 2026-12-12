@@ -70,7 +70,6 @@ class MainActivity : FragmentActivity() {
 	private lateinit var binding: ActivityMainBinding
 
 	private var isAtRoot = true
-	private var lastProcessedIntent: String? = null // Flag to prevent duplicate intent processing
 	private val backPressedCallback = object : OnBackPressedCallback(true) {
 		override fun handleOnBackPressed() {
 			if (navigationRepository.canGoBack) {
@@ -151,11 +150,8 @@ class MainActivity : FragmentActivity() {
 			} else null
 			val startPlayback = !searchQuery.isNullOrBlank()
 
-			val intentKey = "$itemId-$itemType-$isUserView"
-			if (lastProcessedIntent == intentKey) {
-				return
-			}
-			lastProcessedIntent = intentKey
+			// Clear the intent so onResume does not handle it a second time
+			setIntent(Intent())
 			navigationRepository.reset(clearHistory = true)
 			lifecycleScope.launch {
 				try {
@@ -193,8 +189,6 @@ class MainActivity : FragmentActivity() {
 					}
 
 					navigationRepository.navigate(destination)
-
-					setIntent(Intent())
 				} catch (e: Exception) {
 					Timber.e(e, "Error in async navigation handling")
 				}
