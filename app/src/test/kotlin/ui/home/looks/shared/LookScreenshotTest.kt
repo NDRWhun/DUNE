@@ -20,8 +20,8 @@ import org.robolectric.annotation.GraphicsMode
  * Renders home looks with [SampleLookData] on a 1920x1080 TV screen (960x540 dp) and saves them as PNG files
  * in app/build/outputs/screenshots, which the screenshots job in CI uploads.
  *
- * Run them with `./gradlew testEnhancedDebugUnitTest -Pscreenshots --tests '*ScreenshotTests'`. Without
- * `-Pscreenshots` they are skipped, so the normal unit tests stay fast.
+ * Run them with `./gradlew testEnhancedDebugUnitTest -Pscreenshots` (add `--tests '*EmberScreenshotTests'` for
+ * a single look). Without `-Pscreenshots` they are skipped, so the normal unit tests stay fast.
  *
  * The app isn't started (no Koin, no server): a look only gets its state, actions and the composition locals
  * set here. Fonts can't be downloaded, so text uses the system font.
