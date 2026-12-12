@@ -42,6 +42,7 @@ kotlinx-serialization = "1.13.0"
 libass-android = "0.3.0"
 markwon = "4.6.2"
 mockk = "1.14.6"
+okhttp = "5.5.1"
 slf4j-timber = "0.0.8"
 timber = "5.0.1"
 
@@ -119,6 +120,9 @@ coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
 # Crash Reporting
 acra-core = { module = "ch.acra:acra-core", version.ref = "acra" }
 acra-toast = { module = "ch.acra:acra-toast", version.ref = "acra" }
+
+# Network
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 # Libraries
 aboutlibraries = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
