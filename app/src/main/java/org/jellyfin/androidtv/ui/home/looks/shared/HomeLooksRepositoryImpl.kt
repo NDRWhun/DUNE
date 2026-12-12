@@ -61,9 +61,13 @@ class HomeLooksRepositoryImpl(
 		ClockBehavior.IN_VIDEO, ClockBehavior.NEVER -> false
 	}
 
-	override fun enabledGenres() = genreManager.getEnabledGenres()
-		.map { it.name }
-		.filterNot { it in NOT_GENRES }
+	override fun enabledGenres(): List<String> {
+		// The genre manager keeps the settings for 5 minutes, read them again so changes show right away
+		genreManager.clearEnabledGenresCache()
+		return genreManager.getEnabledGenres()
+			.map { it.name }
+			.filterNot { it in NOT_GENRES }
+	}
 
 	override suspend fun libraries(): List<LookLibrary> {
 		val views = userViewsRepository.views.first().toList()
