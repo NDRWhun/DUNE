@@ -1,12 +1,15 @@
 package org.jellyfin.androidtv.data.service
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.toBitmap
@@ -63,6 +66,7 @@ class BackgroundService(
 	// backdrop is only loaded when the slideshow reaches it, so a single backdrop is kept in memory.
 	private var _backgroundUrls = emptyList<String>()
 	private var _background: LoadedBackground? = null
+	private var shownBackground: LoadedBackground? = null
 	private var _currentBackground = MutableStateFlow<ImageBitmap?>(null)
 	private var _enabled = MutableStateFlow(true)
 	private var _preventLoginBackgroundOverride = MutableStateFlow(false)
@@ -235,6 +239,41 @@ class BackgroundService(
 		}
 	}
 
+	/**
+	 * Decode a copy of [background], at most [size] pixels wide and high, from the image cache on disk. The backdrop
+	 * itself is decoded into graphics memory, where it can only be read by copying all of it; the pixels of this copy
+	 * can be read directly, for example to pick colours from it. Returns null when [background] is no longer shown or
+	 * its file isn't cached on disk.
+	 */
+	suspend fun loadSmallCopy(background: ImageBitmap, size: Int): Bitmap? {
+		val url = withContext(Dispatchers.Main.immediate) {
+			shownBackground?.takeIf { it.image === background }?.url
+		} ?: return null
+
+		return withContext(Dispatchers.IO) {
+			try {
+				imageLoader.execute(
+					request = ImageRequest.Builder(context)
+						.data(url)
+						.size(size)
+						.scale(Scale.FIT)
+						.precision(Precision.INEXACT)
+						// A software bitmap, which can be read pixel by pixel
+						.allowHardware(false)
+						// Only decode the file the backdrop was loaded from, never download it again
+						.networkCachePolicy(CachePolicy.DISABLED)
+						// Don't keep the copy, and don't replace the backdrop with it in the memory cache
+						.memoryCachePolicy(CachePolicy.DISABLED)
+						.build()
+				).image?.toBitmap()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				null
+			}
+		}
+	}
+
 	fun clearBackgrounds() {
 		_preventLoginBackgroundOverride.value = false
 		loadBackgroundsJob?.cancel()
@@ -291,7 +330,8 @@ class BackgroundService(
 		lastBackgroundTimerUpdate = now
 
 		// Set background
-		_currentBackground.value = _background?.image
+		shownBackground = _background
+		_currentBackground.value = shownBackground?.image
 
 		// Set timer for next background
 		if (_background != null && _backgroundUrls.size > 1) setTimer()
