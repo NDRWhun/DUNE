@@ -315,6 +315,11 @@
     <string name="pref_theme_basic">Basic (Dark Low-End)</string>
     <string name="pref_theme_flexy">Flexy </string>
     <string name="pref_theme_yellow_town">Yellow Town </string>
+    <string name="pref_theme_ember">Ember</string>
+    <string name="pref_theme_lumina">Lumina</string>
+    <string name="pref_theme_nocturne">Nocturne</string>
+    <string name="pref_home_style">Home style</string>
+    <string name="pref_home_style_classic">Classic</string>
     <string name="pref_about_title">About</string>
     <string name="pref_external_player">Use external player</string>
     <string name="pref_next_up_timeout_summary">How long to wait before playing the next item</string>

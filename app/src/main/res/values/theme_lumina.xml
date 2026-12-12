@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lumina: deep blue, focus is always white -->
+    <color name="lumina_background">#0B0E1A</color>
+    <color name="lumina_surface">#151B2E</color>
+    <color name="lumina_text_primary">#FFFFFF</color>
+    <color name="lumina_text_secondary">#CAD2E6</color>
+    <color name="lumina_rail_icon">#8E9BC0</color>
+    <color name="lumina_inactive">#56607F</color>
+    <color name="lumina_button">#26FFFFFF</color>
+    <color name="lumina_button_highlight">#4DFFFFFF</color>
+    <color name="lumina_focus">#FFFFFF</color>
+
+    <style name="Theme.Jellyfin.Lumina" parent="Theme.Jellyfin">
+        <!-- Base colors -->
+        <item name="colorPrimary">@color/lumina_surface</item>
+        <item name="colorPrimaryDark">@color/lumina_background</item>
+        <item name="colorAccent">@color/lumina_focus</item>
+        <item name="colorSecondary">@color/lumina_inactive</item>
+        <item name="android:colorPrimary">@color/lumina_surface</item>
+        <item name="android:colorPrimaryDark">@color/lumina_background</item>
+        <item name="android:colorAccent">@color/lumina_focus</item>
+
+        <!-- Background and window -->
+        <item name="android:windowBackground">@color/lumina_background</item>
+        <item name="android:statusBarColor">@color/lumina_background</item>
+        <item name="android:navigationBarColor">@color/lumina_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowAnimationStyle">@style/WindowAnimation</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@null</item>
+
+        <!-- Card and UI elements -->
+        <item name="cardBackground">@color/lumina_surface</item>
+        <item name="cardViewBackground">@color/transparent</item>
+        <item name="cardImageBackground">@color/transparent</item>
+        <item name="cardRounding">6dp</item>
+
+        <!-- Text colors -->
+        <item name="textColorPrimary">@color/lumina_text_primary</item>
+        <item name="textColorSecondary">@color/lumina_text_secondary</item>
+        <item name="headerTextColor">@color/lumina_text_primary</item>
+        <item name="defaultSearchColor">@color/lumina_text_primary</item>
+
+        <!-- Buttons -->
+        <item name="buttonBackground">@color/lumina_button</item>
+        <item name="buttonTextColor">@color/lumina_text_primary</item>
+        <item name="android:colorButtonNormal">@color/lumina_button</item>
+        <item name="buttonDefaultNormalBackground">@color/lumina_button</item>
+        <item name="buttonDefaultHighlightBackground">@color/lumina_button_highlight</item>
+        <item name="buttonRounding">6dp</item>
+
+        <!-- Input fields -->
+        <item name="inputDefaultStrokeWidth">2dp</item>
+        <item name="inputDefaultStrokeColor">@color/lumina_focus</item>
+        <item name="inputDefaultHighlightBackground">@color/lumina_button</item>
+        <item name="inputRounding">6dp</item>
+
+        <!-- Surfaces -->
+        <item name="surfaceColor">@color/lumina_surface</item>
+        <item name="onSurfaceColor">@color/lumina_text_primary</item>
+        <item name="popupMenuBackground">@color/lumina_surface</item>
+        <item name="popupMenuRounding">6dp</item>
+
+        <!-- Progress bars -->
+        <item name="progressBackground">@color/lumina_inactive</item>
+        <item name="progressPrimary">@color/lumina_focus</item>
+        <item name="progressSecondary">@color/lumina_text_secondary</item>
+
+        <!-- Icons -->
+        <item name="controlIconBackground">@color/lumina_button</item>
+        <item name="controlIconForegroundActive">@color/lumina_focus</item>
+        <item name="controlIconForegroundInactive">@color/lumina_rail_icon</item>
+
+        <!-- QR Code -->
+        <item name="qrBackground">@color/white</item>
+        <item name="qrForeground">@color/black</item>
+
+        <!-- Tile backgrounds -->
+        <item name="tile_port_person_bg">@color/lumina_surface</item>
+        <item name="tile_user_bg">@color/lumina_surface</item>
+        <item name="tile_port_video_bg">@color/lumina_surface</item>
+        <item name="tile_land_folder_bg">@color/lumina_surface</item>
+        <item name="tile_chapter_bg">@color/lumina_surface</item>
+        <item name="tile_land_tv_bg">@color/lumina_surface</item>
+        <item name="tile_port_tv_bg">@color/lumina_surface</item>
+        <item name="tile_actors_bg">@color/lumina_surface</item>
+        <item name="tile_land_photo_bg">@color/lumina_surface</item>
+        <item name="tile_port_folder_bg">@color/lumina_surface</item>
+        <item name="tile_land_series_timer_bg">@color/lumina_surface</item>
+        <item name="tile_audio_bg">@color/lumina_surface</item>
+        <item name="tile_artists_bg">@color/lumina_surface</item>
+        <item name="tile_genres_bg">@color/lumina_surface</item>
+        <item name="tile_search_bg">@color/lumina_surface</item>
+        <item name="tile_suggestions_bg">@color/lumina_surface</item>
+        <item name="tile_port_grid_bg">@color/lumina_surface</item>
+        <item name="tile_letters_bg">@color/lumina_surface</item>
+
+        <!-- Focus Border Color -->
+        <item name="focusBorderColor">@color/lumina_focus</item>
+
+        <!-- Media Folders Buttons -->
+        <item name="mediaFolderButtonFocusedBackground">@color/lumina_focus</item>
+        <item name="mediaFolderButtonTextColor">@color/lumina_text_primary</item>
+        <item name="mediaFolderButtonFocusedTextColor">@color/lumina_background</item>
+        <item name="tile_port_guide_bg">@color/lumina_surface</item>
+        <item name="tile_port_series_timer_bg">@color/lumina_surface</item>
+        <item name="tile_port_time_bg">@color/lumina_surface</item>
+
+        <!-- Other -->
+        <item name="overlayDimDimmedLevel">30%</item>
+
+        <!-- Backdrop Dimming -->
+        <item name="background_filter">@color/lumina_background</item>
+        <!-- Backdrop Fading Color -->
+        <item name="backdrop_fading_color">@color/lumina_background</item>
+        <item name="defaultBackground">@color/lumina_background</item>
+        <item name="browseTitleViewLayout">@layout/view_lb_browse_title</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlayLeanback</item>
+        <item name="android:popupMenuStyle">@style/PopupMenu</item>
+        <item name="android:popupWindowStyle">@style/PopupWindow</item>
+        <item name="android:datePickerStyle">@style/DatePickerCustom</item>
+        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+    </style>
+
+    <!-- Preferences theme -->
+    <style name="Theme.Jellyfin.Lumina.Preferences" parent="Theme.Jellyfin.Preferences">
+        <item name="colorPrimary">@color/lumina_surface</item>
+        <item name="colorPrimaryDark">@color/lumina_background</item>
+        <item name="colorAccent">@color/lumina_focus</item>
+        <item name="android:windowBackground">@color/lumina_background</item>
+    </style>
+</resources>

@@ -43,6 +43,21 @@ enum class AppTheme(
 	/**
 	 * A Dark purple theme with dark background
 	 */
-	DARK_PURPLE(R.string.pref_theme_dark_purple)
+	DARK_PURPLE(R.string.pref_theme_dark_purple),
+
+	/**
+	 * Black with a red accent and white focus. Selecting it also selects the Ember home style.
+	 */
+	EMBER(R.string.pref_theme_ember),
+
+	/**
+	 * Deep blue with white focus. Selecting it also selects the Lumina home style.
+	 */
+	LUMINA(R.string.pref_theme_lumina),
+
+	/**
+	 * Near black with a purple accent. Selecting it also selects the Nocturne home style.
+	 */
+	NOCTURNE(R.string.pref_theme_nocturne),
 }
 

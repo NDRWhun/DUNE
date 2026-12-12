@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ember: black, with a red accent and white focus -->
+    <color name="ember_background">#000000</color>
+    <color name="ember_surface">#141414</color>
+    <color name="ember_card">#2A2A2E</color>
+    <color name="ember_text_primary">#FFFFFF</color>
+    <color name="ember_text_secondary">#B3B3B3</color>
+    <color name="ember_accent">#E50914</color>
+    <color name="ember_progress_track">#5A5A5A</color>
+    <color name="ember_menu_pill">#3A3A3D</color>
+    <color name="ember_focus">#FFFFFF</color>
+
+    <style name="Theme.Jellyfin.Ember" parent="Theme.Jellyfin">
+        <!-- Base colors -->
+        <item name="colorPrimary">@color/ember_accent</item>
+        <item name="colorPrimaryDark">@color/ember_background</item>
+        <item name="colorAccent">@color/ember_accent</item>
+        <item name="colorSecondary">@color/ember_menu_pill</item>
+        <item name="android:colorPrimary">@color/ember_accent</item>
+        <item name="android:colorPrimaryDark">@color/ember_background</item>
+        <item name="android:colorAccent">@color/ember_accent</item>
+
+        <!-- Background and window -->
+        <item name="android:windowBackground">@color/ember_background</item>
+        <item name="android:statusBarColor">@color/ember_background</item>
+        <item name="android:navigationBarColor">@color/ember_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowAnimationStyle">@style/WindowAnimation</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@null</item>
+
+        <!-- Card and UI elements -->
+        <item name="cardBackground">@color/ember_card</item>
+        <item name="cardViewBackground">@color/transparent</item>
+        <item name="cardImageBackground">@color/transparent</item>
+        <item name="cardRounding">6dp</item>
+
+        <!-- Text colors -->
+        <item name="textColorPrimary">@color/ember_text_primary</item>
+        <item name="textColorSecondary">@color/ember_text_secondary</item>
+        <item name="headerTextColor">@color/ember_text_primary</item>
+        <item name="defaultSearchColor">@color/ember_text_primary</item>
+
+        <!-- Buttons -->
+        <item name="buttonBackground">@color/ember_menu_pill</item>
+        <item name="buttonTextColor">@color/ember_text_primary</item>
+        <item name="android:colorButtonNormal">@color/ember_menu_pill</item>
+        <item name="buttonDefaultNormalBackground">@color/ember_menu_pill</item>
+        <item name="buttonDefaultHighlightBackground">@color/ember_accent</item>
+        <item name="buttonRounding">4dp</item>
+
+        <!-- Input fields -->
+        <item name="inputDefaultStrokeWidth">2dp</item>
+        <item name="inputDefaultStrokeColor">@color/ember_focus</item>
+        <item name="inputDefaultHighlightBackground">@color/ember_menu_pill</item>
+        <item name="inputRounding">4dp</item>
+
+        <!-- Surfaces -->
+        <item name="surfaceColor">@color/ember_surface</item>
+        <item name="onSurfaceColor">@color/ember_text_primary</item>
+        <item name="popupMenuBackground">@color/ember_surface</item>
+        <item name="popupMenuRounding">4dp</item>
+
+        <!-- Progress bars -->
+        <item name="progressBackground">@color/ember_progress_track</item>
+        <item name="progressPrimary">@color/ember_accent</item>
+        <item name="progressSecondary">@color/ember_text_secondary</item>
+
+        <!-- Icons -->
+        <item name="controlIconBackground">@color/ember_menu_pill</item>
+        <item name="controlIconForegroundActive">@color/ember_accent</item>
+        <item name="controlIconForegroundInactive">@color/ember_text_secondary</item>
+
+        <!-- QR Code -->
+        <item name="qrBackground">@color/white</item>
+        <item name="qrForeground">@color/black</item>
+
+        <!-- Tile backgrounds -->
+        <item name="tile_port_person_bg">@color/ember_card</item>
+        <item name="tile_user_bg">@color/ember_card</item>
+        <item name="tile_port_video_bg">@color/ember_card</item>
+        <item name="tile_land_folder_bg">@color/ember_card</item>
+        <item name="tile_chapter_bg">@color/ember_card</item>
+        <item name="tile_land_tv_bg">@color/ember_card</item>
+        <item name="tile_port_tv_bg">@color/ember_card</item>
+        <item name="tile_actors_bg">@color/ember_card</item>
+        <item name="tile_land_photo_bg">@color/ember_card</item>
+        <item name="tile_port_folder_bg">@color/ember_card</item>
+        <item name="tile_land_series_timer_bg">@color/ember_card</item>
+        <item name="tile_audio_bg">@color/ember_card</item>
+        <item name="tile_artists_bg">@color/ember_card</item>
+        <item name="tile_genres_bg">@color/ember_card</item>
+        <item name="tile_search_bg">@color/ember_card</item>
+        <item name="tile_suggestions_bg">@color/ember_card</item>
+        <item name="tile_port_grid_bg">@color/ember_card</item>
+        <item name="tile_letters_bg">@color/ember_card</item>
+
+        <!-- Focus Border Color -->
+        <item name="focusBorderColor">@color/ember_focus</item>
+
+        <!-- Media Folders Buttons -->
+        <item name="mediaFolderButtonFocusedBackground">@color/ember_focus</item>
+        <item name="mediaFolderButtonTextColor">@color/ember_text_primary</item>
+        <item name="mediaFolderButtonFocusedTextColor">@color/ember_background</item>
+        <item name="tile_port_guide_bg">@color/ember_card</item>
+        <item name="tile_port_series_timer_bg">@color/ember_card</item>
+        <item name="tile_port_time_bg">@color/ember_card</item>
+
+        <!-- Other -->
+        <item name="overlayDimDimmedLevel">30%</item>
+
+        <!-- Backdrop Dimming -->
+        <item name="background_filter">@color/ember_background</item>
+        <!-- Backdrop Fading Color -->
+        <item name="backdrop_fading_color">@color/ember_background</item>
+        <item name="defaultBackground">@color/ember_background</item>
+        <item name="browseTitleViewLayout">@layout/view_lb_browse_title</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlayLeanback</item>
+        <item name="android:popupMenuStyle">@style/PopupMenu</item>
+        <item name="android:popupWindowStyle">@style/PopupWindow</item>
+        <item name="android:datePickerStyle">@style/DatePickerCustom</item>
+        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+    </style>
+
+    <!-- Preferences theme -->
+    <style name="Theme.Jellyfin.Ember.Preferences" parent="Theme.Jellyfin.Preferences">
+        <item name="colorPrimary">@color/ember_accent</item>
+        <item name="colorPrimaryDark">@color/ember_background</item>
+        <item name="colorAccent">@color/ember_accent</item>
+        <item name="android:windowBackground">@color/ember_background</item>
+    </style>
+</resources>
