@@ -49,15 +49,10 @@ class HomeLooksRepositoryImpl(
 		 * Genre settings entries that are not genres but rows of their own.
 		 */
 		private val NOT_GENRES = setOf("SuggestedMovies", "Collections", "Music")
-
-		/**
-		 * Server items kept to open and play loaded items, enough for every row of a home screen.
-		 */
-		private const val ITEM_CACHE_SIZE = 600
 	}
 
 	private val genreManager = GenreManager(context, userRepository, userPreferences, userSettingPreferences, api)
-	private val items = ItemCache(ITEM_CACHE_SIZE)
+	private val items = ItemStore()
 
 	override fun currentUser() = userRepository.currentUser.value?.toLookUser()
 
@@ -71,8 +66,8 @@ class HomeLooksRepositoryImpl(
 		.filterNot { it in NOT_GENRES }
 
 	override suspend fun libraries(): List<LookLibrary> {
-		val views = userViewsRepository.views.first()
-		views.forEach(items::put)
+		val views = userViewsRepository.views.first().toList()
+		items.put("libraries", views)
 		return views.map { it.toLookLibrary() }
 	}
 
@@ -87,7 +82,7 @@ class HomeLooksRepositoryImpl(
 			includeSeries = userPreferences[UserPreferences.carouselIncludeSeries],
 			parentId = parentId,
 		)
-		api.itemsApi.getItems(request).content.items.toLookItems()
+		api.itemsApi.getItems(request).content.items.toLookItems("featured $parentId")
 	}
 
 	override suspend fun continueWatching(parentId: UUID?) = withContext(Dispatchers.IO) {
@@ -101,7 +96,7 @@ class HomeLooksRepositoryImpl(
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 			enableTotalRecordCount = false,
 		)
-		api.itemsApi.getResumeItems(request).content.items.toLookItems()
+		api.itemsApi.getResumeItems(request).content.items.toLookItems("continue watching $parentId")
 	}
 
 	override suspend fun nextUp() = withContext(Dispatchers.IO) {
@@ -113,10 +108,12 @@ class HomeLooksRepositoryImpl(
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 			enableTotalRecordCount = false,
 		)
-		api.tvShowsApi.getNextUp(request).content.items.toLookItems()
+		api.tvShowsApi.getNextUp(request).content.items.toLookItems("next up")
 	}
 
-	override suspend fun latest(parentId: UUID?) = withContext(Dispatchers.IO) {
+	override suspend fun latest(parentId: UUID?) = latestItems(parentId).toLookItems("latest $parentId")
+
+	private suspend fun latestItems(parentId: UUID?) = withContext(Dispatchers.IO) {
 		val request = GetLatestMediaRequest(
 			parentId = parentId,
 			groupItems = true,
@@ -125,12 +122,12 @@ class HomeLooksRepositoryImpl(
 			enableImageTypes = LookQueries.imageTypes,
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 		)
-		api.userLibraryApi.getLatestMedia(request).content.toLookItems()
+		api.userLibraryApi.getLatestMedia(request).content
 	}
 
 	override suspend fun topTen(kind: BaseItemKind) = withContext(Dispatchers.IO) {
 		val request = LookQueries.topTen(kind, LocalDateTime.now(clock))
-		api.itemsApi.getItems(request).content.items.toLookItems()
+		api.itemsApi.getItems(request).content.items.toLookItems("top $kind")
 	}
 
 	override suspend fun genre(name: String, parentId: UUID?) = withContext(Dispatchers.IO) {
@@ -139,12 +136,14 @@ class HomeLooksRepositoryImpl(
 			sortBy = userPreferences[UserPreferences.genreSortBy].itemSortBy,
 			parentId = parentId,
 		)
-		api.itemsApi.getItems(request).content.items.toLookItems()
+		api.itemsApi.getItems(request).content.items.toLookItems("genre $name $parentId")
 	}
 
-	override suspend fun recommended() = withContext(Dispatchers.IO) {
+	override suspend fun recommended() = recommendedItems().toLookItems("recommended")
+
+	private suspend fun recommendedItems() = withContext(Dispatchers.IO) {
 		// Without the suggestions row, or without a watch history, recommend the latest titles
-		if (!userSettingPreferences[userSettingPreferences.showSuggestedMoviesRow]) return@withContext latest(null)
+		if (!userSettingPreferences[userSettingPreferences.showSuggestedMoviesRow]) return@withContext latestItems(null)
 
 		val watched = api.itemsApi.getItems(
 			GetItemsRequest(
@@ -172,7 +171,7 @@ class HomeLooksRepositoryImpl(
 			.filterNot { it.id in watchedIds }
 			.distinctBy { it.id }
 
-		if (similar.isEmpty()) latest(null) else similar.toLookItems()
+		similar.ifEmpty { latestItems(null) }
 	}
 
 	override suspend fun favorites() = withContext(Dispatchers.IO) {
@@ -188,7 +187,7 @@ class HomeLooksRepositoryImpl(
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 			enableTotalRecordCount = false,
 		)
-		api.itemsApi.getItems(request).content.items.toLookItems()
+		api.itemsApi.getItems(request).content.items.toLookItems("favorites")
 	}
 
 	override fun baseItem(id: UUID) = items[id]
@@ -203,25 +202,30 @@ class HomeLooksRepositoryImpl(
 		}
 	}
 
-	private fun List<BaseItemDto>.toLookItems() = map { item ->
-		items.put(item)
-		item.toLookItem()
+	/**
+	 * Keeps the server items of [section] to open them later, and maps them for the looks.
+	 */
+	private fun List<BaseItemDto>.toLookItems(section: String): List<LookItem> {
+		items.put(section, this)
+		return map { it.toLookItem() }
 	}
 
 	/**
-	 * A small least-recently-used cache of server items. Sections load in parallel, so access is synchronized.
+	 * The server items of every loaded section, to open what the looks show. A section replaces its items when
+	 * it reloads, so this holds what the home screen shows and nothing more, and nothing it shows goes missing.
+	 * Sections load in parallel, so access is synchronized.
 	 */
-	private class ItemCache(private val maxSize: Int) {
-		private val map = object : LinkedHashMap<UUID, BaseItemDto>(maxSize, 1f, true) {
-			override fun removeEldestEntry(eldest: MutableMap.MutableEntry<UUID, BaseItemDto>?) = size > maxSize
+	private class ItemStore {
+		private val sections = mutableMapOf<String, List<BaseItemDto>>()
+
+		@Synchronized
+		fun put(section: String, items: List<BaseItemDto>) {
+			sections[section] = items
 		}
 
 		@Synchronized
-		fun put(item: BaseItemDto) {
-			map[item.id] = item
+		operator fun get(id: UUID): BaseItemDto? = sections.values.firstNotNullOfOrNull { items ->
+			items.find { it.id == id }
 		}
-
-		@Synchronized
-		operator fun get(id: UUID): BaseItemDto? = map[id]
 	}
 }
