@@ -505,6 +505,13 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         internalOptions.setMediaSources(item.getMediaSources());
         if (playbackRetries > 0 || (isLiveTv && !directStreamLiveTv)) internalOptions.setEnableDirectStream(false);
         if (playbackRetries > 1) internalOptions.setEnableDirectPlay(false);
+        // Set the profile first, so the early returns below can't skip it. Without a profile the server
+        // can't work out transcoding, bitrate limits or subtitle delivery, and offers everything as direct play.
+        DeviceProfile internalProfile = DeviceProfileKt.createDeviceProfile(
+                userPreferences.getValue(),
+                !internalOptions.getEnableDirectStream()
+        );
+        internalOptions.setProfile(internalProfile);
         if (mCurrentOptions != null) {
             internalOptions.setSubtitleStreamIndex(mCurrentOptions.getSubtitleStreamIndex());
             internalOptions.setAudioStreamIndex(mCurrentOptions.getAudioStreamIndex());
@@ -633,11 +640,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             }
         }
 
-        DeviceProfile internalProfile = DeviceProfileKt.createDeviceProfile(
-                userPreferences.getValue(),
-                !internalOptions.getEnableDirectStream()
-        );
-        internalOptions.setProfile(internalProfile);
         return internalOptions;
     }
 
