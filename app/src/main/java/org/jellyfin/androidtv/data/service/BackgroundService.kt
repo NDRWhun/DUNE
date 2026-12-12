@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -135,6 +136,9 @@ class BackgroundService(
 					imageLoader.execute(
 						request = ImageRequest.Builder(context).data(url).build()
 					).image?.toBitmap()?.asImageBitmap()
+				} catch (e: CancellationException) {
+					// Newer backgrounds were requested or they were cleared: stop instead of replacing them below
+					throw e
 				} catch (e: Exception) {
 					null
 				}
