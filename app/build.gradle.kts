@@ -227,9 +227,6 @@ dependencies {
 	// Image utility
 	implementation(libs.bundles.coil)
 
-	// GIF support
-	implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.28")
-
 	// Crash Reporting
 	implementation(libs.bundles.acra)
 
