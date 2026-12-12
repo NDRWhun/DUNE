@@ -7,14 +7,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Text
@@ -45,6 +48,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.InitialFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.LookBackHandler
+import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
 import org.jellyfin.androidtv.ui.home.looks.shared.LookFonts
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
@@ -77,16 +81,71 @@ fun NocturneHome(
 		listOf(recommended).filter { it.items.isNotEmpty() } + state.standardRows()
 	}
 
-	Box(
+	Column(
 		modifier = modifier
 			.fillMaxSize()
 			.background(Background),
 	) {
-		when {
-			rows.isNotEmpty() -> NocturneRows(rows, actions)
-			state.failed -> NocturneMessage(stringResource(R.string.home_looks_error), onRetry = actions::retry)
-			!state.loading -> NocturneMessage(stringResource(R.string.home_looks_empty), onRetry = actions::retry)
+		NocturneMenu(state, actions)
+
+		Box(modifier = Modifier.weight(1f)) {
+			when {
+				rows.isNotEmpty() -> NocturneRows(rows, actions)
+				state.failed -> NocturneMessage(stringResource(R.string.home_looks_error), onRetry = actions::retry)
+				!state.loading -> NocturneMessage(stringResource(R.string.home_looks_empty), onRetry = actions::retry)
+			}
 		}
+	}
+}
+
+/**
+ * A plain menu, so search, settings and the other screens stay reachable until the full look adds its own.
+ */
+@Composable
+private fun NocturneMenu(
+	state: HomeLooksState,
+	actions: HomeLookActions,
+) {
+	Row(
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(start = 64.dp, end = 48.dp, top = 20.dp)
+			.focusRestorer()
+			.focusGroup(),
+	) {
+		NocturneMenuButton(stringResource(R.string.lbl_search), actions::openSearch)
+		NocturneMenuButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
+		if (state.hasLiveTv) NocturneMenuButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
+		NocturneMenuButton(stringResource(R.string.lbl_settings), actions::openSettings)
+		NocturneMenuButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
+
+		Spacer(modifier = Modifier.weight(1f))
+
+		if (state.showClock) {
+			LookClock(style = TextStyle(fontFamily = LookFonts.Inter, fontSize = 16.sp, color = TextSecondary))
+		}
+	}
+}
+
+@Composable
+private fun NocturneMenuButton(
+	text: String,
+	onClick: () -> Unit,
+) {
+	Button(
+		onClick = onClick,
+		scale = ButtonDefaults.scale(focusedScale = 1f),
+		colors = ButtonDefaults.colors(
+			containerColor = Color.Transparent,
+			contentColor = TextSecondary,
+			focusedContainerColor = Accent,
+			focusedContentColor = TextPrimary,
+		),
+		contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+	) {
+		Text(text = text, style = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp))
 	}
 }
 
@@ -112,7 +171,7 @@ private fun NocturneRows(
 
 	LazyColumn(
 		state = listState,
-		contentPadding = PaddingValues(top = 32.dp, bottom = 48.dp),
+		contentPadding = PaddingValues(top = 24.dp, bottom = 48.dp),
 		verticalArrangement = Arrangement.spacedBy(24.dp),
 		modifier = Modifier
 			.fillMaxSize()
