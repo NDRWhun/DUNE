@@ -128,8 +128,21 @@ android {
 		}
 	}
 
+	// The screenshot tests of the home looks only run with -Pscreenshots (the screenshots job in CI).
+	// They need the app resources; the other unit tests don't, and skip them.
+	val screenshotTests = project.hasProperty("screenshots")
+	testOptions.unitTests.isIncludeAndroidResources = screenshotTests
+
 	testOptions.unitTests.all {
 		it.useJUnitPlatform()
+
+		if (screenshotTests) {
+			it.systemProperty("roborazzi.test.record", "true")
+			it.systemProperty("robolectric.graphicsMode", "NATIVE")
+			it.maxHeapSize = "2g"
+		} else {
+			it.exclude("**/*ScreenshotTest*")
+		}
 	}
 }
 
@@ -251,4 +264,12 @@ dependencies {
 	testImplementation(libs.kotest.runner.junit5)
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)
+
+	// Screenshot tests (Roborazzi on Robolectric, JUnit 4 tests run by the JUnit Platform)
+	testImplementation("io.github.takahirom.roborazzi:roborazzi:1.52.0")
+	testImplementation("org.robolectric:robolectric:4.16")
+	testImplementation("androidx.compose.ui:ui-test-junit4:1.8.0")
+	testImplementation("junit:junit:4.13.2")
+	testRuntimeOnly("org.junit.vintage:junit-vintage-engine:5.13.4")
+	debugImplementation("androidx.compose.ui:ui-test-manifest:1.8.0")
 }
