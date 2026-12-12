@@ -50,7 +50,7 @@ class HomeFragmentHelper(
             mediaTypes = setOf(MediaType.AUDIO),
             sortBy = setOf(ItemSortBy.SORT_NAME),
             limit = ITEM_LIMIT,
-            fields = ItemRepository.itemFields,
+            fields = ItemRepository.getBrowseFields(userPreferences),
             recursive = true,
             excludeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES, BaseItemKind.EPISODE)
         )
@@ -58,12 +58,12 @@ class HomeFragmentHelper(
     }
 
     fun loadMusicVideosRow(): HomeFragmentRow {
-        return HomeFragmentMusicVideosRow(userRepository)
+        return HomeFragmentMusicVideosRow(userRepository, userPreferences)
     }
 
 
     fun loadRecentlyAdded(userViews: Collection<org.jellyfin.sdk.model.api.BaseItemDto>): HomeFragmentRow {
-        return HomeFragmentLatestRow(userRepository, userViews)
+        return HomeFragmentLatestRow(userRepository, userViews, userPreferences)
     }
 
     fun loadResumeVideo(): HomeFragmentRow {
@@ -76,7 +76,7 @@ class HomeFragmentHelper(
 
     fun loadLatestLiveTvRecordings(): HomeFragmentRow {
         val query = GetRecordingsRequest(
-            fields = ItemRepository.itemFields,
+            fields = ItemRepository.getBrowseFields(userPreferences),
             enableImages = true,
             limit = ITEM_LIMIT_RECORDINGS
         )
@@ -89,7 +89,7 @@ class HomeFragmentHelper(
             imageTypeLimit = 1,
             limit = ITEM_LIMIT_NEXT_UP,
             enableResumable = false,
-            fields = ItemRepository.itemFields
+            fields = ItemRepository.getBrowseFields(userPreferences)
         )
 
         // Check if series thumbnails are enabled
@@ -190,7 +190,7 @@ class HomeFragmentHelper(
     private fun loadResume(title: String, includeMediaTypes: Collection<MediaType>): HomeFragmentRow {
         val query = GetResumeItemsRequest(
             limit = ITEM_LIMIT_RESUME,
-            fields = ItemRepository.itemFields,
+            fields = ItemRepository.getBrowseFields(userPreferences),
             imageTypeLimit = 1,
             enableTotalRecordCount = false,
             mediaTypes = includeMediaTypes.toList(),
