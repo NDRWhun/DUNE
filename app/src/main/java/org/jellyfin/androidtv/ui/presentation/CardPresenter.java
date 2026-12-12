@@ -331,7 +331,7 @@ public class CardPresenter extends Presenter {
                     }
 
                     if (itemDto != null && itemDto.getType() == BaseItemKind.MOVIE && KoinJavaComponent.<org.jellyfin.androidtv.preference.UserPreferences>get(org.jellyfin.androidtv.preference.UserPreferences.class).get(org.jellyfin.androidtv.preference.UserPreferences.Companion.getShowResolutionBadge())) {
-                        String resolution = getResolutionFromMediaSources(itemDto);
+                        String resolution = MediaLabelFormatter.INSTANCE.formatCardResolution(itemDto);
                         if (resolution != null) {
                             if (mCardView instanceof LegacyImageCardView) {
                                 ((LegacyImageCardView) mCardView).setResolutionIndicator(resolution);
@@ -876,26 +876,6 @@ public class CardPresenter extends Presenter {
             cachedTileLandSeriesTimer = ContextCompat.getDrawable(context, R.drawable.tile_land_series_timer);
             cachedStarDrawable = ContextCompat.getDrawable(context, R.drawable.ic_star);
         }
-    }
-
-    private String getResolutionFromMediaSources(org.jellyfin.sdk.model.api.BaseItemDto item) {
-        if (item.getMediaSources() == null || item.getMediaSources().isEmpty()) {
-            return null;
-        }
-
-        for (org.jellyfin.sdk.model.api.MediaSourceInfo mediaSource : item.getMediaSources()) {
-            if (mediaSource.getMediaStreams() != null) {
-                for (org.jellyfin.sdk.model.api.MediaStream mediaStream : mediaSource.getMediaStreams()) {
-                    if (mediaStream.getType() == org.jellyfin.sdk.model.api.MediaStreamType.VIDEO && mediaStream.getWidth() != null && mediaStream.getHeight() != null) {
-                        // Use the same width or height thresholds as the details screen, so a 1920x1080 film is
-                        // FHD and a 3840x1600 film is 4K on both
-                        return MediaLabelFormatter.INSTANCE.formatResolution(mediaStream.getWidth(), mediaStream.getHeight());
-                    }
-                }
-            }
-        }
-
-        return null;
     }
 
     private String getAudioCodecFromMediaSources(BaseItemDto itemDto) {
