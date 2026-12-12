@@ -137,6 +137,35 @@ public class CardPresenter extends Presenter {
             return cardHeight;
         }
 
+        /**
+         * The width the card's image is shown at, in pixels. setItem sets it, but some rows change it after binding the
+         * card, so it is read from the image view. The card's width is used when the image view has no fixed size.
+         */
+        public int getImageWidth() {
+            ViewGroup.LayoutParams params = getMainImageLayoutParams();
+            if (params != null && params.width > 0) return params.width;
+            return Math.round(cardWidth * mCardView.getResources().getDisplayMetrics().density);
+        }
+
+        /**
+         * The height the card's image is shown at, in pixels, like {@link #getImageWidth()}.
+         */
+        public int getImageHeight() {
+            ViewGroup.LayoutParams params = getMainImageLayoutParams();
+            if (params != null && params.height > 0) return params.height;
+            return Math.round(cardHeight * mCardView.getResources().getDisplayMetrics().density);
+        }
+
+        @Nullable
+        private ViewGroup.LayoutParams getMainImageLayoutParams() {
+            if (mCardView instanceof LegacyImageCardView) {
+                return ((LegacyImageCardView) mCardView).getMainImageView().getLayoutParams();
+            } else if (mCardView instanceof InfoUnderSummaryCardView) {
+                return ((InfoUnderSummaryCardView) mCardView).getMainImageView().getLayoutParams();
+            }
+            return null;
+        }
+
         public void setItem(BaseRowItem m) {
             setItem(m, ImageType.POSTER, 130, 150, 150);
         }
@@ -841,11 +870,11 @@ public class CardPresenter extends Presenter {
                     }
                 }
 
-                // Load the image at the card's size in pixels, scaled by the image quality setting: the server sends it
-                // at that size and it is decoded at that size, instead of at a large share of the screen
-                float density = holder.mCardView.getResources().getDisplayMetrics().density;
-                int fillWidth = imageHelper.getValue().getCardImageSize(holder.getCardWidth(), density);
-                int fillHeight = imageHelper.getValue().getCardImageSize(holder.getCardHeight(), density);
+                // Load the image at the size it is shown at in pixels, scaled by the image quality setting: the server
+                // sends it at that size and it is decoded at that size, instead of at a large share of the screen. This
+                // runs after binding, so it sees the size that rows such as Continue watching set after binding.
+                int fillWidth = imageHelper.getValue().getCardImageSize(holder.getImageWidth());
+                int fillHeight = imageHelper.getValue().getCardImageSize(holder.getImageHeight());
 
                 holder.updateCardViewImage(
                     image == null ? rowItem.getImageUrl(holder.mCardView.getContext(), imageHelper.getValue(), mImageType != null ? mImageType : ImageType.POSTER, fillWidth, fillHeight) : imageHelper.getValue().getImageUrl(image, fillWidth, fillHeight),

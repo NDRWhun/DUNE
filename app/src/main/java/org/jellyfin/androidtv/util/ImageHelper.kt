@@ -58,20 +58,19 @@ class ImageHelper(
 		}
 
 		/**
-		 * The number of pixels to load for a side of a card image that is [dp] long: the pixels it covers on a screen
-		 * with [density], times the image quality [multiplier]. Rounded like the card's own size, so at the normal
-		 * quality the image has exactly the card's pixels.
+		 * The number of pixels to load for a side of a card image that is shown [pixels] long: those pixels times the
+		 * image quality [multiplier], so at the normal quality the image has exactly the pixels it is shown at.
 		 */
-		fun getCardImageSize(dp: Int, density: Float, multiplier: Float): Int =
-			(dp * density * multiplier).roundToInt().coerceAtLeast(1)
+		fun getCardImageSize(pixels: Int, multiplier: Float): Int =
+			(pixels * multiplier).roundToInt().coerceAtLeast(1)
 	}
 
 	private fun getQualityMultiplier(): Float = getQualityMultiplier(userPreferences[UserPreferences.imageQuality])
 
 	/**
-	 * The number of pixels to load for a side of a card image that is [dp] long, at the image quality setting.
+	 * The number of pixels to load for a side of a card image that is shown [pixels] long, at the image quality setting.
 	 */
-	fun getCardImageSize(dp: Int, density: Float): Int = getCardImageSize(dp, density, getQualityMultiplier())
+	fun getCardImageSize(pixels: Int): Int = getCardImageSize(pixels, getQualityMultiplier())
 
 	fun getMaxImageHeight(): Int {
 		val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager

@@ -34,10 +34,10 @@ class UserViewCardPresenter(
 			val cardHeight = if (small) 75 else 126
 			cardView.setMainImageDimensions(cardWidth, cardHeight)
 
-			// Load image at the card's size in pixels, scaled by the image quality setting
-			val density = cardView.resources.displayMetrics.density
-			val imageWidth = imageHelper.getCardImageSize(cardWidth, density)
-			val imageHeight = imageHelper.getCardImageSize(cardHeight, density)
+			// Load image at the size it is shown at in pixels, scaled by the image quality setting
+			val imageParams = cardView.mainImageView.layoutParams
+			val imageWidth = imageHelper.getCardImageSize(imageParams.width)
+			val imageHeight = imageHelper.getCardImageSize(imageParams.height)
 			val image = baseItem?.itemImages[ImageType.PRIMARY]
 			cardView.mainImageView.load(
 				url = image?.let { imageHelper.getImageUrl(it, imageWidth, imageHeight) },

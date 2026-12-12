@@ -11,25 +11,26 @@ class ImageHelperTests : FunSpec({
 		ImageHelper.getQualityMultiplier("unknown") shouldBe 1f
 	}
 
-	test("ImageHelper.getCardImageSize() is the card's size in pixels at normal quality") {
-		// A 100x150 dp poster card and a 184x104 dp thumbnail card on a 1080p TV (density 2)
-		ImageHelper.getCardImageSize(100, 2f, 1f) shouldBe 200
-		ImageHelper.getCardImageSize(150, 2f, 1f) shouldBe 300
-		ImageHelper.getCardImageSize(184, 2f, 1f) shouldBe 368
-		ImageHelper.getCardImageSize(104, 2f, 1f) shouldBe 208
-
-		// Rounded the same way as the card's own size, on a 720p TV (density 1.33125)
-		ImageHelper.getCardImageSize(150, 1.33125f, 1f) shouldBe Math.round(150 * 1.33125f)
-		ImageHelper.getCardImageSize(133, 1.33125f, 1f) shouldBe Math.round(133 * 1.33125f)
+	test("ImageHelper.getCardImageSize() is the shown size in pixels at normal quality") {
+		// A 100x150 dp poster card and a 200x110 dp Continue watching card on a 1080p TV (density 2)
+		ImageHelper.getCardImageSize(200, 1f) shouldBe 200
+		ImageHelper.getCardImageSize(300, 1f) shouldBe 300
+		ImageHelper.getCardImageSize(400, 1f) shouldBe 400
+		ImageHelper.getCardImageSize(220, 1f) shouldBe 220
 	}
 
 	test("ImageHelper.getCardImageSize() applies the image quality") {
-		ImageHelper.getCardImageSize(150, 2f, ImageHelper.getQualityMultiplier("low")) shouldBe 225
-		ImageHelper.getCardImageSize(150, 2f, ImageHelper.getQualityMultiplier("normal")) shouldBe 300
-		ImageHelper.getCardImageSize(150, 2f, ImageHelper.getQualityMultiplier("high")) shouldBe 450
+		ImageHelper.getCardImageSize(300, ImageHelper.getQualityMultiplier("low")) shouldBe 225
+		ImageHelper.getCardImageSize(300, ImageHelper.getQualityMultiplier("normal")) shouldBe 300
+		ImageHelper.getCardImageSize(300, ImageHelper.getQualityMultiplier("high")) shouldBe 450
+
+		// Rounded to the nearest pixel: 0.75 x 133 = 99.75 and 1.5 x 133 = 199.5
+		ImageHelper.getCardImageSize(133, ImageHelper.getQualityMultiplier("low")) shouldBe 100
+		ImageHelper.getCardImageSize(133, ImageHelper.getQualityMultiplier("high")) shouldBe 200
 	}
 
 	test("ImageHelper.getCardImageSize() never returns less than one pixel") {
-		ImageHelper.getCardImageSize(0, 2f, 1f) shouldBe 1
+		ImageHelper.getCardImageSize(0, 1f) shouldBe 1
+		ImageHelper.getCardImageSize(1, ImageHelper.getQualityMultiplier("low")) shouldBe 1
 	}
 })
