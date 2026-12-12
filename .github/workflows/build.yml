@@ -3,6 +3,8 @@ name: Build
 # Every push to master, pull request and manual run builds a test APK (version like 0.1.2-dev.5),
 # kept for 30 days on the run's page. Pushing a tag such as v0.1.2 builds that version and
 # publishes it as a GitHub release, which is what the app's "Check for updates" button installs.
+#
+# Before anything runs Gradle, gradle/wrapper/gradle-wrapper.jar is checked against the jars Gradle published.
 
 on:
   push:
@@ -19,8 +21,35 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  wrapper:
+    name: Check the Gradle wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # gradle-wrapper.jar is a binary that every ./gradlew call runs, including the release build that has the
+      # signing key, so it must be byte for byte a wrapper Gradle published (what gradle/actions/wrapper-validation does)
+      - name: Compare gradle-wrapper.jar with Gradle's published checksums
+        run: |
+          curl -fsSL --retry 3 --max-time 60 -o "$RUNNER_TEMP/gradle-versions.json" https://services.gradle.org/versions/all
+          sha=$(sha256sum gradle/wrapper/gradle-wrapper.jar)
+          sha=${sha%% *}
+          versions=$(jq -r --arg sha "$sha" \
+            '[.[] | select(.snapshot == false and .wrapperChecksum == $sha) | .version] | join(", ")' \
+            "$RUNNER_TEMP/gradle-versions.json")
+          if [ -z "$versions" ]; then
+            echo "::error file=gradle/wrapper/gradle-wrapper.jar::gradle-wrapper.jar (SHA-256 $sha) is not a wrapper Gradle published. Don't run it: replace it with an official one (https://docs.gradle.org/current/userguide/gradle_wrapper.html)."
+            exit 1
+          fi
+          echo "gradle-wrapper.jar is the official wrapper of Gradle $versions"
+
   build:
     name: Build the APK
+    needs: wrapper
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
