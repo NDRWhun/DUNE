@@ -29,25 +29,28 @@ class UserViewCardPresenter(
 		fun setItem(rowItem: BaseRowItem?) {
 			val baseItem = rowItem?.baseItem
 
-			// Load image
+			// Set size
+			val cardWidth = if (small) 133 else 224
+			val cardHeight = if (small) 75 else 126
+			cardView.setMainImageDimensions(cardWidth, cardHeight)
+
+			// Load image at the card's size in pixels, scaled by the image quality setting
+			val density = cardView.resources.displayMetrics.density
+			val imageWidth = imageHelper.getCardImageSize(cardWidth, density)
+			val imageHeight = imageHelper.getCardImageSize(cardHeight, density)
 			val image = baseItem?.itemImages[ImageType.PRIMARY]
 			cardView.mainImageView.load(
-				url = image?.let(imageHelper::getImageUrl),
+				url = image?.let { imageHelper.getImageUrl(it, imageWidth, imageHeight) },
 				blurHash = image?.blurHash,
 				placeholder = ContextCompat.getDrawable(cardView.context, R.drawable.tile_land_folder),
 				aspectRatio = ImageHelper.ASPECT_RATIO_16_9,
 				blurHashResolution = 32,
+				imageWidth = imageWidth,
+				imageHeight = imageHeight,
 			)
 
 			// Set title
 			cardView.setTitleText(rowItem?.getName(cardView.context))
-
-			// Set size
-			if (small) {
-				cardView.setMainImageDimensions(133, 75)
-			} else {
-				cardView.setMainImageDimensions(224, 126)
-			}
 		}
 	}
 

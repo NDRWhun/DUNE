@@ -21,6 +21,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.request.target
 import coil3.request.transformations
+import coil3.size.Scale
 import coil3.transform.CircleCropTransformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -153,6 +154,10 @@ class AsyncImageView @JvmOverloads constructor(
 	 * @param blurHashResolution Resolution for BlurHash decoding (default: 32)
 	 * @param progressiveBlurHash Enable progressive BlurHash loading (default: false)
 	 * @param enableRetry Enable retry logic for failed loads (default: true)
+	 * @param imageWidth Width in pixels to decode the image at, the width it is shown at (default: 0, a share of the
+	 * screen size)
+	 * @param imageHeight Height in pixels to decode the image at, the height it is shown at (default: 0, a share of the
+	 * screen size)
 	 */
 	@RequiresApi(Build.VERSION_CODES.M)
 	fun load(
@@ -163,6 +168,8 @@ class AsyncImageView @JvmOverloads constructor(
 		blurHashResolution: Int = 32,
 		progressiveBlurHash: Boolean = false,
 		enableRetry: Boolean = true,
+		imageWidth: Int = 0,
+		imageHeight: Int = 0,
 	) = doOnAttach {
 		isAttached = true
 
@@ -191,9 +198,9 @@ class AsyncImageView @JvmOverloads constructor(
 
 				// Start loading image or placeholder
 				if (url == null) {
-					loadPlaceholder(placeholder)
+					loadPlaceholder(placeholder, imageWidth, imageHeight)
 				} else {
-					loadNetworkImage(url, placeholderOrBlurHash, placeholder, enableRetry)
+					loadNetworkImage(url, placeholderOrBlurHash, placeholder, enableRetry, imageWidth, imageHeight)
 				}
 			}
 		}
@@ -224,6 +231,34 @@ class AsyncImageView @JvmOverloads constructor(
 			blurHashResolution = blurHashResolution,
 			progressiveBlurHash = false,
 			enableRetry = true
+		)
+	}
+
+	/**
+	 * Load image with original signature, decoded at [imageWidth] x [imageHeight] pixels: the size it is shown at, such
+	 * as the size of a card
+	 */
+	@RequiresApi(Build.VERSION_CODES.M)
+	fun load(
+		url: String?,
+		blurHash: String?,
+		placeholder: Drawable?,
+		aspectRatio: Double,
+		blurHashResolution: Int,
+		imageWidth: Int,
+		imageHeight: Int,
+	) {
+		// Name every parameter of the enhanced load method, so this doesn't call itself
+		load(
+			url = url,
+			blurHash = blurHash,
+			placeholder = placeholder,
+			aspectRatio = aspectRatio,
+			blurHashResolution = blurHashResolution,
+			progressiveBlurHash = false,
+			enableRetry = true,
+			imageWidth = imageWidth,
+			imageHeight = imageHeight,
 		)
 	}
 
@@ -271,15 +306,38 @@ class AsyncImageView @JvmOverloads constructor(
 	}
 
 	/**
+	 * Decode at [imageWidth] x [imageHeight] pixels when they are given, the way Coil sizes images for an [ImageView]:
+	 * filling that size for an image that is cropped to the view, fitting inside it for one that is shown whole. Without
+	 * a size, decode at a share of the screen size.
+	 */
+	private fun ImageRequest.Builder.applyImageSize(imageWidth: Int, imageHeight: Int) {
+		if (imageWidth > 0 && imageHeight > 0) {
+			size(imageWidth, imageHeight)
+			scale(
+				when (this@AsyncImageView.scaleType) {
+					ImageView.ScaleType.FIT_START,
+					ImageView.ScaleType.FIT_CENTER,
+					ImageView.ScaleType.FIT_END,
+					ImageView.ScaleType.CENTER_INSIDE -> Scale.FIT
+
+					else -> Scale.FILL
+				}
+			)
+		} else {
+			applySmartSizing(context)
+		}
+	}
+
+	/**
 	 * Load placeholder image
 	 */
-	private suspend fun loadPlaceholder(placeholder: Drawable?) {
+	private suspend fun loadPlaceholder(placeholder: Drawable?, imageWidth: Int, imageHeight: Int) {
 		val request = ImageRequest.Builder(context).apply {
 			target(this@AsyncImageView)
 			data(placeholder)
 			if (circleCrop) transformations(CircleCropTransformation())
 			applyQualityOptimizations()
-			applySmartSizing(context)
+			applyImageSize(imageWidth, imageHeight)
 		}.build()
 
 		enqueue(request)
@@ -293,7 +351,9 @@ class AsyncImageView @JvmOverloads constructor(
 		url: String,
 		placeholderOrBlurHash: Drawable?,
 		errorPlaceholder: Drawable?,
-		enableRetry: Boolean
+		enableRetry: Boolean,
+		imageWidth: Int,
+		imageHeight: Int,
 	) {
 		val request = ImageRequest.Builder(context).apply {
 			val crossFadeDurationMs = crossFadeDuration.inWholeMilliseconds.toInt()
@@ -321,7 +381,7 @@ class AsyncImageView @JvmOverloads constructor(
 			// Apply optimizations
 			applyQualityOptimizations()
 			applyNetworkOptimizations(context)
-			applySmartSizing(context)
+			applyImageSize(imageWidth, imageHeight)
 			applySmartCaching(context)
 			applyPerformanceMonitoring()
 
