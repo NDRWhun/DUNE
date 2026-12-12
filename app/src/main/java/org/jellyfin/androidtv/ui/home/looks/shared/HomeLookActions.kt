@@ -67,6 +67,7 @@ interface HomeLookActions {
 /**
  * Actions that do nothing, for previews and screenshot tests.
  */
+@Suppress("TooManyFunctions")
 object NoLookActions : HomeLookActions {
 	override fun openItem(item: LookItem) = Unit
 	override fun playItem(item: LookItem) = Unit

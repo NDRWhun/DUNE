@@ -119,7 +119,8 @@ class HomeLooksViewModel(
 	private fun resumeLibrary() {
 		val library = shownLibrary ?: return
 		val content = _state.value.libraryContent[library.id]
-		if (content == null || content.loading || content.failed || library.id !in libraryLoads) loadLibrary(library)
+		val unfinished = content == null || content.loading || content.failed
+		if (unfinished || library.id !in libraryLoads) loadLibrary(library)
 	}
 
 	/**

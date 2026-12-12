@@ -119,6 +119,7 @@ class HomeLooksFragment : Fragment() {
 		viewModel.stop()
 	}
 
+	@Suppress("TooManyFunctions")
 	private val actions = object : HomeLookActions {
 		override fun openItem(item: LookItem) = launch(item, BaseRowItemSelectAction.ShowDetails)
 
