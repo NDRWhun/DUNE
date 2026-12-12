@@ -1,0 +1,170 @@
+package org.jellyfin.androidtv.ui.home.looks.shared
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import org.jellyfin.sdk.model.api.BaseItemKind
+import timber.log.Timber
+
+/**
+ * Loads [HomeLooksState] section by section. Sections load in parallel and each one shows up as soon as it is
+ * loaded. A section that fails keeps what it showed before, so a reload never empties the screen.
+ */
+class HomeLooksLoader(
+	private val repository: HomeLooksRepository,
+	private val state: MutableStateFlow<HomeLooksState>,
+) {
+	/**
+	 * Loads every section. Returns true when at least one section loaded.
+	 */
+	suspend fun loadAll(): Boolean = coroutineScope {
+		state.update {
+			it.copy(
+				loading = true,
+				failed = false,
+				user = repository.currentUser() ?: it.user,
+				showClock = repository.showClock(),
+			)
+		}
+
+		val results = listOf(
+			async { loadLibrariesAndLatest() },
+			async { loadList("featured", { repository.featured() }) { current, items -> current.copy(featured = items) } },
+			async { loadPersonal() },
+			async {
+				loadList("top movies", { repository.topTen(BaseItemKind.MOVIE) }) { current, items -> current.copy(topMovies = items) }
+			},
+			async {
+				loadList("top shows", { repository.topTen(BaseItemKind.SERIES) }) { current, items -> current.copy(topShows = items) }
+			},
+			async { loadGenres() },
+			async { loadList("recommended", { repository.recommended() }) { current, items -> current.copy(recommended = items) } },
+		).awaitAll()
+
+		val loaded = results.any { it }
+		state.update { it.copy(loading = false, failed = !loaded && !it.hasContent()) }
+		loaded
+	}
+
+	/**
+	 * Loads the sections that change by watching something: continue watching, next up and favorites.
+	 * Returns true when at least one section loaded.
+	 */
+	suspend fun loadPersonal(): Boolean = coroutineScope {
+		listOf(
+			async {
+				loadList("continue watching", { repository.continueWatching() }) { current, items ->
+					current.copy(continueWatching = items)
+				}
+			},
+			async { loadList("next up", { repository.nextUp() }) { current, items -> current.copy(nextUp = items) } },
+			async { loadList("favorites", { repository.favorites() }) { current, items -> current.copy(favorites = items) } },
+		).awaitAll().any { it }
+	}
+
+	/**
+	 * Loads the hero and rows of a single library: continue watching, recently added and the genre rows,
+	 * all limited to that library.
+	 */
+	suspend fun loadLibrary(library: LookLibrary): Unit = coroutineScope {
+		state.update {
+			val content = it.libraryContent[library.id]?.copy(loading = true) ?: LookLibraryContent(loading = true)
+			it.copy(libraryContent = it.libraryContent + (library.id to content))
+		}
+
+		val featured = async { section("featured in ${library.name}") { repository.featured(library.id) } }
+		val resume = async { section("continue watching in ${library.name}") { repository.continueWatching(library.id) } }
+		val latest = async { section("latest in ${library.name}") { repository.latest(library.id) } }
+		val genres = repository.enabledGenres().map { genre ->
+			async { genre to section("$genre in ${library.name}") { repository.genre(genre, library.id) } }
+		}
+
+		val rows = buildList {
+			resume.await()?.let { add(LookRow(LookRowKind.CONTINUE_WATCHING, it)) }
+			latest.await()?.let { add(LookRow(LookRowKind.LATEST, it, library = library)) }
+			genres.awaitAll().forEach { (genre, items) ->
+				if (items != null) add(LookRow(LookRowKind.GENRE, items, genre = genre))
+			}
+		}.filter { it.items.isNotEmpty() }
+		val featuredItems = featured.await()
+
+		state.update {
+			val previous = it.libraryContent[library.id]
+			val content = LookLibraryContent(
+				loading = false,
+				featured = featuredItems ?: previous?.featured.orEmpty(),
+				rows = rows.ifEmpty { previous?.rows.orEmpty() },
+			)
+			it.copy(libraryContent = it.libraryContent + (library.id to content))
+		}
+	}
+
+	private suspend fun loadLibrariesAndLatest(): Boolean {
+		val libraries = section("libraries") { repository.libraries() } ?: return false
+		state.update { it.copy(libraries = libraries) }
+
+		val rows = coroutineScope {
+			repository.latestLibraries(libraries).map { library ->
+				async {
+					val items = section("latest in ${library.name}") { repository.latest(library.id) }
+					// Keep the previous row of a library that failed to reload
+					if (items == null) state.value.latest.firstOrNull { it.library?.id == library.id }
+					else LookRow(LookRowKind.LATEST, items, library = library)
+				}
+			}.awaitAll()
+		}
+		state.update { it.copy(latest = rows.filterNotNull().filter { row -> row.items.isNotEmpty() }) }
+		return true
+	}
+
+	private suspend fun loadGenres(): Boolean {
+		val genres = repository.enabledGenres()
+		if (genres.isEmpty()) {
+			state.update { it.copy(genres = emptyList()) }
+			return true
+		}
+
+		val results = coroutineScope {
+			genres.map { genre ->
+				async { genre to section("genre $genre") { repository.genre(genre) } }
+			}.awaitAll()
+		}
+		if (results.all { (_, items) -> items == null }) return false
+
+		val rows = results.mapNotNull { (genre, items) ->
+			// Keep the previous row of a genre that failed to reload
+			if (items == null) state.value.genres.firstOrNull { it.genre == genre }
+			else LookRow(LookRowKind.GENRE, items, genre = genre)
+		}.filter { it.items.isNotEmpty() }
+		state.update { it.copy(genres = rows) }
+		return true
+	}
+
+	private suspend fun loadList(
+		name: String,
+		load: suspend () -> List<LookItem>,
+		apply: (HomeLooksState, List<LookItem>) -> HomeLooksState,
+	): Boolean {
+		val items = section(name, load) ?: return false
+		state.update { apply(it, items) }
+		return true
+	}
+
+	private suspend fun <T> section(name: String, load: suspend () -> T): T? = try {
+		load()
+	} catch (err: CancellationException) {
+		throw err
+	} catch (@Suppress("TooGenericExceptionCaught") err: Exception) {
+		Timber.w(err, "Unable to load %s for the home screen", name)
+		null
+	}
+}
+
+/**
+ * Whether the state has anything to show.
+ */
+fun HomeLooksState.hasContent() = listOf(featured, continueWatching, nextUp, topMovies, topShows, recommended, favorites)
+	.any { it.isNotEmpty() } || latest.isNotEmpty() || genres.isNotEmpty()

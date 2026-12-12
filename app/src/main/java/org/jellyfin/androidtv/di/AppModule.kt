@@ -48,6 +48,9 @@ import org.jellyfin.androidtv.ui.startup.ServerAddViewModel
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.ui.startup.UserLoginViewModel
 import org.jellyfin.androidtv.ui.home.carousel.CarouselViewModel
+import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksRepository
+import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksRepositoryImpl
+import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksViewModel
 import org.jellyfin.androidtv.util.KeyProcessor
 import org.jellyfin.androidtv.util.MarkdownRenderer
 import org.jellyfin.androidtv.util.PlaybackHelper
@@ -179,6 +182,8 @@ val appModule = module {
 	viewModel { SearchViewModel(get()) }
 	viewModel { DreamViewModel(get(), get(), get(), get(), get()) }
 	viewModel { CarouselViewModel(get(), get(), get()) }
+	factory<HomeLooksRepository> { HomeLooksRepositoryImpl(androidContext(), get(), get(), get(), get(), get()) }
+	viewModel { HomeLooksViewModel(get()) }
 
 	single {
 		BackgroundService(
