@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -31,6 +32,7 @@ import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.extensions.itemsApi
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
@@ -76,21 +78,23 @@ class DreamViewModel(
 		} else {
 			while (true) {
 				val items = withContext(Dispatchers.IO) { getLibraryShowcaseItems() }
-				if (items.isNotEmpty()) {
-					items.forEach { item ->
-						emit(item)
-						delay(15.seconds)
-					}
-				} else {
-					delay(3.seconds)
+				var shownAny = false
+				for (item in items) {
+					// Load each item's images just before showing it, so only the current item's bitmaps are kept
+					val showcase = getLibraryShowcase(item) ?: continue
+					emit(showcase)
+					shownAny = true
+					delay(15.seconds)
 				}
+				// Wait before trying again when nothing could be shown
+				if (!shownAny) delay(3.seconds)
 			}
 		}
 	}
 		.distinctUntilChanged()
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
-	private suspend fun getLibraryShowcaseItems(): List<DreamContent.LibraryShowcase> {
+	private suspend fun getLibraryShowcaseItems(): List<BaseItemDto> {
 		val requireParentalRating = userPreferences[UserPreferences.screensaverAgeRatingRequired]
 		val maxParentalRating = userPreferences[UserPreferences.screensaverAgeRatingMax]
 
@@ -110,45 +114,48 @@ class DreamViewModel(
 
 			Timber.i("Loading ${validItems.size} library showcase items")
 
-			return validItems.mapNotNull { item ->
-				try {
-					val backdropUrl = item.itemBackdropImages.firstOrNull()?.getUrl(api)
-					val logoUrl = item.itemImages[ImageType.LOGO]?.getUrl(api)
-
-					val (logo, backdrop) = withContext(Dispatchers.IO) {
-						val logoDeferred = async {
-							logoUrl?.let { url ->
-								imageLoader.execute(
-									request = ImageRequest.Builder(context).data(url).build()
-								).image?.toBitmap()
-							}
-						}
-
-						val backdropDeferred = async {
-							backdropUrl?.let { url ->
-								imageLoader.execute(
-									request = ImageRequest.Builder(context).data(url).build()
-								).image?.toBitmap()
-							}
-						}
-
-						Pair(logoDeferred.await(), backdropDeferred.await())
-					}
-
-					if (backdrop != null) {
-						DreamContent.LibraryShowcase(item, backdrop, logo)
-					} else {
-						null
-					}
-				} catch (e: Exception) {
-					Timber.e(e, "Error loading library showcase item")
-					null
-				}
-			}
+			return validItems
 		} catch (err: Exception) {
 			Timber.e(err, "Error fetching library showcase items")
 			return emptyList()
 		}
+	}
+
+	private suspend fun getLibraryShowcase(item: BaseItemDto): DreamContent.LibraryShowcase? = try {
+		val backdropUrl = item.itemBackdropImages.firstOrNull()?.getUrl(api)
+		val logoUrl = item.itemImages[ImageType.LOGO]?.getUrl(api)
+
+		val (logo, backdrop) = withContext(Dispatchers.IO) {
+			val logoDeferred = async {
+				logoUrl?.let { url ->
+					imageLoader.execute(
+						request = ImageRequest.Builder(context).data(url).build()
+					).image?.toBitmap()
+				}
+			}
+
+			val backdropDeferred = async {
+				backdropUrl?.let { url ->
+					imageLoader.execute(
+						request = ImageRequest.Builder(context).data(url).build()
+					).image?.toBitmap()
+				}
+			}
+
+			Pair(logoDeferred.await(), backdropDeferred.await())
+		}
+
+		if (backdrop != null) {
+			DreamContent.LibraryShowcase(item, backdrop, logo)
+		} else {
+			null
+		}
+	} catch (e: CancellationException) {
+		// The screensaver was closed: stop instead of moving on to the next item
+		throw e
+	} catch (e: Exception) {
+		Timber.e(e, "Error loading library showcase item")
+		null
 	}
 
 	val content = combine(_mediaContent, _libraryContent) { mediaContent, libraryContent ->
