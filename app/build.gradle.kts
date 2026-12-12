@@ -219,10 +219,6 @@ dependencies {
 	// Markdown
 	implementation(libs.bundles.markwon)
 
-	// Logging
-	implementation(libs.timber)
-	implementation(libs.slf4j.timber)
-
 	// Image utility
 	implementation(libs.bundles.coil)
 
