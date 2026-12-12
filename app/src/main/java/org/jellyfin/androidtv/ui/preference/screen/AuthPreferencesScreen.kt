@@ -109,7 +109,7 @@ class AuthPreferencesScreen : OptionsFragment() {
 			}
 		}
 
-		if (showAbout) aboutCategory()
+		if (showAbout) aboutCategory(this@AuthPreferencesScreen)
 	}
 
 	/**

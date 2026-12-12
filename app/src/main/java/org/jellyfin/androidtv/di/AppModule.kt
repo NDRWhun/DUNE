@@ -49,6 +49,7 @@ import org.jellyfin.androidtv.ui.startup.ServerAddViewModel
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.ui.startup.UserLoginViewModel
 import org.jellyfin.androidtv.ui.home.carousel.CarouselViewModel
+import org.jellyfin.androidtv.util.AppUpdater
 import org.jellyfin.androidtv.util.KeyProcessor
 import org.jellyfin.androidtv.util.MarkdownRenderer
 import org.jellyfin.androidtv.util.PlaybackHelper
@@ -194,6 +195,7 @@ val appModule = module {
 	}
 
 	single { MarkdownRenderer(get()) }
+	single { AppUpdater(androidContext()) }
 	single { ItemLauncher() }
 	single { KeyProcessor() }
 	single { ReportingHelper(get(), get()) }
