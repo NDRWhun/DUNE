@@ -43,12 +43,13 @@ jobs:
       - name: Work out the version
         id: version
         run: |
-          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
+          # Pre-release tags such as v0.1.2-beta.1 are left out, so versions are worked out from full releases
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' HEAD^ 2>/dev/null || true)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
           else
             # Test build: the next patch version plus the commits since the last release, e.g. 0.1.2-dev.9
-            last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.0.0)
+            last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' 2>/dev/null || echo v0.0.0)
             commits=$(git rev-list --count "$last"..HEAD)
             IFS=. read -r major minor patch <<< "${last#v}"
             version="$major.$minor.$((patch + 1))-dev.$(( commits > 98 ? 98 : commits ))"
