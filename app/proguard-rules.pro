@@ -1,5 +1,12 @@
 # R8 rules for the release build.
-#
+
+# Keep class and member names. Crash reports sent to the Jellyfin server stay readable without a mapping file,
+# and class names stored outside the APK (WorkManager jobs, saved screen history) still match after an update.
+-dontobfuscate
+
+# Markwon refers to commonmark's strikethrough extension, which is not included (rule from upstream Jellyfin)
+-dontwarn org.commonmark.ext.gfm.strikethrough.Strikethrough
+
 # DUNE reads and writes a few fields by reflection. R8 cannot see those uses, so without these rules it could
 # remove the fields or assume their values never change. Each rule names the code that needs it.
 
