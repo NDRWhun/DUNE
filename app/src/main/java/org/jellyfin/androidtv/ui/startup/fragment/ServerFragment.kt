@@ -43,6 +43,7 @@ import org.jellyfin.androidtv.databinding.FragmentServerBinding
 import org.jellyfin.androidtv.ui.ServerButtonView
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.util.MarkdownRenderer
+import org.jellyfin.androidtv.util.showIfNotEmpty
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -274,7 +275,7 @@ class ServerFragment : Fragment() {
 			}
 		}
 
-		private fun showUserMenu(view: View, user: User) {
+		private fun showUserMenu(view: View, user: User): Boolean {
 			val popup = PopupMenu(view.context, view)
 			val menu = popup.menu
 
@@ -294,6 +295,8 @@ class ServerFragment : Fragment() {
 					true
 				}
 			}
+
+			return popup.showIfNotEmpty()
 		}
 
 		inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -309,13 +312,10 @@ class ServerFragment : Fragment() {
 					}
 				}
 
-				// Set long click listener on the container
+				// Set long click listener on the container, a long press without menu items acts as a normal press
 				container.setOnLongClickListener {
 					val position = bindingAdapterPosition
-					if (position != RecyclerView.NO_POSITION) {
-						showUserMenu(it, getItem(position))
-					}
-					true
+					position != RecyclerView.NO_POSITION && showUserMenu(it, getItem(position))
 				}
 			}
 		}
