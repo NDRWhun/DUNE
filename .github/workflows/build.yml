@@ -3,6 +3,11 @@ name: Build
 # Every push to master, pull request and manual run builds a test APK (version like 0.1.2-dev.5),
 # kept for 30 days on the run's page. Pushing a tag such as v0.1.2 builds that version and
 # publishes it as a GitHub release, which is what the app's "Check for updates" button installs.
+#
+# Before anything runs Gradle, gradle/wrapper/gradle-wrapper.jar is checked against the jars Gradle published.
+# The unit tests run next to the APK build, and a release is only published when they pass.
+# Lint and detekt run after the tests. They only report: their findings never fail the run, and
+# their reports are kept on the run's page with the test reports.
 
 on:
   push:
@@ -19,8 +24,35 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  wrapper:
+    name: Check the Gradle wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # gradle-wrapper.jar is a binary that every ./gradlew call runs, including the release build that has the
+      # signing key, so it must be byte for byte a wrapper Gradle published (what gradle/actions/wrapper-validation does)
+      - name: Compare gradle-wrapper.jar with Gradle's published checksums
+        run: |
+          curl -fsSL --retry 3 --max-time 60 -o "$RUNNER_TEMP/gradle-versions.json" https://services.gradle.org/versions/all
+          sha=$(sha256sum gradle/wrapper/gradle-wrapper.jar)
+          sha=${sha%% *}
+          versions=$(jq -r --arg sha "$sha" \
+            '[.[] | select(.snapshot == false and .wrapperChecksum == $sha) | .version] | join(", ")' \
+            "$RUNNER_TEMP/gradle-versions.json")
+          if [ -z "$versions" ]; then
+            echo "::error file=gradle/wrapper/gradle-wrapper.jar::gradle-wrapper.jar (SHA-256 $sha) is not a wrapper Gradle published. Don't run it: replace it with an official one (https://docs.gradle.org/current/userguide/gradle_wrapper.html)."
+            exit 1
+          fi
+          echo "gradle-wrapper.jar is the official wrapper of Gradle $versions"
+
   build:
     name: Build the APK
+    needs: wrapper
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -108,10 +140,52 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  checks:
+    name: Run the unit tests, lint and detekt
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The shipped app variant (enhanced), and every library module
+      - name: Run the unit tests
+        run: ./gradlew testEnhancedDebugUnitTest testDebugUnitTest
+
+      # Lint and detekt only report. Their findings never fail the run (abortOnError = false and
+      # ignoreFailures = true in the Gradle files), and continue-on-error keeps a crash in either tool
+      # from holding up a release. Lint also covers the library modules (checkDependencies = true).
+      - name: Run lint
+        continue-on-error: true
+        run: ./gradlew lintEnhancedDebug
+
+      - name: Run detekt
+        continue-on-error: true
+        run: ./gradlew detekt
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: '**/build/reports/'
+          if-no-files-found: ignore
+          retention-days: 30
+
   release:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
