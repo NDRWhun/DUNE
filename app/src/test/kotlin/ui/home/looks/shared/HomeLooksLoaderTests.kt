@@ -53,6 +53,10 @@ private class FakeHomeLooksRepository : HomeLooksRepository {
 	override suspend fun favorites() = section("favorites")
 	override fun baseItem(id: UUID): BaseItemDto? = null
 	override suspend fun itemToPlay(id: UUID): BaseItemDto? = null
+
+	override suspend fun setFavorite(id: UUID, favorite: Boolean) {
+		if ("favorite" in failing) throw IOException("favorite can't be saved")
+	}
 }
 
 private fun FakeHomeLooksRepository.fillEverySection() {
@@ -210,6 +214,40 @@ class HomeLooksLoaderTests : FunSpec({
 			failed shouldBe false
 			rows.map { it.items } shouldBe listOf(items("New movie"))
 		}
+	}
+
+	test("A new favorite shows everywhere and the favorites row reloads") {
+		val repository = FakeHomeLooksRepository().apply { fillEverySection() }
+		repository.sections["Comedy"] = items("Funny", "Hero")
+		repository.sections["featured in ${movies.id}"] = items("Hero")
+		val state = MutableStateFlow(HomeLooksState())
+		val loader = HomeLooksLoader(repository, state)
+		loader.loadAll()
+		loader.loadLibrary(movies)
+
+		repository.sections["favorites"] = items("Loved", "Hero")
+		loader.setFavorite(state.value.featured.single(), favorite = true) shouldBe true
+
+		with(state.value) {
+			featured.single().favorite shouldBe true
+			genres.single().items.map { it.favorite } shouldBe listOf(false, true)
+			libraryContent.getValue(movies.id).featured.single().favorite shouldBe true
+			continueWatching.single().favorite shouldBe false
+			favorites.map { it.name } shouldBe listOf("Loved", "Hero")
+		}
+	}
+
+	test("A favorite that can't be saved changes nothing") {
+		val repository = FakeHomeLooksRepository().apply { fillEverySection() }
+		val state = MutableStateFlow(HomeLooksState())
+		val loader = HomeLooksLoader(repository, state)
+		loader.loadAll()
+		val before = state.value
+
+		repository.failing += "favorite"
+		loader.setFavorite(before.featured.single(), favorite = true) shouldBe false
+
+		state.value shouldBe before
 	}
 
 	test("A library section that fails to reload keeps what it showed") {

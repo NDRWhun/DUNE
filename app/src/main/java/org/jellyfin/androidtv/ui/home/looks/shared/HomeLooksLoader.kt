@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
+import java.util.UUID
 
 /**
  * Loads [HomeLooksState] section by section. Sections load in parallel and each one shows up as soon as it is
@@ -110,6 +111,17 @@ class HomeLooksLoader(
 		loaded
 	}
 
+	/**
+	 * Adds an item to the favorites or removes it. Once the server saved it, the item changes everywhere in the
+	 * state and the favorites row reloads. Returns false when it couldn't be saved.
+	 */
+	suspend fun setFavorite(item: LookItem, favorite: Boolean): Boolean {
+		section("favorite ${item.name}") { repository.setFavorite(item.id, favorite) } ?: return false
+		state.update { it.withFavorite(item.id, favorite) }
+		loadList("favorites", { repository.favorites() }) { current, items -> current.copy(favorites = items) }
+		return true
+	}
+
 	private suspend fun loadLibrariesAndLatest(): Boolean {
 		val libraries = section("libraries") { repository.libraries() } ?: return false
 		state.update { it.copy(libraries = libraries) }
@@ -169,6 +181,29 @@ class HomeLooksLoader(
 		Timber.w(err, "Unable to load %s for the home screen", name)
 		null
 	}
+}
+
+/**
+ * The state with [LookItem.favorite] of one item changed everywhere it shows.
+ */
+fun HomeLooksState.withFavorite(id: UUID, favorite: Boolean): HomeLooksState {
+	fun List<LookItem>.update() = if (none { it.id == id }) this else map { if (it.id == id) it.copy(favorite = favorite) else it }
+	fun List<LookRow>.updateRows() = map { row -> row.copy(items = row.items.update()) }
+
+	return copy(
+		featured = featured.update(),
+		continueWatching = continueWatching.update(),
+		nextUp = nextUp.update(),
+		topMovies = topMovies.update(),
+		topShows = topShows.update(),
+		latest = latest.updateRows(),
+		genres = genres.updateRows(),
+		recommended = recommended.update(),
+		favorites = favorites.update(),
+		libraryContent = libraryContent.mapValues { (_, content) ->
+			content.copy(featured = content.featured.update(), rows = content.rows.updateRows())
+		},
+	)
 }
 
 /**

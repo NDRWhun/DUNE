@@ -21,6 +21,13 @@ interface HomeLookActions {
 	fun playItem(item: LookItem)
 
 	/**
+	 * Adds an item to the user's favorites or removes it, for example with a watchlist button. When the server
+	 * saved it, [LookItem.favorite] changes everywhere in the state and [HomeLooksState.favorites] reloads. When
+	 * it fails, nothing changes and a message shows.
+	 */
+	fun setFavorite(item: LookItem, favorite: Boolean)
+
+	/**
 	 * Opens a library with the existing library screens.
 	 */
 	fun openLibrary(library: LookLibrary)
@@ -63,6 +70,7 @@ interface HomeLookActions {
 object NoLookActions : HomeLookActions {
 	override fun openItem(item: LookItem) = Unit
 	override fun playItem(item: LookItem) = Unit
+	override fun setFavorite(item: LookItem, favorite: Boolean) = Unit
 	override fun openLibrary(library: LookLibrary) = Unit
 	override fun loadLibrary(library: LookLibrary) = Unit
 	override fun openSearch() = Unit

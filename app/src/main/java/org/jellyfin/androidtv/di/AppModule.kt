@@ -182,7 +182,7 @@ val appModule = module {
 	viewModel { SearchViewModel(get()) }
 	viewModel { DreamViewModel(get(), get(), get(), get(), get()) }
 	viewModel { CarouselViewModel(get(), get(), get()) }
-	factory<HomeLooksRepository> { HomeLooksRepositoryImpl(androidContext(), get(), get(), get(), get(), get()) }
+	factory<HomeLooksRepository> { HomeLooksRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get()) }
 	viewModel { HomeLooksViewModel(get()) }
 
 	single {

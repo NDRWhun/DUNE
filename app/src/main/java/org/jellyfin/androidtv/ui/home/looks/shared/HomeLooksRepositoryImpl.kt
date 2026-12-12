@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.repository.UserRepository
+import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.data.repository.UserViewsRepository
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.UserSettingPreferences
@@ -42,6 +43,7 @@ class HomeLooksRepositoryImpl(
 	private val userViewsRepository: UserViewsRepository,
 	private val userPreferences: UserPreferences,
 	private val userSettingPreferences: UserSettingPreferences,
+	private val itemMutationRepository: ItemMutationRepository,
 	private val clock: Clock = Clock.systemDefaultZone(),
 ) : HomeLooksRepository {
 	private companion object {
@@ -204,6 +206,10 @@ class HomeLooksRepositoryImpl(
 
 			else -> item
 		}
+	}
+
+	override suspend fun setFavorite(id: UUID, favorite: Boolean) {
+		itemMutationRepository.setFavorite(id, favorite)
 	}
 
 	/**

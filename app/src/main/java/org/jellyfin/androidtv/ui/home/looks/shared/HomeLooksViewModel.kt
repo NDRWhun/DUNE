@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.home.looks.shared
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -120,6 +121,13 @@ class HomeLooksViewModel(
 		val content = _state.value.libraryContent[library.id]
 		if (content == null || content.loading || content.failed || library.id !in libraryLoads) loadLibrary(library)
 	}
+
+	/**
+	 * Adds an item to the favorites or removes it, see [HomeLooksLoader.setFavorite]. It goes on when the home
+	 * screen hides. Returns false when it couldn't be saved.
+	 */
+	suspend fun setFavorite(item: LookItem, favorite: Boolean) =
+		viewModelScope.async { loader.setFavorite(item, favorite) }.await()
 
 	/**
 	 * The server item of a loaded item or library, to open it with the existing screens.

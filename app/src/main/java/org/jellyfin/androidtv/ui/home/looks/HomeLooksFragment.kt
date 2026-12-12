@@ -129,6 +129,15 @@ class HomeLooksFragment : Fragment() {
 			playJob = viewLifecycleOwner.lifecycleScope.launch { play(item) }
 		}
 
+		override fun setFavorite(item: LookItem, favorite: Boolean) {
+			val context = requireContext()
+			viewLifecycleOwner.lifecycleScope.launch {
+				if (!viewModel.setFavorite(item, favorite)) {
+					Toast.makeText(context, R.string.home_looks_favorite_error, Toast.LENGTH_LONG).show()
+				}
+			}
+		}
+
 		override fun openLibrary(library: LookLibrary) {
 			viewModel.baseItem(library.id)?.let(itemLauncher::launchUserView)
 		}

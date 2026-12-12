@@ -328,6 +328,7 @@
     <string name="home_looks_error">The home screen could not be loaded.</string>
     <string name="home_looks_empty">There is nothing to show yet.</string>
     <string name="home_looks_retry">Try again</string>
+    <string name="home_looks_favorite_error">Your favorites could not be updated.</string>
     <plurals name="home_looks_seasons">
         <item quantity="one">%1$d season</item>
         <item quantity="other">%1$d seasons</item>

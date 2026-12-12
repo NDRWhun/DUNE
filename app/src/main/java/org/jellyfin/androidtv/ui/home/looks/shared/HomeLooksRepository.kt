@@ -58,6 +58,11 @@ interface HomeLooksRepository {
 	 * that wasn't watched yet. Null when a series or season has no episode left to watch.
 	 */
 	suspend fun itemToPlay(id: UUID): BaseItemDto?
+
+	/**
+	 * Adds an item to the user's favorites, or removes it.
+	 */
+	suspend fun setFavorite(id: UUID, favorite: Boolean)
 }
 
 /**
