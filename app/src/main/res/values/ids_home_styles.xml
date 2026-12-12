@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Holds the home screen of the selected home style -->
+    <item name="home_style_container" type="id" />
+    <!-- The Compose view of the home looks; with an id its state survives leaving the home screen -->
+    <item name="home_looks_compose" type="id" />
+</resources>
