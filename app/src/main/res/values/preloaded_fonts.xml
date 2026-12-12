@@ -4,6 +4,12 @@
         <item>@font/bagel_fat_one</item>
         <item>@font/bebas_neue</item>
         <item>@font/fugaz_one</item>
+        <item>@font/inter_regular</item>
+        <item>@font/inter_medium</item>
+        <item>@font/inter_bold</item>
+        <item>@font/nunito_sans_regular</item>
+        <item>@font/nunito_sans_bold</item>
+        <item>@font/oswald_regular</item>
         <item>@font/roboto_regular_family</item>
         <item>@font/roboto_bold_family</item>
     </array>
