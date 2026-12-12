@@ -114,11 +114,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     private int BUTTON_SIZE;
 
     DetailButton mResumeButton;
-    private DetailButton mVersionsButton;
+    DetailButton mVersionsButton;
     DetailButton mPrevButton;
-    private DetailButton mRecordButton;
-    private DetailButton mRecSeriesButton;
-    private DetailButton mSeriesSettingsButton;
+    DetailButton mRecordButton;
+    DetailButton mRecSeriesButton;
+    DetailButton mSeriesSettingsButton;
     DetailButton mWatchedToggleButton;
 
     private DisplayMetrics mMetrics;
@@ -989,12 +989,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mVersionsButton = DetailButton.create(requireContext(), R.drawable.ic_guide, getString(R.string.select_version), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    if (versions != null) {
-                        addVersionsMenu(v);
-                    } else {
-                        versions = new ArrayList<>(mBaseItem.getMediaSources());
-                        addVersionsMenu(v);
-                    }
+                    showVersionsMenu(v);
                 }
             });
             mDetailsOverviewRow.addAction(mVersionsButton);
@@ -1229,6 +1224,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         mDetailsOverviewRow.addAction(moreButton);
         if (mBaseItem.getType() != BaseItemKind.EPISODE)
             showMoreButtonIfNeeded();  //Episodes check for previous and then call this above
+    }
+
+    void showVersionsMenu(View anchor) {
+        if (versions == null) versions = new ArrayList<>(mBaseItem.getMediaSources());
+        addVersionsMenu(anchor);
     }
 
     private void addVersionsMenu(View v) {

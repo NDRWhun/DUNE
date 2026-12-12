@@ -105,6 +105,52 @@ fun FullDetailsFragment.showDetailsMenu(
 	if (goToSeriesButton?.isVisible == false) {
 		item(getString(R.string.lbl_goto_series)) { gotoSeries() }
 	}
+
+	// Buttons that showMoreButtonIfNeeded can also hide. Series settings and Previous episode are also hidden on
+	// purpose when they don't apply, so only offer them when they do.
+	if (mVersionsButton?.isVisible == false) {
+		// Open the versions list from the More button, the versions button itself is hidden
+		item(getString(R.string.select_version)) { showVersionsMenu(view) }
+	}
+
+	if (mRecordButton?.isVisible == false) {
+		val recordStringRes = when (mRecordButton?.isActivated) {
+			true -> R.string.lbl_cancel_recording
+			else -> R.string.lbl_record
+		}
+
+		item(getString(recordStringRes)) { mRecordButton?.callOnClick() }
+	}
+
+	if (mRecSeriesButton?.isVisible == false) {
+		val recordSeriesStringRes = when (mRecSeriesButton?.isActivated) {
+			true -> R.string.lbl_cancel_series
+			else -> R.string.lbl_record_series
+		}
+
+		item(getString(recordSeriesStringRes)) { mRecSeriesButton?.callOnClick() }
+	}
+
+	if (mSeriesSettingsButton?.isVisible == false && mProgramInfo?.seriesTimerId != null) {
+		item(getString(R.string.lbl_series_settings)) { mSeriesSettingsButton?.callOnClick() }
+	}
+
+	if (mWatchedToggleButton?.isVisible == false) {
+		val watchedStringRes = when (baseItemDto.userData?.played) {
+			true -> R.string.lbl_mark_unplayed
+			else -> R.string.lbl_mark_played
+		}
+
+		item(getString(watchedStringRes)) { mWatchedToggleButton?.callOnClick() }
+	}
+
+	if (mPrevButton?.isVisible == false && mPrevItemId != null) {
+		item(getString(R.string.lbl_previous_episode)) { mPrevButton?.callOnClick() }
+	}
+
+	if (deleteButton?.isVisible == false) {
+		item(getString(R.string.lbl_delete)) { deleteButton?.callOnClick() }
+	}
 }.showIfNotEmpty()
 
 fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoDto) = BaseItemDto(
