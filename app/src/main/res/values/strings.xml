@@ -771,6 +771,7 @@
     <string name="update_download_incomplete">The download is incomplete: %1$s of %2$s</string>
     <string name="update_checksum_mismatch">The download is damaged: its SHA-256 checksum does not match the release</string>
     <string name="update_failed">The update failed: %1$s</string>
+    <string name="update_signing_key_mismatch">DUNE %1$s is signed with a different key than the DUNE on this TV, so Android cannot install it as an update. To switch to it, uninstall DUNE (this removes its settings and sign-ins), then install %1$s from github.com/NDRWhun/DUNE/releases.</string>
 
     <string name="lbl_genre_row_loading">Loading genres…</string>
     <string name="genre_row_movie">Movie Genres</string>

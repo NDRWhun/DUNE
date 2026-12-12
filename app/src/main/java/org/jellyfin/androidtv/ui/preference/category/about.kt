@@ -106,6 +106,14 @@ private suspend fun checkDownloadAndInstall(activity: FragmentActivity, updater:
 
 	val apk = try {
 		downloadWithProgress(activity, updater, release) ?: return
+	} catch (e: AppUpdater.SigningKeyMismatchException) {
+		Timber.w(e, "Not installing version %s", release.version)
+		AlertDialog.Builder(activity)
+			.setTitle(R.string.update_error_title)
+			.setMessage(activity.getString(R.string.update_signing_key_mismatch, release.version))
+			.setPositiveButton(R.string.lbl_ok, null)
+			.show()
+		return
 	} catch (e: IOException) {
 		Timber.w(e, "Could not download version %s", release.version)
 		activity.showError(R.string.update_download_failed, e)

@@ -3,7 +3,10 @@ package org.jellyfin.androidtv.util
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.Signature
+import android.os.Build
 import android.os.Environment
 import android.text.format.Formatter
 import androidx.core.content.FileProvider
@@ -81,6 +84,7 @@ class AppUpdater(private val context: Context) {
 	 * gets the number of bytes received so far, on a background thread. Earlier downloads are deleted first, and the
 	 * file is written under a temporary name until it has been checked.
 	 *
+	 * @throws SigningKeyMismatchException if the APK is signed with another key than the installed app
 	 * @throws IOException if the download fails or the file does not match the release
 	 */
 	suspend fun download(release: AppRelease, onProgress: (Long) -> Unit): File = withContext(Dispatchers.IO) {
@@ -139,6 +143,10 @@ class AppUpdater(private val context: Context) {
 			}
 
 			if (!partFile.renameTo(apkFile)) throw IOException("Could not rename ${partFile.name}")
+			if (isSignedLikeInstalledApp(apkFile) == false) {
+				apkFile.delete()
+				throw SigningKeyMismatchException(release.version)
+			}
 			apkFile
 		} catch (e: Exception) {
 			partFile.delete()
@@ -170,7 +178,43 @@ class AppUpdater(private val context: Context) {
 		activity.startActivity(installIntent)
 	}
 
+	/**
+	 * Whether [apk] is signed with the installed app's key, as Android requires for an update. Null when that cannot be
+	 * told: the APK is for another app ID (such as the release APK in a debug build), or Android did not report the
+	 * certificates. The installer then decides on its own.
+	 */
+	private fun isSignedLikeInstalledApp(apk: File): Boolean? {
+		val packageManager = context.packageManager
+		val archive = packageManager.getPackageArchiveInfo(apk.path, signatureFlags) ?: return null
+		if (archive.packageName != context.packageName) return null
+
+		val archiveCertificates = archive.signingCertificates() ?: return null
+		val installedCertificates = packageManager.getPackageInfo(context.packageName, signatureFlags).signingCertificates()
+			?: return null
+
+		// An update must be signed with the installed app's key or, after a key rotation, with a key whose history
+		// includes it. Any certificate in common counts as a match, so this never stops an update Android would accept.
+		return archiveCertificates.any { it in installedCertificates }
+	}
+
+	@Suppress("DEPRECATION")
+	private fun PackageInfo.signingCertificates(): Set<Signature>? {
+		val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) signingInfo else null
+		val certificates = when {
+			info == null -> signatures
+			info.hasMultipleSigners() -> info.apkContentsSigners
+			else -> info.signingCertificateHistory
+		}
+		return certificates?.toSet()?.takeIf { it.isNotEmpty() }
+	}
+
 	private fun ByteArray.toHex() = joinToString("") { byte -> (byte.toInt() and 0xff).toString(16).padStart(2, '0') }
+
+	/**
+	 * The downloaded APK is signed with another key than the installed app, so Android would refuse it as an update.
+	 * This happens when switching between builds signed by different people, such as the original DUNE and this fork.
+	 */
+	class SigningKeyMismatchException(version: String) : IOException("DUNE $version is signed with another key than the installed app")
 
 	private companion object {
 		const val GITHUB_RELEASES_URL = "https://api.github.com/repos/NDRWhun/DUNE/releases/latest"
@@ -178,5 +222,13 @@ class AppUpdater(private val context: Context) {
 		const val APK_FILE_PREFIX = "DUNE_"
 		const val BUFFER_SIZE = 64 * 1024
 		val unsafeFileNameCharacters = Regex("[^0-9A-Za-z._-]")
+
+		// On Android 9 and 10, getPackageArchiveInfo only reads an APK's certificates when GET_SIGNATURES is set
+		@Suppress("DEPRECATION")
+		val signatureFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+		} else {
+			PackageManager.GET_SIGNATURES
+		}
 	}
 }
