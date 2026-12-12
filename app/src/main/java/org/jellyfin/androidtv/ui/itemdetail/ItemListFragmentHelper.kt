@@ -57,8 +57,14 @@ fun ItemListFragment.getPlaylist(
 	item: BaseItemDto,
 	callback: (items: List<BaseItemDto>) -> Unit
 ) {
-	getPlaylist(item, ItemSortBy.SORT_NAME, SortOrder.ASCENDING, callback)
+	getPlaylist(item, ItemSortBy.DEFAULT, SortOrder.ASCENDING, callback)
 }
+
+// ItemSortBy.DEFAULT keeps the server's order: playlists come in playlist order, and sorting album tracks by their
+// sort name gives disc and track order. Other choices are sorted on the server and again in sortPlaylistItems.
+private fun serverSortBy(sortBy: ItemSortBy) = if (sortBy == ItemSortBy.DEFAULT) ItemSortBy.SORT_NAME else sortBy
+private fun serverSortOrder(sortBy: ItemSortBy, sortOrder: SortOrder) =
+	if (sortBy == ItemSortBy.DEFAULT) SortOrder.ASCENDING else sortOrder
 
 fun ItemListFragment.getPlaylist(
 	item: BaseItemDto,
@@ -89,8 +95,8 @@ fun ItemListFragment.getPlaylist(
 							val result = api.itemsApi.getItems(
 								parentId = item.id,
 								recursive = true,
-								sortBy = setOf(sortBy),
-								sortOrder = setOf(sortOrder),
+								sortBy = setOf(serverSortBy(sortBy)),
+								sortOrder = setOf(serverSortOrder(sortBy, sortOrder)),
 								limit = 700,
 								fields = ItemRepository.itemFields,
 							).content
@@ -165,8 +171,8 @@ fun ItemListFragment.getPlaylistBatch(
 				else -> api.itemsApi.getItems(
 					parentId = item.id,
 					recursive = true,
-					sortBy = setOf(sortBy),
-					sortOrder = setOf(sortOrder),
+					sortBy = setOf(serverSortBy(sortBy)),
+					sortOrder = setOf(serverSortOrder(sortBy, sortOrder)),
 					startIndex = startIndex,
 					limit = limit,
 					fields = ItemRepository.itemFields,
@@ -196,6 +202,8 @@ private fun sortPlaylistItems(
 	sortOrder: SortOrder
 ): List<BaseItemDto> {
 	val sorted = when (sortBy) {
+		// Keep the order the server returned
+		ItemSortBy.DEFAULT -> items
 		ItemSortBy.SORT_NAME -> items.sortedBy { it.name?.lowercase() ?: "" }
 		ItemSortBy.DATE_CREATED -> items.sortedBy { it.dateCreated }
 		ItemSortBy.PREMIERE_DATE -> items.sortedBy { it.premiereDate }
