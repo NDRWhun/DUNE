@@ -2,9 +2,6 @@ package org.jellyfin.androidtv.ui.playback;
 
 import static org.koin.java.KoinJavaComponent.inject;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import android.annotation.TargetApi;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
@@ -50,6 +47,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 
 import kotlin.Lazy;
 import timber.log.Timber;
@@ -530,117 +528,72 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
 
         if (forcedAudioLanguage != null && !forcedAudioLanguage.trim().isEmpty()) {
-            String normalizedForcedLang = forcedAudioLanguage.trim().toLowerCase();
-            Timber.d("Looking for audio track matching language: %s", normalizedForcedLang);
-            boolean foundMatch = false;
-
-            // Log all available audio tracks for debugging
-            Timber.d("Available audio tracks:");
-            for (MediaStream stream : currentMediaSource.getMediaStreams()) {
-                if (stream.getType() == MediaStreamType.AUDIO) {
-                    Timber.d("Track %d: lang=%s, codec=%s, title=%s, channels=%d, sampleRate=%d, path=%s",
-                            stream.getIndex(),
-                            stream.getLanguage(),
-                            stream.getCodec(),
-                            stream.getDisplayTitle(),
-                            stream.getChannels() != null ? stream.getChannels() : -1,
-                            stream.getSampleRate() != null ? stream.getSampleRate() : -1,
-                            stream.getPath()
-                    );
-                }
-            }
-
-            // Map of common language codes (2-letter to 3-letter and vice versa)
-            Map<String, String> languageCodeMap = new HashMap<>();
-            // Spanish
-            languageCodeMap.put("es", "spa");
-            languageCodeMap.put("spa", "es");
-            // English
-            languageCodeMap.put("en", "eng");
-            languageCodeMap.put("eng", "en");
-            // German
-            languageCodeMap.put("de", "ger");
-            languageCodeMap.put("ger", "de");
-            // Add more language codes as needed
-
-            // Try different matching strategies
-            for (MediaStream stream : currentMediaSource.getMediaStreams()) {
-                if (stream.getType() != MediaStreamType.AUDIO || stream.getLanguage() == null) {
-                    continue;
-                }
-                
-                if (userPreferences.getValue().get(UserPreferences.Companion.getSkipCommentaryTracks())) {
-                    String displayTitle = stream.getDisplayTitle();
-                    if (displayTitle != null && displayTitle.toLowerCase().contains("commentary")) {
-                        Timber.d("Skipping commentary track: %s (index %d)", displayTitle, stream.getIndex());
-                        continue;
-                    }
-                }
-
-                String streamLang = stream.getLanguage().toLowerCase();
-
-                // 1. Try exact match (case insensitive)
-                if (streamLang.equals(normalizedForcedLang)) {
-                    Timber.d("Found exact language match: %s -> %s (index %d)",
-                            normalizedForcedLang, streamLang, stream.getIndex());
-                    internalOptions.setAudioStreamIndex(stream.getIndex());
-                    return internalOptions;
-                }
-
-                // 2. Try mapped language codes
-                if (languageCodeMap.containsKey(normalizedForcedLang) &&
-                        languageCodeMap.get(normalizedForcedLang).equals(streamLang)) {
-                    Timber.d("Found mapped language match: %s -> %s (index %d)",
-                            normalizedForcedLang, streamLang, stream.getIndex());
-                    internalOptions.setAudioStreamIndex(stream.getIndex());
-                    foundMatch = true;
-                    // Don't break, keep looking for a better match
-                }
-
-                // 3. Try matching ISO 639-1 (2-letter) to ISO 639-2/T (3-letter) codes and vice versa
-                if ((normalizedForcedLang.length() == 2 && streamLang.startsWith(normalizedForcedLang)) ||
-                        (normalizedForcedLang.length() == 3 && streamLang.length() >= 2 &&
-                                normalizedForcedLang.startsWith(streamLang.substring(0, 2)))) {
-                    Timber.d("Found language code match: %s -> %s (index %d)",
-                            normalizedForcedLang, streamLang, stream.getIndex());
-                    internalOptions.setAudioStreamIndex(stream.getIndex());
-                    foundMatch = true;
-                    // Don't break, keep looking for a better match
-                }
-
-                // 4. Try matching display title as a last resort
-                if (!foundMatch && stream.getDisplayTitle() != null) {
-                    String displayTitle = stream.getDisplayTitle().toLowerCase();
-                    if (displayTitle.contains(normalizedForcedLang) ||
-                            (languageCodeMap.containsKey(normalizedForcedLang) &&
-                                    displayTitle.contains(languageCodeMap.get(normalizedForcedLang)))) {
-                        Timber.d("Found match in display title: %s in %s (index %d)",
-                                normalizedForcedLang, displayTitle, stream.getIndex());
-                        internalOptions.setAudioStreamIndex(stream.getIndex());
-                        foundMatch = true;
-                        // Don't break, keep looking for a better match
-                    }
-                }
-            }
-
-            // Log available audio tracks if no match found
-            if (!foundMatch) {
-                Timber.w("No matching audio track found for language: %s. Available audio tracks:", forcedAudioLanguage);
-                for (MediaStream stream : currentMediaSource.getMediaStreams()) {
-                    if (stream.getType() == MediaStreamType.AUDIO) {
-                        Timber.w("- Index: %d, Language: %s, DisplayTitle: %s, Codec: %s, Channels: %d, SampleRate: %d",
-                                stream.getIndex(),
-                                stream.getLanguage() != null ? stream.getLanguage() : "[null]",
-                                stream.getDisplayTitle() != null ? stream.getDisplayTitle() : "[null]",
-                                stream.getCodec() != null ? stream.getCodec() : "[null]",
-                                stream.getChannels() != null ? stream.getChannels() : -1,
-                                stream.getSampleRate() != null ? stream.getSampleRate() : -1);
-                    }
-                }
+            Integer preferredAudioIndex = findPreferredAudioTrack(currentMediaSource, forcedAudioLanguage.trim());
+            if (preferredAudioIndex != null) {
+                Timber.d("Audio track %d matches language %s", preferredAudioIndex, forcedAudioLanguage);
+                internalOptions.setAudioStreamIndex(preferredAudioIndex);
+            } else {
+                Timber.w("No audio track found for language %s", forcedAudioLanguage);
             }
         }
 
         return internalOptions;
+    }
+
+    /**
+     * Find the audio track to play for a language: the server's default track if it is in that language, otherwise
+     * the first track in that language (commentary and audio description tracks usually come last). When the user
+     * chose to skip commentary tracks, commentary and audio description tracks are left out.
+     *
+     * @return the stream index, or null when no track matches, so the server's choice is kept
+     */
+    @Nullable
+    private Integer findPreferredAudioTrack(@NonNull MediaSourceInfo mediaSource, @NonNull String language) {
+        List<MediaStream> streams = mediaSource.getMediaStreams();
+        if (streams == null) return null;
+
+        boolean skipCommentary = userPreferences.getValue().get(UserPreferences.Companion.getSkipCommentaryTracks());
+        Integer serverDefault = mediaSource.getDefaultAudioStreamIndex();
+        Integer firstMatch = null;
+        for (MediaStream stream : streams) {
+            if (stream.getType() != MediaStreamType.AUDIO || !isSameLanguage(language, stream.getLanguage())) continue;
+
+            if (skipCommentary && isCommentaryOrDescriptionTrack(stream)) {
+                Timber.d("Skipping commentary or audio description track %d: %s", stream.getIndex(), stream.getDisplayTitle());
+                continue;
+            }
+
+            if (serverDefault != null && serverDefault.equals(stream.getIndex())) return stream.getIndex();
+            if (firstMatch == null) firstMatch = stream.getIndex();
+        }
+        return firstMatch;
+    }
+
+    /**
+     * Whether a track's language is the wanted one. Codes come in different forms for the same language: 2 letters
+     * from the settings ("en"), and 3 letters from files and the server, sometimes in two variants ("ger" and "deu").
+     */
+    private static boolean isSameLanguage(@NonNull String wanted, @Nullable String trackLanguage) {
+        if (trackLanguage == null) return false;
+        if (wanted.equalsIgnoreCase(trackLanguage)) return true;
+
+        AudioLanguage wantedLanguage = AudioLanguage.Companion.fromCode(wanted);
+        return wantedLanguage != null && wantedLanguage == AudioLanguage.Companion.fromCode(trackLanguage);
+    }
+
+    // Words in track titles that mark commentary or audio description tracks, in a few common languages
+    private static final String[] COMMENTARY_OR_DESCRIPTION_WORDS = {
+            "comment", "kommentar", "comentario", "descri", "deskription", "visually impaired",
+    };
+
+    private static boolean isCommentaryOrDescriptionTrack(@NonNull MediaStream stream) {
+        String titles = (stream.getTitle() != null ? stream.getTitle() : "") + " "
+                + (stream.getDisplayTitle() != null ? stream.getDisplayTitle() : "");
+        titles = titles.toLowerCase(Locale.ROOT);
+        for (String word : COMMENTARY_OR_DESCRIPTION_WORDS) {
+            if (titles.contains(word)) return true;
+        }
+        return false;
     }
 
     private void playInternal(final BaseItemDto item, final Long position, final VideoOptions internalOptions) {
