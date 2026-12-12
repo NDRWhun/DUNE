@@ -106,7 +106,7 @@ public class ItemLauncher {
         }
     }
 
-    public void launch(final BaseRowItem rowItem, ItemRowAdapter adapter, final Context context) {
+    public void launch(final BaseRowItem rowItem, @Nullable ItemRowAdapter adapter, final Context context) {
         // Prevent multiple clicks in quick succession
         long currentClickTime = SystemClock.elapsedRealtime();
         if (currentClickTime - lastClickTime < MIN_CLICK_INTERVAL) {
@@ -153,10 +153,11 @@ public class ItemLauncher {
                         // if the song currently playing is selected (and is the exact item - this only happens in the nowPlayingRow), open AudioNowPlayingActivity
                         if (mediaManager.getValue().hasAudioQueueItems() && rowItem instanceof AudioQueueBaseRowItem && rowItem.getBaseItem().getId().equals(mediaManager.getValue().getCurrentAudioItem().getId())) {
                             navigationRepository.getValue().navigate(Destinations.INSTANCE.getNowPlaying());
-                        } else if (mediaManager.getValue().hasAudioQueueItems() && rowItem instanceof AudioQueueBaseRowItem && adapter.indexOf(rowItem) < mediaManager.getValue().getCurrentAudioQueueSize()) {
+                        } else if (mediaManager.getValue().hasAudioQueueItems() && rowItem instanceof AudioQueueBaseRowItem && adapter != null && adapter.indexOf(rowItem) < mediaManager.getValue().getCurrentAudioQueueSize()) {
                             Timber.d("playing audio queue item");
                             mediaManager.getValue().playFrom(rowItem.getBaseItem());
-                        } else if (adapter.getQueryType() == QueryType.Search) {
+                        } else if (adapter == null || adapter.getQueryType() == QueryType.Search) {
+                            // Without a row to play from (search results), play just this song
                             playbackLauncher.getValue().launch(context, Arrays.asList(rowItem.getBaseItem()));
                         } else {
                             Timber.d("playing audio item");
@@ -180,11 +181,12 @@ public class ItemLauncher {
                         return;
 
                     case PHOTO:
+                        // Without a row (search results) the picture viewer uses its default sort
                         navigationRepository.getValue().navigate(Destinations.INSTANCE.pictureViewer(
                                 baseItem.getId(),
                                 false,
-                                adapter.getSortBy(),
-                                adapter.getSortOrder()
+                                adapter != null ? adapter.getSortBy() : null,
+                                adapter != null ? adapter.getSortOrder() : null
                         ));
                         return;
 

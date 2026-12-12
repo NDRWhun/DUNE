@@ -219,6 +219,8 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
     }
 
     private void load() {
+        // Start at the current time again, unless the user paged ahead on purpose
+        if (!mCurrentGuideStart.isAfter(LocalDateTime.now())) mCurrentGuideStart = LocalDateTime.now();
         fillTimeLine(mCurrentGuideStart, getGuideHours());
         TvManager.loadAllChannels(this, ndx -> {
             if (ndx >= PAGE_SIZE) {

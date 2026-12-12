@@ -87,6 +87,13 @@ class SearchFragment : Fragment() {
 		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(true)
 
 	}
+
+	override fun onPause() {
+		super.onPause()
+		// Let theme songs play again once search is left, otherwise they stay off until the app restarts
+		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(false)
+	}
+
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 

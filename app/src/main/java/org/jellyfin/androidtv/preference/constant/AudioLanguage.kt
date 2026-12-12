@@ -53,19 +53,22 @@ enum class AudioLanguage(
     companion object {
         /**
          * Finds an [AudioLanguage] by its code.
-         * Handles both ISO 639-1 (2-letter) and ISO 639-2 (3-letter) codes.
+         * Handles both ISO 639-1 (2-letter) and ISO 639-2 (3-letter) codes, and codes with a region
+         * ("pt-br", "zh-tw", "fr-ca"), which Jellyfin gives to some subtitle files.
          *
          * @param code The language code to search for.
          * @return The matching [AudioLanguage] or `null` if not found.
          */
         fun fromCode(code: String?): AudioLanguage? {
-            if (code.isNullOrEmpty()) return null
+            // A code with a region belongs to its base language: "pt-br" is Portuguese, "zh-tw" is Chinese
+            val baseCode = code?.substringBefore('-')
+            if (baseCode.isNullOrEmpty()) return null
             
             // First try exact match
-            values().find { it.code.equals(code, ignoreCase = true) }?.let { return it }
+            values().find { it.code.equals(baseCode, ignoreCase = true) }?.let { return it }
             
             // Handle common 3-letter codes that might be in media files
-            return when (code.lowercase()) {
+            return when (baseCode.lowercase()) {
                 "ara" -> ARABIC
                 "zho", "chi" -> CHINESE
                 "ces", "cze" -> CZECH
@@ -84,9 +87,9 @@ enum class AudioLanguage(
                 "jpn" -> JAPANESE
                 "kor" -> KOREAN
                 "msa", "may" -> MALAY
-                "nor" -> NORWEGIAN
+                "nor", "nob" -> NORWEGIAN // nob: Bokmål
                 "pol" -> POLISH
-                "por" -> PORTUGUESE
+                "por", "pob" -> PORTUGUESE // pob: Brazilian Portuguese, as Jellyfin and Kodi name it
                 "ron", "rum" -> ROMANIAN
                 "rus" -> RUSSIAN
                 "slk", "slo" -> SLOVAK

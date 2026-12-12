@@ -139,46 +139,35 @@ class ExternalPlayerActivity : FragmentActivity() {
 		val allStreams = mediaSource.mediaStreams.orEmpty()
 		Timber.d("All media streams (${allStreams.size}): ${allStreams.joinToString(", ") { "${it.type}(${it.index}):${it.language ?: '?'}${if (it.isExternal) "(ext)" else ""}" }}")
 
-		// Get all subtitle streams, both external and embedded
-		val allSubtitles = allStreams
-			.filter { it.type == MediaStreamType.SUBTITLE }
+		// Only external subtitle files are passed to the player. Embedded subtitles are already inside the video
+		// file the player gets (a static video URL with SubtitleStreamIndex is still the whole movie).
+		val externalSubtitles = allStreams
+			.filter { it.type == MediaStreamType.SUBTITLE && it.isExternal }
 			.sortedWith(compareBy<MediaStream> { it.isDefault }.thenBy { it.index })
 
-		Timber.d("Found ${allSubtitles.size} subtitles: ${allSubtitles.joinToString(", ") {
-			val type = if (it.isExternal) "External" else "Embedded"
-			"${it.displayTitle ?: it.title ?: "Untitled"} ($type, ${it.language ?: '?'}):${it.codec}"
+		Timber.d("Found ${externalSubtitles.size} external subtitles: ${externalSubtitles.joinToString(", ") {
+			"${it.displayTitle ?: it.title ?: "Untitled"} (${it.language ?: '?'}):${it.codec}"
 		}}")
 
 		// Prepare subtitle information
-		val subtitles = allSubtitles.mapNotNull { subtitle ->
+		val subtitles = externalSubtitles.mapNotNull { subtitle ->
 			try {
-				val url = if (subtitle.isExternal) {
-					// For external subtitles, get the direct URL with proper parameters
-					val baseUrl = api.baseUrl?.trimEnd('/') ?: run {
-						Timber.e("Base URL is null, cannot create subtitle URL")
-						return@mapNotNull null
-					}
-					val codec = subtitle.codec?.lowercase() ?: "srt" // Default to srt if codec is null
-					val streamUrl = "$baseUrl/Videos/${item.id}/${mediaSource.id}/Subtitles/${subtitle.index}/Stream.$codec"
-					val params = listOf(
-						"api_key=${api.accessToken}",
-						"copyTimestamps=false",
-						"addVttTimeMap=false",
-						"startPositionTicks=0",
-						"mediaSourceId=${mediaSource.id}",
-						"itemId=${item.id}"
-					).joinToString("&")
-					"$streamUrl?$params"
-				} else {
-					// For embedded subtitles, include the stream index in the video URL
-					val videoUrl = api.videosApi.getVideoStreamUrl(
-						itemId = item.id,
-						mediaSourceId = mediaSource.id,
-						static = true,
-					).trimEnd('&', '?')
-					val separator = if ('?' in videoUrl) '&' else '?'
-					"$videoUrl${separator}SubtitleStreamIndex=${subtitle.index}"
+				// Get the direct URL of the subtitle file with proper parameters
+				val baseUrl = api.baseUrl?.trimEnd('/') ?: run {
+					Timber.e("Base URL is null, cannot create subtitle URL")
+					return@mapNotNull null
 				}
+				val codec = subtitle.codec?.lowercase() ?: "srt" // Default to srt if codec is null
+				val streamUrl = "$baseUrl/Videos/${item.id}/${mediaSource.id}/Subtitles/${subtitle.index}/Stream.$codec"
+				val params = listOf(
+					"api_key=${api.accessToken}",
+					"copyTimestamps=false",
+					"addVttTimeMap=false",
+					"startPositionTicks=0",
+					"mediaSourceId=${mediaSource.id}",
+					"itemId=${item.id}"
+				).joinToString("&")
+				val url = "$streamUrl?$params"
 
 				// Determine MIME type based on codec
 				val mimeType = when (subtitle.codec?.lowercase()) {
@@ -192,8 +181,7 @@ class ExternalPlayerActivity : FragmentActivity() {
 
 				SubtitleInfo(
 					url = url,
-					name = (subtitle.displayTitle ?: subtitle.title ?: "Subtitle ${subtitle.index}") +
-						if (subtitle.isExternal) " (External)" else " (Embedded)",
+					name = subtitle.displayTitle ?: subtitle.title ?: "Subtitle ${subtitle.index}",
 					language = subtitle.language ?: "",
 					mimeType = mimeType,
 					isDefault = subtitle.isDefault,
@@ -205,10 +193,10 @@ class ExternalPlayerActivity : FragmentActivity() {
 			}
 		}
 
-		// Log all subtitles
+		// Log all subtitles, without their URLs: those contain the access token
 		Timber.i("Found ${subtitles.size} subtitles for item ${item.id}:")
 		subtitles.forEachIndexed { index, sub ->
-			Timber.i("  Subtitle $index: ${sub.name} (${sub.language.ifEmpty { "??" }}) [${sub.mimeType}] -> ${sub.url}")
+			Timber.i("  Subtitle $index: ${sub.name} (${sub.language.ifEmpty { "??" }}) [${sub.mimeType}]")
 		}
 
 		// Extract arrays for legacy support
@@ -300,17 +288,6 @@ class ExternalPlayerActivity : FragmentActivity() {
 
 			// Add additional info for debugging
 			putExtra("subtitle_count", subtitleUrls.size)
-
-			// Log the intent extras for debugging
-			extras?.let { bundle ->
-				bundle.keySet().forEach { key ->
-					val value = bundle.get(key)
-					when (value) {
-						is Array<*> -> Timber.d("Intent extra: $key = [${value.joinToString()}]")
-						else -> Timber.d("Intent extra: $key = $value")
-					}
-				}
-			}
 		}
 
 		try {

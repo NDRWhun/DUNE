@@ -95,7 +95,8 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private Instant lastUpdated = Instant.now();
 
     private Map<Integer, SortOption> sortOptions;
-    private ItemSortBy currentSortBy = ItemSortBy.SORT_NAME;
+    // DEFAULT keeps the server's order: playlist order for playlists, disc and track order for albums
+    private ItemSortBy currentSortBy = ItemSortBy.DEFAULT;
     private SortOrder currentSortOrder = SortOrder.ASCENDING;
 
     // Lazy loading fields, hopefully lol
@@ -104,6 +105,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private static final int INITIAL_BATCH_SIZE = 15;  // Even smaller first batch for immediate display
     private boolean mIsLoadingMore = false;
     private int mTotalItemCount = 0;
+    private int mListGeneration = 0;  // Changes with every new list, so batches of an older list stop adding rows
     private final Map<UUID, Double> imageAspectCache = new HashMap<>();  // Cache for image aspect ratios
     private BaseItemDto lastBackdropItem = null;  // Cache for backdrop item
     private long lastScrollLoadTime = 0;
@@ -417,6 +419,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
 
     private Function1<List<BaseItemDto>, Unit> itemResponse = (List<BaseItemDto> items) -> {
         forceStopLoading();
+        mListGeneration++;
 
         try {
             mTitle.setText(mBaseItem.getName());
@@ -440,7 +443,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 mCurrentLoadedCount = batchSize;
 
                 if (items.size() > INITIAL_BATCH_SIZE) {
-                    loadNextBatchBackground(items, batchSize);
+                    loadNextBatchBackground(items, batchSize, mListGeneration);
                 } else {
                     setLoading(false);
                 }
@@ -459,13 +462,16 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         return null;
     };
 
-    private void loadNextBatchBackground(List<BaseItemDto> allItems, int startIndex) {
+    private void loadNextBatchBackground(List<BaseItemDto> allItems, int startIndex, int generation) {
         boolean isFirstBatch = (startIndex == INITIAL_BATCH_SIZE);
         if (isFirstBatch) {
             setLoading(true);
         }
 
         new Handler().postDelayed(() -> {
+            // A newer list (for example after changing the sort) has replaced this one
+            if (generation != mListGeneration) return;
+
             try {
                 if (startIndex >= allItems.size()) {
                     setLoading(false);
@@ -482,7 +488,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 mCurrentLoadedCount = endIndex;
 
                 if (endIndex < allItems.size()) {
-                    loadNextBatchBackground(allItems, endIndex);
+                    loadNextBatchBackground(allItems, endIndex, generation);
                 } else {
                     setLoading(false);
                     new Handler().postDelayed(() -> {
@@ -665,12 +671,13 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         if (sortOptions != null) return; // Already initialized
 
         sortOptions = new HashMap<>();
-        // Main sort options
-        sortOptions.put(0, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
-        sortOptions.put(1, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
-        sortOptions.put(2, new SortOption(getString(R.string.lbl_premier_date), ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING));
-        sortOptions.put(3, new SortOption(getString(R.string.lbl_critic_rating), ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING));
-        sortOptions.put(4, new SortOption("Airtime", ItemSortBy.AIRED_EPISODE_ORDER, SortOrder.DESCENDING));
+        // Main sort options, the key is also the position in the menu
+        sortOptions.put(0, new SortOption(getString(R.string.sort_default), ItemSortBy.DEFAULT, SortOrder.ASCENDING));
+        sortOptions.put(1, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
+        sortOptions.put(2, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
+        sortOptions.put(3, new SortOption(getString(R.string.lbl_premier_date), ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING));
+        sortOptions.put(4, new SortOption(getString(R.string.lbl_critic_rating), ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING));
+        sortOptions.put(5, new SortOption("Airtime", ItemSortBy.AIRED_EPISODE_ORDER, SortOrder.DESCENDING));
 
         // Add Sort Order category
         sortOptions.put(100, new SortOption("Sort Order", null, null));
@@ -770,7 +777,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
 
     private void loadSortPreferences() {
         SharedPreferences prefs = requireContext().getSharedPreferences("ItemListFragment_Prefs", android.content.Context.MODE_PRIVATE);
-        String sortByStr = prefs.getString("sortBy", ItemSortBy.SORT_NAME.name());
+        String sortByStr = prefs.getString("sortBy", ItemSortBy.DEFAULT.name());
         String sortOrderStr = prefs.getString("sortOrder", SortOrder.ASCENDING.name());
 
         try {
@@ -778,7 +785,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             currentSortOrder = SortOrder.valueOf(sortOrderStr);
         } catch (IllegalArgumentException e) {
             // If saved value is invalid, use defaults
-            currentSortBy = ItemSortBy.SORT_NAME;
+            currentSortBy = ItemSortBy.DEFAULT;
             currentSortOrder = SortOrder.ASCENDING;
         }
     }
