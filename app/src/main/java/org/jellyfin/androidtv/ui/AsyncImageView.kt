@@ -6,7 +6,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.AttributeSet
-import android.view.View
 import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.appcompat.widget.AppCompatImageView
@@ -17,12 +16,14 @@ import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
 import coil3.asDrawable
 import coil3.asImage
+import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.request.target
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
@@ -62,7 +63,8 @@ class AsyncImageView @JvmOverloads constructor(
 	private val imageLoader by inject<ImageLoader>()
 
 	// Memory management
-	private var currentRequest: ImageRequest? = null
+	private var loadJob: Job? = null
+	private var currentRequest: Disposable? = null
 	private val loadStartTime = mutableMapOf<String, Long>()
 	private var isAttached = false
 
@@ -172,7 +174,7 @@ class AsyncImageView @JvmOverloads constructor(
 
 		// Use scroll-aware loading
 		loadWithScrollAware {
-			lifeCycleOwner?.lifecycleScope?.launch(Dispatchers.IO) {
+			loadJob = lifeCycleOwner?.lifecycleScope?.launch(Dispatchers.IO) {
 				var placeholderOrBlurHash = placeholder
 				val isLowEndDevice = DeviceMemoryUtils.isLowEndDevice(context)
 				val shouldUseBlurHash = url != null && blurHash != null && !isLowEndDevice
@@ -271,7 +273,7 @@ class AsyncImageView @JvmOverloads constructor(
 	/**
 	 * Load placeholder image
 	 */
-	private fun loadPlaceholder(placeholder: Drawable?) {
+	private suspend fun loadPlaceholder(placeholder: Drawable?) {
 		val request = ImageRequest.Builder(context).apply {
 			target(this@AsyncImageView)
 			data(placeholder)
@@ -280,15 +282,14 @@ class AsyncImageView @JvmOverloads constructor(
 			applySmartSizing(context)
 		}.build()
 
-		currentRequest = request
-		imageLoader.enqueue(request)
+		enqueue(request)
 	}
 
 	/**
 	 * Load network image with enhanced error handling
 	 */
 	@RequiresApi(Build.VERSION_CODES.M)
-	private fun loadNetworkImage(
+	private suspend fun loadNetworkImage(
 		url: String,
 		placeholderOrBlurHash: Drawable?,
 		errorPlaceholder: Drawable?,
@@ -336,8 +337,17 @@ class AsyncImageView @JvmOverloads constructor(
 			memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
 		}.build()
 
-		currentRequest = request
-		imageLoader.enqueue(request)
+		enqueue(request)
+	}
+
+	/**
+	 * Start [request] on the main thread and keep it, so [cancelCurrentRequest] can cancel it. That function runs on the
+	 * main thread too, so a load that was cancelled before reaching this point never starts its request.
+	 */
+	private suspend fun enqueue(request: ImageRequest) {
+		withContext(Dispatchers.Main) {
+			currentRequest = imageLoader.enqueue(request)
+		}
 	}
 
 	/**
@@ -367,13 +377,16 @@ class AsyncImageView @JvmOverloads constructor(
 	}
 
 	/**
-	 * Cancel current image request
+	 * Cancel the image load that is still running, so it can't replace an image that is set later. The request
+	 * targets this view through callbacks, which Coil doesn't cancel on its own. [load] calls this before it starts;
+	 * call it yourself before setting an image directly on a view that may still be loading, such as a recycled card.
+	 * Call it on the main thread.
 	 */
-	private fun cancelCurrentRequest() {
-		currentRequest?.let {
-			// Note: Coil doesn't provide direct cancellation, but we can clear the request
-			currentRequest = null
-		}
+	fun cancelCurrentRequest() {
+		loadJob?.cancel()
+		loadJob = null
+		currentRequest?.dispose()
+		currentRequest = null
 	}
 
 	/**
@@ -403,7 +416,8 @@ class AsyncImageView @JvmOverloads constructor(
 	override fun onDetachedFromWindow() {
 		super.onDetachedFromWindow()
 		isAttached = false
-		cancelCurrentRequest()
+		// The image load keeps running while detached: RecyclerView re-attaches cached cards without binding them
+		// again, so nothing would restart a cancelled load. A new load() or cancelCurrentRequest() stops it instead.
 		// Clean up any pending load tracking
 		loadStartTime.clear()
 		// Clean up scroll state
@@ -413,12 +427,5 @@ class AsyncImageView @JvmOverloads constructor(
 		}
 		pendingLoad = null
 		isScrolling = false
-	}
-
-	override fun onVisibilityChanged(changedView: View, visibility: Int) {
-		super.onVisibilityChanged(changedView, visibility)
-		if (visibility != View.VISIBLE) {
-			cancelCurrentRequest()
-		}
 	}
 }

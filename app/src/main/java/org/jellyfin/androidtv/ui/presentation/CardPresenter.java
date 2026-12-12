@@ -583,7 +583,10 @@ public class CardPresenter extends Presenter {
             hasPendingImageLoad = false;
             currentImageUrl = null;
             if (mCardView instanceof LegacyImageCardView) {
+                ((LegacyImageCardView) mCardView).getMainImageView().cancelCurrentRequest();
                 ((LegacyImageCardView) mCardView).getMainImageView().setImageDrawable(null);
+            } else if (mCardView instanceof InfoUnderSummaryCardView) {
+                ((InfoUnderSummaryCardView) mCardView).getMainImageView().cancelCurrentRequest();
             }
         }
     }
