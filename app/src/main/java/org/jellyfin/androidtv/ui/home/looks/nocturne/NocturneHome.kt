@@ -115,11 +115,11 @@ private fun NocturneMenu(
 			.focusRestorer()
 			.focusGroup(),
 	) {
-		NocturneMenuButton(stringResource(R.string.lbl_search), actions::openSearch)
-		NocturneMenuButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
-		if (state.hasLiveTv) NocturneMenuButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
-		NocturneMenuButton(stringResource(R.string.lbl_settings), actions::openSettings)
-		NocturneMenuButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
+		NocturneTextButton(stringResource(R.string.lbl_search), actions::openSearch)
+		NocturneTextButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
+		if (state.hasLiveTv) NocturneTextButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
+		NocturneTextButton(stringResource(R.string.lbl_settings), actions::openSettings)
+		NocturneTextButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
 
 		Spacer(modifier = Modifier.weight(1f))
 
@@ -129,13 +129,18 @@ private fun NocturneMenu(
 	}
 }
 
+/**
+ * A text button in the colors of the look, for the menu and the error message.
+ */
 @Composable
-private fun NocturneMenuButton(
+private fun NocturneTextButton(
 	text: String,
 	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	Button(
 		onClick = onClick,
+		modifier = modifier,
 		scale = ButtonDefaults.scale(focusedScale = 1f),
 		colors = ButtonDefaults.colors(
 			containerColor = Color.Transparent,
@@ -242,11 +247,10 @@ private fun NocturneMessage(
 			style = TextStyle(fontFamily = LookFonts.Inter, fontSize = 16.sp),
 			color = TextSecondary,
 		)
-		Button(
+		NocturneTextButton(
+			text = stringResource(R.string.home_looks_retry),
 			onClick = onRetry,
 			modifier = Modifier.focusRequester(button),
-		) {
-			Text(stringResource(R.string.home_looks_retry))
-		}
+		)
 	}
 }

@@ -109,11 +109,11 @@ private fun LuminaMenu(
 			.focusRestorer()
 			.focusGroup(),
 	) {
-		LuminaMenuButton(stringResource(R.string.lbl_search), actions::openSearch)
-		LuminaMenuButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
-		if (state.hasLiveTv) LuminaMenuButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
-		LuminaMenuButton(stringResource(R.string.lbl_settings), actions::openSettings)
-		LuminaMenuButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
+		LuminaTextButton(stringResource(R.string.lbl_search), actions::openSearch)
+		LuminaTextButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
+		if (state.hasLiveTv) LuminaTextButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
+		LuminaTextButton(stringResource(R.string.lbl_settings), actions::openSettings)
+		LuminaTextButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
 
 		Spacer(modifier = Modifier.weight(1f))
 
@@ -123,13 +123,18 @@ private fun LuminaMenu(
 	}
 }
 
+/**
+ * A text button in the colors of the look, for the menu and the error message.
+ */
 @Composable
-private fun LuminaMenuButton(
+private fun LuminaTextButton(
 	text: String,
 	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	Button(
 		onClick = onClick,
+		modifier = modifier,
 		scale = ButtonDefaults.scale(focusedScale = 1f),
 		colors = ButtonDefaults.colors(
 			containerColor = Color.Transparent,
@@ -236,11 +241,10 @@ private fun LuminaMessage(
 			style = TextStyle(fontFamily = LookFonts.NunitoSans, fontSize = 16.sp),
 			color = TextSecondary,
 		)
-		Button(
+		LuminaTextButton(
+			text = stringResource(R.string.home_looks_retry),
 			onClick = onRetry,
 			modifier = Modifier.focusRequester(button),
-		) {
-			Text(stringResource(R.string.home_looks_retry))
-		}
+		)
 	}
 }

@@ -109,11 +109,11 @@ private fun EmberMenu(
 			.focusRestorer()
 			.focusGroup(),
 	) {
-		EmberMenuButton(stringResource(R.string.lbl_search), actions::openSearch)
-		EmberMenuButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
-		if (state.hasLiveTv) EmberMenuButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
-		EmberMenuButton(stringResource(R.string.lbl_settings), actions::openSettings)
-		EmberMenuButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
+		EmberTextButton(stringResource(R.string.lbl_search), actions::openSearch)
+		EmberTextButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
+		if (state.hasLiveTv) EmberTextButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
+		EmberTextButton(stringResource(R.string.lbl_settings), actions::openSettings)
+		EmberTextButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
 
 		Spacer(modifier = Modifier.weight(1f))
 
@@ -123,13 +123,18 @@ private fun EmberMenu(
 	}
 }
 
+/**
+ * A text button in the colors of the look, for the menu and the error message.
+ */
 @Composable
-private fun EmberMenuButton(
+private fun EmberTextButton(
 	text: String,
 	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	Button(
 		onClick = onClick,
+		modifier = modifier,
 		scale = ButtonDefaults.scale(focusedScale = 1f),
 		colors = ButtonDefaults.colors(
 			containerColor = Color.Transparent,
@@ -238,11 +243,10 @@ private fun EmberMessage(
 			style = TextStyle(fontFamily = LookFonts.Inter, fontSize = 16.sp),
 			color = TextSecondary,
 		)
-		Button(
+		EmberTextButton(
+			text = stringResource(R.string.home_looks_retry),
 			onClick = onRetry,
 			modifier = Modifier.focusRequester(button),
-		) {
-			Text(stringResource(R.string.home_looks_retry))
-		}
+		)
 	}
 }
