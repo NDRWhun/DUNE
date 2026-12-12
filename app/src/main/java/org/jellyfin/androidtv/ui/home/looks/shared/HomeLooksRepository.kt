@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.home.looks.shared
 
+import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.preference.constant.CarouselSortBy
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -47,10 +48,16 @@ interface HomeLooksRepository {
 	suspend fun favorites(): List<LookItem>
 
 	/**
-	 * The server item behind a loaded [LookItem] or [LookLibrary], to open or play it with the existing
-	 * screens. Null when the item isn't loaded (anymore).
+	 * The server item behind a loaded [LookItem] or [LookLibrary], to open it with the existing screens. Null
+	 * when the item isn't loaded (anymore).
 	 */
 	fun baseItem(id: UUID): BaseItemDto?
+
+	/**
+	 * The full server item to play for an item: the item itself, or for a series or season the first episode
+	 * that wasn't watched yet. Null when a series or season has no episode left to watch.
+	 */
+	suspend fun itemToPlay(id: UUID): BaseItemDto?
 }
 
 /**
@@ -172,6 +179,22 @@ object LookQueries {
 		fields = fields,
 		enableImageTypes = imageTypes,
 		imageTypeLimit = IMAGE_TYPE_LIMIT,
+		enableTotalRecordCount = false,
+	)
+
+	/**
+	 * The episode a series or season plays, like the Play button of the details screen: the first one that
+	 * wasn't watched yet, with everything playback needs.
+	 */
+	fun nextEpisode(parentId: UUID) = GetItemsRequest(
+		parentId = parentId,
+		includeItemTypes = setOf(BaseItemKind.EPISODE),
+		recursive = true,
+		isMissing = false,
+		filters = setOf(ItemFilter.IS_UNPLAYED),
+		sortBy = listOf(ItemSortBy.PARENT_INDEX_NUMBER, ItemSortBy.INDEX_NUMBER, ItemSortBy.SORT_NAME),
+		limit = 1,
+		fields = ItemRepository.itemFields,
 		enableTotalRecordCount = false,
 	)
 

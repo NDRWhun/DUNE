@@ -14,7 +14,9 @@ interface HomeLookActions {
 	fun openItem(item: LookItem)
 
 	/**
-	 * Plays an item right away, resuming where it was left.
+	 * Plays an item from where it was left (minus the resume preroll setting), like the Resume button of the
+	 * details screen. A series or season plays its first episode that wasn't watched yet. Items that don't play
+	 * directly (see [playsDirectly]), and series without an episode left to watch, open like [openItem].
 	 */
 	fun playItem(item: LookItem)
 

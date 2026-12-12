@@ -193,6 +193,16 @@ class HomeLooksRepositoryImpl(
 
 	override fun baseItem(id: UUID) = items[id]
 
+	override suspend fun itemToPlay(id: UUID) = withContext(Dispatchers.IO) {
+		val item = api.userLibraryApi.getItem(id).content
+		when (item.type) {
+			BaseItemKind.SERIES, BaseItemKind.SEASON ->
+				api.itemsApi.getItems(LookQueries.nextEpisode(item.id)).content.items.firstOrNull()
+
+			else -> item
+		}
+	}
+
 	private fun List<BaseItemDto>.toLookItems() = map { item ->
 		items.put(item)
 		item.toLookItem()

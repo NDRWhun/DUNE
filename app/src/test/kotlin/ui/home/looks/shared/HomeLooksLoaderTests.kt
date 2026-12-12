@@ -52,6 +52,7 @@ private class FakeHomeLooksRepository : HomeLooksRepository {
 	override suspend fun recommended() = section("recommended")
 	override suspend fun favorites() = section("favorites")
 	override fun baseItem(id: UUID): BaseItemDto? = null
+	override suspend fun itemToPlay(id: UUID): BaseItemDto? = null
 }
 
 private fun FakeHomeLooksRepository.fillEverySection() {

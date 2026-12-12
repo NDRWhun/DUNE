@@ -107,5 +107,10 @@ class HomeLooksViewModel(
 	 */
 	fun baseItem(id: UUID) = repository.baseItem(id)
 
+	/**
+	 * The full server item to play for an item, see [HomeLooksRepository.itemToPlay].
+	 */
+	suspend fun itemToPlay(id: UUID) = repository.itemToPlay(id)
+
 	private fun TimeMark?.isOlderThan(duration: kotlin.time.Duration) = this == null || elapsedNow() > duration
 }

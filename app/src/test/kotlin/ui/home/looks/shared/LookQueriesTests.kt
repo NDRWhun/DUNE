@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.home.looks.shared
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.preference.constant.CarouselSortBy
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -46,6 +47,20 @@ class LookQueriesTests : FunSpec({
 			.includeItemTypes shouldBe setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
 		LookQueries.featured(CarouselSortBy.RELEASE_DATE, includeSeries = false, parentId = null)
 			.imageTypes shouldBe setOf(ImageType.BACKDROP)
+	}
+
+	test("A series plays its first episode that wasn't watched yet, with everything playback needs") {
+		val series = UUID.randomUUID()
+		val request = LookQueries.nextEpisode(series)
+
+		request.parentId shouldBe series
+		request.includeItemTypes shouldBe setOf(BaseItemKind.EPISODE)
+		request.recursive shouldBe true
+		request.isMissing shouldBe false
+		request.filters shouldBe setOf(ItemFilter.IS_UNPLAYED)
+		request.sortBy shouldBe listOf(ItemSortBy.PARENT_INDEX_NUMBER, ItemSortBy.INDEX_NUMBER, ItemSortBy.SORT_NAME)
+		request.limit shouldBe 1
+		request.fields shouldBe ItemRepository.itemFields
 	}
 
 	test("Recently added rows skip playlists, Live TV, collections, books and libraries the user excluded") {
