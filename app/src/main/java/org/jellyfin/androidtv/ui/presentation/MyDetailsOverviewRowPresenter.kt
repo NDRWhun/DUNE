@@ -30,8 +30,11 @@ class MyDetailsOverviewRowPresenter(
 		syncActivatePolicy = SYNC_ACTIVATED_CUSTOM
 	}
 
+	var viewHolder: ViewHolder? = null
+		private set
+
 	override fun createRowViewHolder(parent: ViewGroup): ViewHolder {
-		return ViewHolder(DetailRowView(parent.context), markdownRenderer)
+		return ViewHolder(DetailRowView(parent.context), markdownRenderer).also { viewHolder = it }
 	}
 
 	override fun onBindRowViewHolder(holder: RowPresenter.ViewHolder, item: Any) {
@@ -43,11 +46,6 @@ class MyDetailsOverviewRowPresenter(
 
 	@Suppress("UNUSED_PARAMETER")
 	override fun onSelectLevelChanged(holder: RowPresenter.ViewHolder) = Unit
-
-	fun getViewHolder(): ViewHolder? {
-
-		return null
-	}
 
 	class ViewHolder(
 		private val detailRowView: DetailRowView,
@@ -94,7 +92,7 @@ class MyDetailsOverviewRowPresenter(
 		private fun bindInfo(row: MyDetailsOverviewRow) {
 			binding.fdMainInfoRow.removeAllViews()
 			val resolutionText = MediaLabelFormatter.format(
-				row.item.mediaSources?.firstOrNull()
+				row.item.mediaSources?.getOrNull(row.selectedMediaSourceIndex)
 			)
 
 			if (!resolutionText.isNullOrEmpty()) {

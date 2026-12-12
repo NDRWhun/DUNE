@@ -193,7 +193,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 FullDetailsFragmentHelperKt.getLiveTvSeriesTimer(this, mSeriesTimerInfo.getId(), seriesTimerInfoDto -> {
                     mSeriesTimerInfo = seriesTimerInfoDto;
                     mBaseItem = JavaCompat.copyWithOverview(mBaseItem, BaseItemUtils.getSeriesOverview(mSeriesTimerInfo, requireContext()));
-                    mDorPresenter.getViewHolder().setSummary(mBaseItem.getOverview());
+                    MyDetailsOverviewRowPresenter.ViewHolder viewholder = mDorPresenter.getViewHolder();
+                    if (viewholder != null) {
+                        viewholder.setSummary(mBaseItem.getOverview());
+                    }
                     return null;
                 });
 
@@ -781,7 +784,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     }
 
     public void setTitle(String title) {
-        mDorPresenter.getViewHolder().setTitle(title);
+        MyDetailsOverviewRowPresenter.ViewHolder viewholder = mDorPresenter.getViewHolder();
+        if (viewholder != null) {
+            viewholder.setTitle(title);
+        }
     }
 
     private String getRunTime() {
@@ -1422,7 +1428,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 mBaseItem = updatedItem;
                 // Refresh the UI with updated item information
                 if (mDorPresenter != null && mDetailsOverviewRow != null) {
-                    mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
+                    MyDetailsOverviewRowPresenter.ViewHolder viewholder = mDorPresenter.getViewHolder();
+                    if (viewholder != null) {
+                        viewholder.setItem(mDetailsOverviewRow);
+                    }
                 }
                 Utils.showToast(requireContext(), "Item details refreshed");
             }
