@@ -5,6 +5,7 @@ name: Build
 # publishes it as a GitHub release, which is what the app's "Check for updates" button installs.
 #
 # Before anything runs Gradle, gradle/wrapper/gradle-wrapper.jar is checked against the jars Gradle published.
+# The unit tests run next to the APK build, and a release is only published when they pass.
 
 on:
   push:
@@ -137,10 +138,41 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  checks:
+    name: Run the unit tests
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The shipped app variant (enhanced), and every library module
+      - name: Run the unit tests
+        run: ./gradlew testEnhancedDebugUnitTest testDebugUnitTest
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: '**/build/reports/'
+          if-no-files-found: ignore
+          retention-days: 30
+
   release:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
