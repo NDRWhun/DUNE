@@ -23,6 +23,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.BaseItemPerson
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.UserDto
+import kotlin.math.roundToInt
 
 class ImageHelper(
 	private val api: ApiClient,
@@ -46,13 +47,30 @@ class ImageHelper(
 		private const val QUALITY_MULTIPLIER_LOW = 0.75f
 		private const val QUALITY_MULTIPLIER_MEDIUM = 1.0f
 		private const val QUALITY_MULTIPLIER_HIGH = 1.5f
+
+		/**
+		 * The multiplier for an image quality setting ("low", "normal" or "high").
+		 */
+		fun getQualityMultiplier(imageQuality: String): Float = when (imageQuality) {
+			"low" -> QUALITY_MULTIPLIER_LOW
+			"high" -> QUALITY_MULTIPLIER_HIGH
+			else -> QUALITY_MULTIPLIER_MEDIUM // default to medium
+		}
+
+		/**
+		 * The number of pixels to load for a side of a card image that is shown [pixels] long: those pixels times the
+		 * image quality [multiplier], so at the normal quality the image has exactly the pixels it is shown at.
+		 */
+		fun getCardImageSize(pixels: Int, multiplier: Float): Int =
+			(pixels * multiplier).roundToInt().coerceAtLeast(1)
 	}
 
-	private fun getQualityMultiplier(): Float = when (userPreferences[UserPreferences.imageQuality]) {
-		"low" -> QUALITY_MULTIPLIER_LOW
-		"high" -> QUALITY_MULTIPLIER_HIGH
-		else -> QUALITY_MULTIPLIER_MEDIUM // default to medium
-	}
+	private fun getQualityMultiplier(): Float = getQualityMultiplier(userPreferences[UserPreferences.imageQuality])
+
+	/**
+	 * The number of pixels to load for a side of a card image that is shown [pixels] long, at the image quality setting.
+	 */
+	fun getCardImageSize(pixels: Int): Int = getCardImageSize(pixels, getQualityMultiplier())
 
 	fun getMaxImageHeight(): Int {
 		val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -78,6 +96,12 @@ class ImageHelper(
 	}
 
 	fun getImageUrl(image: JellyfinImage): String = image.getUrl(api, maxHeight = getMaxImageHeight())
+
+	/**
+	 * The URL of [image] scaled down by the server to cover [fillWidth] x [fillHeight] pixels, for a card of that size.
+	 */
+	fun getImageUrl(image: JellyfinImage, fillWidth: Int, fillHeight: Int): String =
+		image.getUrl(api, fillWidth = fillWidth, fillHeight = fillHeight)
 
 	fun getImageAspectRatio(item: BaseItemDto, preferParentThumb: Boolean): Double {
 		if (preferParentThumb && (item.parentThumbItemId != null || item.seriesThumbImageTag != null)) {

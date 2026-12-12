@@ -137,6 +137,35 @@ public class CardPresenter extends Presenter {
             return cardHeight;
         }
 
+        /**
+         * The width the card's image is shown at, in pixels. setItem sets it, but some rows change it after binding the
+         * card, so it is read from the image view. The card's width is used when the image view has no fixed size.
+         */
+        public int getImageWidth() {
+            ViewGroup.LayoutParams params = getMainImageLayoutParams();
+            if (params != null && params.width > 0) return params.width;
+            return Math.round(cardWidth * mCardView.getResources().getDisplayMetrics().density);
+        }
+
+        /**
+         * The height the card's image is shown at, in pixels, like {@link #getImageWidth()}.
+         */
+        public int getImageHeight() {
+            ViewGroup.LayoutParams params = getMainImageLayoutParams();
+            if (params != null && params.height > 0) return params.height;
+            return Math.round(cardHeight * mCardView.getResources().getDisplayMetrics().density);
+        }
+
+        @Nullable
+        private ViewGroup.LayoutParams getMainImageLayoutParams() {
+            if (mCardView instanceof LegacyImageCardView) {
+                return ((LegacyImageCardView) mCardView).getMainImageView().getLayoutParams();
+            } else if (mCardView instanceof InfoUnderSummaryCardView) {
+                return ((InfoUnderSummaryCardView) mCardView).getMainImageView().getLayoutParams();
+            }
+            return null;
+        }
+
         public void setItem(BaseRowItem m) {
             setItem(m, ImageType.POSTER, 130, 150, 150);
         }
@@ -393,10 +422,13 @@ public class CardPresenter extends Presenter {
                                 break;
                         }
                     }
+                    // The image is loaded at this size, so store it like the other card types do
+                    cardWidth = 192;
+                    cardHeight = 129;
                     if (mCardView instanceof LegacyImageCardView) {
-                        ((LegacyImageCardView) mCardView).setMainImageDimensions(192, 129, ImageView.ScaleType.CENTER_INSIDE);
+                        ((LegacyImageCardView) mCardView).setMainImageDimensions(cardWidth, cardHeight, ImageView.ScaleType.CENTER_INSIDE);
                     } else if (mCardView instanceof InfoUnderSummaryCardView && isListLayout) {
-                        ((InfoUnderSummaryCardView) mCardView).setMainImageDimensions(192, 129);
+                        ((InfoUnderSummaryCardView) mCardView).setMainImageDimensions(cardWidth, cardHeight);
                     }
                     mDefaultCardImage = CardPresenter.this.cachedFakeBlur;
                     //Always show info for programs
@@ -458,7 +490,10 @@ public class CardPresenter extends Presenter {
             return mItem;
         }
 
-        protected void updateCardViewImage(@Nullable String url, @Nullable String blurHash) {
+        /**
+         * Show the image at {@code url}, decoded at {@code width} x {@code height} pixels: the size of the card's image.
+         */
+        protected void updateCardViewImage(@Nullable String url, @Nullable String blurHash, int width, int height) {
             if (hasPendingImageLoad) {
                 if (mCardView instanceof LegacyImageCardView) {
                     ((LegacyImageCardView) mCardView).getMainImageView().setImageDrawable(null);
@@ -484,9 +519,9 @@ public class CardPresenter extends Presenter {
 
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
                     if (mCardView instanceof LegacyImageCardView) {
-                        ((LegacyImageCardView) mCardView).getMainImageView().load(url, null, mDefaultCardImage, aspect, 0);
+                        ((LegacyImageCardView) mCardView).getMainImageView().load(url, null, mDefaultCardImage, aspect, 0, width, height);
                     } else if (mCardView instanceof InfoUnderSummaryCardView) {
-                        ((InfoUnderSummaryCardView) mCardView).getMainImageView().load(url, null, mDefaultCardImage, aspect, 0);
+                        ((InfoUnderSummaryCardView) mCardView).getMainImageView().load(url, null, mDefaultCardImage, aspect, 0, width, height);
                     }
                 } else {
                     loadImageCompat(url, mDefaultCardImage);
@@ -835,12 +870,17 @@ public class CardPresenter extends Presenter {
                     }
                 }
 
-                int fillWidth = Math.round(holder.getCardWidth() * holder.mCardView.getResources().getDisplayMetrics().density);
-                int fillHeight = Math.round(holder.getCardHeight() * holder.mCardView.getResources().getDisplayMetrics().density);
+                // Load the image at the size it is shown at in pixels, scaled by the image quality setting: the server
+                // sends it at that size and it is decoded at that size, instead of at a large share of the screen. This
+                // runs after binding, so it sees the size that rows such as Continue watching set after binding.
+                int fillWidth = imageHelper.getValue().getCardImageSize(holder.getImageWidth());
+                int fillHeight = imageHelper.getValue().getCardImageSize(holder.getImageHeight());
 
                 holder.updateCardViewImage(
-                    image == null ? rowItem.getImageUrl(holder.mCardView.getContext(), imageHelper.getValue(), mImageType != null ? mImageType : ImageType.POSTER, fillWidth, fillHeight) : imageHelper.getValue().getImageUrl(image),
-                    image == null ? null : image.getBlurHash()
+                    image == null ? rowItem.getImageUrl(holder.mCardView.getContext(), imageHelper.getValue(), mImageType != null ? mImageType : ImageType.POSTER, fillWidth, fillHeight) : imageHelper.getValue().getImageUrl(image, fillWidth, fillHeight),
+                    image == null ? null : image.getBlurHash(),
+                    fillWidth,
+                    fillHeight
                 );
             } catch (Exception e) {
                 // Log error
