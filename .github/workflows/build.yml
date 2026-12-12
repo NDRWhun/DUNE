@@ -1,0 +1,135 @@
+name: Build
+
+# Every push to master, pull request and manual run builds a test APK (version like 0.1.2-dev.5),
+# kept for 30 days on the run's page. Pushing a tag such as v0.1.2 builds that version and
+# publishes it as a GitHub release, which is what the app's "Check for updates" button installs.
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      previous_tag: ${{ steps.version.outputs.previous_tag }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version is worked out from the tags
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Work out the version
+        id: version
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            # Test build: the next patch version plus the commits since the last release, e.g. 0.1.2-dev.9
+            last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.0.0)
+            commits=$(git rev-list --count "$last"..HEAD)
+            IFS=. read -r major minor patch <<< "${last#v}"
+            version="$major.$minor.$((patch + 1))-dev.$(( commits > 98 ? 98 : commits ))"
+          fi
+          if ! [[ "$version" =~ ^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}(-[a-z]+\.[0-9]{1,2})?$ ]]; then
+            echo "::error::Version '$version' must look like 1.2.3 or 1.2.3-beta.4 (tags: v1.2.3)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=$previous" >> "$GITHUB_OUTPUT"
+          echo "Version $version (previous release tag: ${previous:-none})"
+
+      - name: Unpack the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.DUNE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "::error::Releases must be signed, but the DUNE_KEYSTORE_B64 secret is missing."
+              exit 1
+            fi
+            echo "::warning::No signing key is available here, so this APK is unsigned and cannot be installed."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dune-release.p12"
+          echo "DUNE_KEYSTORE_FILE=$RUNNER_TEMP/dune-release.p12" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          JELLYFIN_VERSION: ${{ steps.version.outputs.version }}
+          DUNE_KEYSTORE_PASSWORD: ${{ secrets.DUNE_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleEnhancedRelease
+
+      - name: Check the APK
+        id: apk
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          apk="app/build/outputs/apk/enhanced/release/Dune.androidtv-$VERSION.apk"
+          test -f "$apk"
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          {
+            echo "### Dune $VERSION"
+            echo '```'
+            echo "APK SHA-256: $(sha256sum "$apk" | cut -d' ' -f1)"
+            "$apksigner" verify --print-certs "$apk" 2>&1 | grep -E 'certificate (DN|SHA-256 digest)' || echo "Not signed"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Dune.androidtv-${{ steps.version.outputs.version }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Dune.androidtv-${{ needs.build.outputs.version }}
+          path: dist
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_TAG: ${{ needs.build.outputs.previous_tag }}
+        run: |
+          flags=(--generate-notes)
+          if [ -n "$PREVIOUS_TAG" ]; then flags+=(--notes-start-tag "$PREVIOUS_TAG"); fi
+          # Tags like v0.1.2-beta.1 become pre-releases, which "Check for updates" ignores
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/*.apk --repo "$GITHUB_REPOSITORY" \
+            --title "Dune $GITHUB_REF_NAME" --verify-tag "${flags[@]}"
