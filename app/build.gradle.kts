@@ -238,7 +238,6 @@ dependencies {
 
 	// Network
 	implementation("com.squareup.okhttp3:okhttp:4.11.0")
-    implementation(libs.androidx.foundation.android)
 
 	coreLibraryDesugaring(libs.android.desugar)
 
