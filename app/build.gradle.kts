@@ -30,7 +30,6 @@ android {
 		buildConfig = true
 		viewBinding = true
 		compose = true
-		dataBinding = true
 	}
 
 	compileOptions {
