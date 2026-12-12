@@ -85,53 +85,14 @@ fun ImageRequest.Builder.applyNetworkOptimizations(context: Context): ImageReque
 }
 
 /**
- * Extension function to configure smart caching based on device memory
- * Optimized to prevent crashes on low-end devices
+ * Extension function to configure caching
+ * Memory, disk and network caching all stay enabled: with the network disabled, images that aren't cached yet can't
+ * load at all, and the memory cache already limits its own size to a share of the app's memory (see AppModule).
  */
 fun ImageRequest.Builder.applySmartCaching(context: Context): ImageRequest.Builder = apply {
-	try {
-		val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-		val memoryInfo = ActivityManager.MemoryInfo()
-		activityManager?.getMemoryInfo(memoryInfo)
-
-		val totalMemory = memoryInfo.totalMem
-		val availableMemory = memoryInfo.availMem
-		val isLowRamDevice = activityManager?.isLowRamDevice ?: false
-
-		val highMemoryThreshold = totalMemory * 0.4
-		val mediumMemoryThreshold = totalMemory * 0.25
-
-		when {
-			isLowRamDevice -> {
-				// Low RAM device - very conservative
-				memoryCachePolicy(CachePolicy.READ_ONLY)
-				diskCachePolicy(CachePolicy.ENABLED)
-				networkCachePolicy(CachePolicy.DISABLED)
-			}
-			availableMemory > highMemoryThreshold -> {
-				// High memory available - aggressive caching
-				memoryCachePolicy(CachePolicy.ENABLED)
-				diskCachePolicy(CachePolicy.ENABLED)
-				networkCachePolicy(CachePolicy.ENABLED)
-			}
-			availableMemory > mediumMemoryThreshold -> {
-				// Medium memory - balanced caching
-				memoryCachePolicy(CachePolicy.ENABLED)
-				diskCachePolicy(CachePolicy.ENABLED)
-				networkCachePolicy(CachePolicy.READ_ONLY)
-			}
-			else -> {
-				// Low memory - conservative caching
-				memoryCachePolicy(CachePolicy.READ_ONLY)
-				diskCachePolicy(CachePolicy.ENABLED)
-				networkCachePolicy(CachePolicy.DISABLED)
-			}
-		}
-	} catch (e: Exception) {
-		memoryCachePolicy(CachePolicy.READ_ONLY)
-		diskCachePolicy(CachePolicy.ENABLED)
-		networkCachePolicy(CachePolicy.DISABLED)
-	}
+	memoryCachePolicy(CachePolicy.ENABLED)
+	diskCachePolicy(CachePolicy.ENABLED)
+	networkCachePolicy(CachePolicy.ENABLED)
 }
 
 fun ImageRequest.Builder.applyRetryLogic(

@@ -499,9 +499,13 @@ public class CardPresenter extends Presenter {
                     }
                 }, 15);
             } else {
+                // Nothing to load: stop a load that may still be running for the card's previous item, so it can't
+                // replace the placeholder later
                 if (mCardView instanceof LegacyImageCardView) {
+                    ((LegacyImageCardView) mCardView).getMainImageView().cancelCurrentRequest();
                     ((LegacyImageCardView) mCardView).getMainImageView().setImageDrawable(mDefaultCardImage);
                 } else if (mCardView instanceof InfoUnderSummaryCardView) {
+                    ((InfoUnderSummaryCardView) mCardView).getMainImageView().cancelCurrentRequest();
                     ((InfoUnderSummaryCardView) mCardView).getMainImageView().setImageDrawable(mDefaultCardImage);
                 }
             }
@@ -583,7 +587,10 @@ public class CardPresenter extends Presenter {
             hasPendingImageLoad = false;
             currentImageUrl = null;
             if (mCardView instanceof LegacyImageCardView) {
+                ((LegacyImageCardView) mCardView).getMainImageView().cancelCurrentRequest();
                 ((LegacyImageCardView) mCardView).getMainImageView().setImageDrawable(null);
+            } else if (mCardView instanceof InfoUnderSummaryCardView) {
+                ((InfoUnderSummaryCardView) mCardView).getMainImageView().cancelCurrentRequest();
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.util.apiclient.getUrl
@@ -130,19 +132,28 @@ class BackgroundService(
 		// Cancel current loading job
 		loadBackgroundsJob?.cancel()
 		loadBackgroundsJob = scope.launch(Dispatchers.IO) {
-			_backgrounds = backdropUrls.mapNotNull { url ->
+			val backgrounds = backdropUrls.mapNotNull { url ->
 				try {
 					imageLoader.execute(
 						request = ImageRequest.Builder(context).data(url).build()
 					).image?.toBitmap()?.asImageBitmap()
+				} catch (e: CancellationException) {
+					// Newer backgrounds were requested or they were cleared: stop instead of replacing them below
+					throw e
 				} catch (e: Exception) {
 					null
 				}
 			}
 
-			// Go to first background
-			_currentIndex = 0
-			update()
+			// Apply them on the main thread, where newer loads and clearBackgrounds() cancel this job: a job that is
+			// cancelled after its last download then stops here instead of replacing newer backgrounds
+			withContext(Dispatchers.Main) {
+				_backgrounds = backgrounds
+
+				// Go to first background
+				_currentIndex = 0
+				update()
+			}
 		}
 	}
 
