@@ -226,7 +226,6 @@ dependencies {
 
 	// Image utility
 	implementation(libs.bundles.coil)
-	implementation("com.github.bumptech.glide:glide:4.16.0")
 
 	// GIF support
 	implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.28")
