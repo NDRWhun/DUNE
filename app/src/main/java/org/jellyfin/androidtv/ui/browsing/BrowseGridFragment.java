@@ -290,6 +290,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 @Override
                 public boolean onFling(int velocityX, int velocityY) {
                     int maxVelocity = 6000;
+                    // gridView.fling() below calls this listener again. Returning false for a
+                    // velocity within the limit lets RecyclerView run that fling and stops the recursion.
+                    if (Math.abs(velocityX) <= maxVelocity && Math.abs(velocityY) <= maxVelocity) {
+                        return false;
+                    }
+
                     int cappedY = Math.max(Math.min(velocityY, maxVelocity), -maxVelocity);
                     int cappedX = Math.max(Math.min(velocityX, maxVelocity), -maxVelocity);
 
