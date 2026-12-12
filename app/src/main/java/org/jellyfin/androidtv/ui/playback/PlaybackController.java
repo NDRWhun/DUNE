@@ -25,6 +25,7 @@ import org.jellyfin.androidtv.preference.constant.RefreshRateSwitchingBehavior;
 import org.jellyfin.androidtv.preference.constant.SubtitleLanguage;
 import org.jellyfin.androidtv.preference.constant.ZoomMode;
 import org.jellyfin.androidtv.ui.livetv.TvManager;
+import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingTracker;
 import org.jellyfin.androidtv.util.TimeUtils;
 import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.androidtv.util.apiclient.ReportingHelper;
@@ -67,6 +68,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private Lazy<org.jellyfin.sdk.api.client.ApiClient> api = inject(org.jellyfin.sdk.api.client.ApiClient.class);
     private Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
     private Lazy<ReportingHelper> reportingHelper = inject(ReportingHelper.class);
+    private Lazy<StillWatchingTracker> stillWatchingTracker = inject(StillWatchingTracker.class);
 
     List<BaseItemDto> mItems;
     VideoManager mVideoManager;
@@ -1239,20 +1241,27 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
         BaseItemDto nextItem = getNextItem();
         BaseItemDto curItem = getCurrentlyPlayingItem();
+        if (curItem != null) stillWatchingTracker.getValue().notifyItemCompleted(curItem.getId(), curItem.getType());
         if (nextItem == null || curItem == null) {
             endPlayback(true);
             return;
         }
 
         Timber.d("Moving to next queue item. Index: %s", (mCurrentIndex + 1));
-        if (userPreferences.getValue().get(UserPreferences.Companion.getNextUpBehavior()) != NextUpBehavior.DISABLED
+        // Ask "Are you still watching?" between episodes when it is due, even when "Next Up" is turned off
+        boolean askStillWatching = curItem.getType() == BaseItemKind.EPISODE
+                && stillWatchingTracker.getValue().shouldAsk(userPreferences.getValue().get(UserPreferences.Companion.getStillWatchingBehavior()));
+        if ((askStillWatching || userPreferences.getValue().get(UserPreferences.Companion.getNextUpBehavior()) != NextUpBehavior.DISABLED)
                 && curItem.getType() != BaseItemKind.TRAILER) {
             mCurrentIndex++;
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             spinnerOff = false;
 
-            // Show "Next Up" fragment
-            if (mFragment != null) mFragment.showNextUp(nextItem.getId());
+            // Show "Still Watching" or "Next Up" fragment
+            if (mFragment != null) {
+                if (askStillWatching) mFragment.showStillWatching(nextItem.getId());
+                else mFragment.showNextUp(nextItem.getId());
+            }
             endPlayback();
         } else {
             next();
@@ -1278,6 +1287,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             }
 
             mPlaybackState = PlaybackState.PLAYING;
+            BaseItemDto startedItem = getCurrentlyPlayingItem();
+            if (startedItem != null) stillWatchingTracker.getValue().notifyItemStarted(startedItem.getId());
             mCurrentTranscodeStartTime = mCurrentStreamInfo.getPlayMethod() == PlayMethod.TRANSCODE ? Instant.now().toEpochMilli() : 0;
             startReportLoop();
         }

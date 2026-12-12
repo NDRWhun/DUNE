@@ -11,6 +11,7 @@ import org.jellyfin.androidtv.preference.constant.AudioBehavior
 import org.jellyfin.androidtv.preference.constant.NEXTUP_TIMER_DISABLED
 import org.jellyfin.androidtv.preference.constant.NextUpBehavior
 import org.jellyfin.androidtv.preference.constant.SkipDuration
+import org.jellyfin.androidtv.preference.constant.StillWatchingBehavior
 import org.jellyfin.androidtv.preference.constant.SubtitleLanguage
 import org.jellyfin.androidtv.preference.constant.AudioLanguage
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentAction
@@ -68,6 +69,12 @@ class PlaybackPreferencesScreen : OptionsFragment() {
 				}
 			}
 
+			enum<StillWatchingBehavior> {
+				setTitle(R.string.pref_still_watching_behavior_title)
+				bind(userPreferences, UserPreferences.stillWatchingBehavior)
+				depends { userPreferences[UserPreferences.mediaQueuingEnabled] }
+			}
+
 			checkbox {
 				setTitle(R.string.lbl_enable_cinema_mode)
 				setContent(R.string.sum_enable_cinema_mode)
@@ -85,6 +92,12 @@ class PlaybackPreferencesScreen : OptionsFragment() {
 					override fun display(value: Int) = "${value / 1000}s"
 				}
 				bind(userSettingPreferences, userSettingPreferences.skipForwardLength)
+			}
+
+			checkbox {
+				setTitle(R.string.pref_dpad_skip_when_hidden)
+				setContent(R.string.pref_dpad_skip_when_hidden_summary)
+				bind(userPreferences, UserPreferences.dpadSkipWhenHidden)
 			}
 
 			@Suppress("MagicNumber")

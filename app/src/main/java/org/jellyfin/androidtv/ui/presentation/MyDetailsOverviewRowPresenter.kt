@@ -281,6 +281,23 @@ object MediaLabelFormatter {
 		}
 	}
 
+	/**
+	 * Resolution for the badge on cards, with the same thresholds as the details screen: from the first video stream
+	 * of the media sources, or from the size of the item's video when the list asked for that instead of the much
+	 * larger media sources. Null when neither is known.
+	 */
+	fun formatCardResolution(item: BaseItemDto): String? {
+		val videoStream = item.mediaSources.orEmpty()
+			.flatMap { it.mediaStreams.orEmpty() }
+			.firstOrNull { it.type == MediaStreamType.VIDEO && it.width != null && it.height != null }
+
+		return when {
+			videoStream != null -> formatResolution(videoStream.width, videoStream.height)
+			item.width != null && item.height != null -> formatResolution(item.width, item.height)
+			else -> null
+		}
+	}
+
 	private fun formatVideoCodec(codec: String?): String =
 		when (codec?.uppercase()) {
 			"H264", "AVC" -> "H.264"
