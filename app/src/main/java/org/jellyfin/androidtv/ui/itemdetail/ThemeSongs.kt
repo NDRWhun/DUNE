@@ -3,11 +3,13 @@ package org.jellyfin.androidtv.ui.itemdetail
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.sdk.api.client.ApiClient
@@ -33,6 +35,7 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	private var player: MediaPlayer? = null
 	private var activeItemId: UUID? = null
 	private var fleeting: Job? = null
+	private var fetchJob: Job? = null
 	private val archiveHelper by lazy { ArchiveHelper(context) }
 
 	companion object {
@@ -78,7 +81,7 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 
 		activeItemId = item.id
 
-		scope.launch(Dispatchers.IO) {
+		fetchJob = scope.launch(Dispatchers.IO) {
 			try {
 				val userId = sessionRepository.currentSession.value?.userId
 				if (userId != null) {
@@ -96,9 +99,7 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 						val streamUrl = buildStreamUrl(selectedTrack.id)
 
 						if (streamUrl != null) {
-							scope.launch(Dispatchers.Main) {
-								initializeAndPlay(streamUrl)
-							}
+							playIfStillWanted(item, streamUrl)
 							return@launch
 						}
 					} else {
@@ -109,23 +110,22 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 				if (useArchiveFallback && userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]) {
 					val archiveUrl = archiveHelper.getThemeSongUrl(item)
 					if (archiveUrl != null) {
-						scope.launch(Dispatchers.Main) {
-							initializeAndPlay(archiveUrl)
-						}
+						playIfStillWanted(item, archiveUrl)
 					} else {
 						Timber.d("No theme song found on Archive.org for: ${item.name}")
 					}
 				} else if (!userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]) {
 				}
+			} catch (e: CancellationException) {
+				// Stopped while looking for the theme, don't fall back to the archive search
+				throw e
 			} catch (e: Exception) {
 				e.printStackTrace()
 				Timber.e(e, "Error getting theme song from Jellyfin for: ${item.name}")
 				if (useArchiveFallback && userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]) {
 					val archiveUrl = archiveHelper.getThemeSongUrl(item)
 					if (archiveUrl != null) {
-						scope.launch(Dispatchers.Main) {
-							initializeAndPlay(archiveUrl)
-						}
+						playIfStillWanted(item, archiveUrl)
 					} else {
 						Timber.d("No theme song found on Archive.org for: ${item.name}")
 					}
@@ -134,8 +134,29 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 		}
 	}
 
+	// Start playing on the main thread, unless another item's theme was asked for while this one was being fetched.
+	// If the theme was stopped meanwhile (screen left, playback started), fetchJob is cancelled and withContext throws
+	// instead of playing.
+	private suspend fun playIfStillWanted(item: BaseItemDto, url: String): Unit = withContext(Dispatchers.Main) {
+		if (activeItemId == item.id) initializeAndPlay(url)
+	}
+
 	fun fadeOutAndStop() {
+		// A theme that is still being fetched must not start after the screen is left
+		fetchJob?.cancel()
+
 		val currentPlayer = player ?: return
+
+		// Not started yet: stop right away, otherwise the fade-in on start cancels the fade-out and it keeps playing
+		val started = try {
+			currentPlayer.isPlaying
+		} catch (e: IllegalStateException) {
+			false
+		}
+		if (!started) {
+			stop()
+			return
+		}
 
 		fleeting?.cancel()
 		fleeting = scope.launch {
@@ -154,6 +175,12 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	}
 
 	fun stop() {
+		fetchJob?.cancel()
+		releasePlayer()
+		activeItemId = null
+	}
+
+	private fun releasePlayer() {
 		fleeting?.cancel()
 		player?.apply {
 			try {
@@ -165,7 +192,6 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 			}
 		}
 		player = null
-		activeItemId = null
 	}
 
 	private fun shouldPlayForItem(item: BaseItemDto): Boolean {
@@ -191,6 +217,9 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	}
 
 	private fun initializeAndPlay(url: String) {
+		// Never leave an older player running without a reference to stop it
+		releasePlayer()
+
 		if (url.startsWith("http://archive.org/") || url.startsWith("https://archive.org/")) {
 			playArchiveUrl(url)
 		} else {
