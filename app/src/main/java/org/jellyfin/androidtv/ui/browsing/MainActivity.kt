@@ -295,7 +295,11 @@ class MainActivity : FragmentActivity() {
 		// Keep the session while DUNE's external player, an app opened from DUNE or the system
 		// screensaver covers this activity, so coming back keeps working. Any other stop (Home,
 		// another app or input, standby, finishing) ends it when the sign-in settings ask for that.
-		if (!isFinishing && (openedOtherActivity || isDreaming)) {
+		if (isChangingConfigurations) {
+			// Recreated for a theme or configuration change (applyTheme does this once after every
+			// start), the new instance carries on with the session
+			Timber.d("MainActivity recreated, keeping session")
+		} else if (!isFinishing && (openedOtherActivity || isDreaming)) {
 			Timber.d("MainActivity covered by another activity or the screensaver, keeping session")
 			keptSessionInBackground = true
 		} else {
