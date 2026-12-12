@@ -193,10 +193,10 @@ class ExternalPlayerActivity : FragmentActivity() {
 			}
 		}
 
-		// Log all subtitles
+		// Log all subtitles, without their URLs: those contain the access token
 		Timber.i("Found ${subtitles.size} subtitles for item ${item.id}:")
 		subtitles.forEachIndexed { index, sub ->
-			Timber.i("  Subtitle $index: ${sub.name} (${sub.language.ifEmpty { "??" }}) [${sub.mimeType}] -> ${sub.url}")
+			Timber.i("  Subtitle $index: ${sub.name} (${sub.language.ifEmpty { "??" }}) [${sub.mimeType}]")
 		}
 
 		// Extract arrays for legacy support
@@ -288,17 +288,6 @@ class ExternalPlayerActivity : FragmentActivity() {
 
 			// Add additional info for debugging
 			putExtra("subtitle_count", subtitleUrls.size)
-
-			// Log the intent extras for debugging
-			extras?.let { bundle ->
-				bundle.keySet().forEach { key ->
-					val value = bundle.get(key)
-					when (value) {
-						is Array<*> -> Timber.d("Intent extra: $key = [${value.joinToString()}]")
-						else -> Timber.d("Intent extra: $key = $value")
-					}
-				}
-			}
 		}
 
 		try {
