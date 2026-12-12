@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -175,7 +175,7 @@ fun SearchScreen(
 				isFocused = isVoiceButtonFocused
 			) {
 				Icon(
-					Icons.Default.Mic,
+					painterResource(R.drawable.ic_mic_filled),
 					contentDescription = stringResource(R.string.lbl_voice_search),
 					tint = if (isVoiceButtonFocused) Color.Red else Color.White,
 					modifier = Modifier.size(24.dp)
