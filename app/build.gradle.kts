@@ -51,9 +51,25 @@ android {
 		}
 	}
 
+	// Release signing key. CI passes it in through environment variables (see .github/workflows/build.yml):
+	// DUNE_KEYSTORE_FILE, DUNE_KEYSTORE_PASSWORD and optionally DUNE_KEY_ALIAS. Without them, release builds stay unsigned.
+	signingConfigs {
+		val keystoreFile = project.getProperty("dune.keystore.file")
+		if (keystoreFile != null) {
+			create("release") {
+				storeFile = file(keystoreFile)
+				storePassword = project.getProperty("dune.keystore.password")
+				keyAlias = project.getProperty("dune.key.alias") ?: "dune"
+				keyPassword = project.getProperty("dune.keystore.password")
+			}
+		}
+	}
+
 	buildTypes {
 		val release by getting {
 			isMinifyEnabled = false
+
+			signingConfig = signingConfigs.findByName("release")
 
 			// Set flavored application name
 			resValue("string", "app_name", "@string/app_name_release")
@@ -84,8 +100,7 @@ android {
 			dimension = "variant"
 			applicationId = "Dune.enhanced.tv"
 
-			// Set specific version name for enhanced variant
-			versionName = "0.1.1"
+			// The version comes from defaultConfig (JELLYFIN_VERSION, set by CI from the git tag)
 
 			// Set app name for the enhanced version
 			resValue("string", "app_name_release", "DUNE")
@@ -104,18 +119,12 @@ android {
 		checkDependencies = true
 	}
 
-	// Configure output file names for APKs
+	// Configure output file names for APKs, e.g. Dune.androidtv-0.1.2.apk
 	applicationVariants.all {
 		val variant = this
-		val variantName = variant.name
-		val versionName = variant.versionName
 		variant.outputs.all {
 			val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-			if (variantName == "enhanced") {
-				output.outputFileName = "Dune.androidtv-0.1.1.apk"
-			} else {
-				output.outputFileName = "Dune.androidtv-${versionName}.apk"
-			}
+			output.outputFileName = "Dune.androidtv-${variant.versionName}.apk"
 		}
 	}
 
@@ -142,9 +151,9 @@ tasks.register("buildEnhanced") {
 	doLast {
 		println("\nBuilding Enhanced version with:")
 		println("Package ID: Dune.enhanced.tv")
-		println("Version: 0.1.1")
+		println("Version: ${android.defaultConfig.versionName}")
 		println("App Name: DUNE")
-		println("Filename: Dune.androidtv-0.1.1.apk")
+		println("Filename: Dune.androidtv-${android.defaultConfig.versionName}.apk")
 		println("The APK will be available in: app/build/outputs/apk/enhanced/release/")
 	}
 }
