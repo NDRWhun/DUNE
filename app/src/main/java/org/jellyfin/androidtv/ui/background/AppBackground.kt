@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -105,17 +107,21 @@ private fun loadThemeBackground(context: Context): BackgroundResult {
 private suspend fun extractColorsFromBitmap(imageBitmap: ImageBitmap): ExtractedColors {
 	return withContext(Dispatchers.Default) {
 		try {
-			val androidBitmap = createBitmap(imageBitmap.width, imageBitmap.height)
-			val buffer = IntArray(imageBitmap.width * imageBitmap.height)
-			imageBitmap.readPixels(buffer)
-			androidBitmap.setPixels(buffer, 0, imageBitmap.width, 0, 0, imageBitmap.width, imageBitmap.height)
+			// Palette only needs a small image, so scale the backdrop down before reading it instead of copying it at
+			// full size first (a 4K backdrop is 33 MB per copy). Hardware bitmaps can't be read or scaled in software,
+			// so they still need one temporary copy.
+			val bitmap = imageBitmap.asAndroidBitmap()
+			val readableBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE)
+				checkNotNull(bitmap.copy(Bitmap.Config.ARGB_8888, false))
+			else bitmap
 
-			val scaledBitmap = if (androidBitmap.width > 200 || androidBitmap.height > 200)
-				androidBitmap.scale(200, 200, false).also { androidBitmap.recycle() }
-			else androidBitmap
+			val scaledBitmap = if (readableBitmap.width > 200 || readableBitmap.height > 200)
+				readableBitmap.scale(200, 200, false).also { if (readableBitmap !== bitmap) readableBitmap.recycle() }
+			else readableBitmap
 
 			val palette = Palette.from(scaledBitmap).generate()
-			scaledBitmap.recycle()
+			// Never recycle the backdrop itself, it is still on screen
+			if (scaledBitmap !== bitmap) scaledBitmap.recycle()
 
 			val vibrant = palette.vibrantSwatch
 			val darkVibrant = palette.darkVibrantSwatch
