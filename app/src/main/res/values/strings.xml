@@ -320,6 +320,18 @@
     <string name="pref_theme_nocturne">Nocturne</string>
     <string name="pref_home_style">Home style</string>
     <string name="pref_home_style_classic">Classic</string>
+    <string name="home_looks_top_movies">Top 10 movies on your server</string>
+    <string name="home_looks_top_shows">Top 10 shows on your server</string>
+    <string name="home_looks_recommended">Recommended for you</string>
+    <string name="home_looks_runtime_hours">%1$dh %2$dm</string>
+    <string name="home_looks_runtime_minutes">%1$dm</string>
+    <string name="home_looks_error">The home screen could not be loaded.</string>
+    <string name="home_looks_empty">There is nothing to show yet.</string>
+    <string name="home_looks_retry">Try again</string>
+    <plurals name="home_looks_seasons">
+        <item quantity="one">%1$d season</item>
+        <item quantity="other">%1$d seasons</item>
+    </plurals>
     <string name="pref_about_title">About</string>
     <string name="pref_external_player">Use external player</string>
     <string name="pref_next_up_timeout_summary">How long to wait before playing the next item</string>

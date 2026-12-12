@@ -1,0 +1,69 @@
+package org.jellyfin.androidtv.ui.home.looks.shared
+
+import androidx.compose.runtime.Stable
+
+/**
+ * What a home look can do. The home screen implements these with the existing screens and navigation, so the
+ * looks only draw and handle focus.
+ */
+@Stable
+interface HomeLookActions {
+	/**
+	 * Opens the details of an item, or the folder of a season or collection.
+	 */
+	fun openItem(item: LookItem)
+
+	/**
+	 * Plays an item right away, resuming where it was left.
+	 */
+	fun playItem(item: LookItem)
+
+	/**
+	 * Opens a library with the existing library screens.
+	 */
+	fun openLibrary(library: LookLibrary)
+
+	/**
+	 * Loads [HomeLooksState.libraryContent] for a library, for looks that show one library at a time.
+	 */
+	fun loadLibrary(library: LookLibrary)
+
+	fun openSearch()
+	fun openFavorites()
+
+	/**
+	 * Opens the Live TV guide. Only offer it when [HomeLooksState.hasLiveTv] is true.
+	 */
+	fun openLiveTv()
+
+	/**
+	 * Opens the app settings. Everything reloads when the home screen shows again.
+	 */
+	fun openSettings()
+
+	/**
+	 * Goes back to the user selection.
+	 */
+	fun switchUser()
+
+	/**
+	 * Loads everything again, for example after an error.
+	 */
+	fun retry()
+}
+
+/**
+ * Actions that do nothing, for previews and screenshot tests.
+ */
+object NoLookActions : HomeLookActions {
+	override fun openItem(item: LookItem) = Unit
+	override fun playItem(item: LookItem) = Unit
+	override fun openLibrary(library: LookLibrary) = Unit
+	override fun loadLibrary(library: LookLibrary) = Unit
+	override fun openSearch() = Unit
+	override fun openFavorites() = Unit
+	override fun openLiveTv() = Unit
+	override fun openSettings() = Unit
+	override fun switchUser() = Unit
+	override fun retry() = Unit
+}
