@@ -70,6 +70,7 @@ class SearchFragment : Fragment() {
 			setContent {
 				SearchScreen(
 					viewModel = viewModel,
+					initialQuery = arguments?.getString(EXTRA_QUERY),
 					onNavigateToItem = { baseRowItem ->
 						val itemLauncher: ItemLauncher by inject()
 						itemLauncher.launch(baseRowItem, null, requireContext())

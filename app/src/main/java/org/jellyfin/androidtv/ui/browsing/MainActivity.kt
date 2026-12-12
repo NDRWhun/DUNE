@@ -46,6 +46,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.userLibraryApi
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.jellyfin.androidtv.util.LocaleUtils
 import android.content.Context
 import kotlinx.coroutines.withContext
@@ -141,8 +142,20 @@ class MainActivity : FragmentActivity() {
 
 	private fun handleIntent(intent: Intent) {
 		try {
-			// Check for item ID in extras
-			val itemId = intent.getStringExtra("ItemId") ?: return
+			// Search requested by the system, for example the TV's global search
+			if (intent.action == Intent.ACTION_SEARCH) {
+				val query = intent.getStringExtra(SearchManager.QUERY)
+				// Clear the intent so onResume does not handle it a second time
+				setIntent(Intent())
+				navigationRepository.reset(clearHistory = true)
+				navigationRepository.navigate(Destinations.search(query))
+				return
+			}
+
+			// Check for item ID in extras, or in the data of a view intent (global search results)
+			val itemId = intent.getStringExtra("ItemId")
+				?: intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }?.toString()?.toUUIDOrNull()?.toString()
+				?: return
 			val isUserView = intent.getBooleanExtra("ItemIsUserView", false)
 			val itemType = intent.getStringExtra("ItemType")
 			val searchQuery = if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
@@ -219,9 +232,7 @@ class MainActivity : FragmentActivity() {
 
 		// Handle any pending intents when the activity is resumed
 		intent?.let { currentIntent ->
-			if (currentIntent.hasExtra("ItemId")) {
-				handleIntent(currentIntent)
-			}
+			handleIntent(currentIntent)
 		}
 	}
 
