@@ -79,6 +79,15 @@ internal object NocturneSizes {
 	val RowGap = 16.dp
 
 	/**
+	 * The name a tile shows at its bottom left when its picture doesn't show the title: a title logo fits in
+	 * [TileLogo], half the width and under a third of the height of a tile, and a title in text gets up to
+	 * [TileNameWidth].
+	 */
+	val TileNameInset = 8.dp
+	val TileLogo = DpSize(96.dp, 32.dp)
+	val TileNameWidth = 136.dp
+
+	/**
 	 * Where a row with focus sits, from the top of the screen.
 	 */
 	val RowTop = 36.dp
@@ -121,8 +130,33 @@ internal object NocturneText {
 		fontSize = 14.sp,
 		color = NocturneColors.RowTitle,
 	)
-	val TileTitle = TextStyle(fontFamily = LookFonts.Inter, fontSize = 12.sp, color = NocturneColors.TextPrimary)
+	/**
+	 * The line under a tile with focus.
+	 */
+	val TileCaption = TextStyle(fontFamily = LookFonts.Inter, fontSize = 12.sp, color = NocturneColors.TextPrimary)
 	val TilePlaceholder = TextStyle(fontFamily = LookFonts.Inter, fontSize = 12.sp, color = NocturneColors.TextSecondary)
+
+	/**
+	 * A title on a tile, for items without a logo: the hero title, sized for the tile.
+	 */
+	val TileName = TextStyle(
+		fontFamily = LookFonts.Oswald,
+		fontSize = 16.sp,
+		lineHeight = 18.sp,
+		color = NocturneColors.TextPrimary,
+	)
+
+	/**
+	 * The season and episode of an episode, like "S2:E5", under its name on the tile.
+	 */
+	val TileLabel = TextStyle(
+		fontFamily = LookFonts.Inter,
+		fontWeight = FontWeight.Medium,
+		fontSize = 10.sp,
+		letterSpacing = 0.5.sp,
+		color = NocturneColors.TextPrimary,
+	)
+
 	val Menu = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp)
 	val Avatar = TextStyle(
 		fontFamily = LookFonts.Inter,

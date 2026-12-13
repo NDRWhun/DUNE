@@ -65,6 +65,26 @@ class NocturneContentTests : FunSpec({
 		item("Collection", BaseItemKind.BOX_SET).nocturneHeroLabel shouldBe null
 	}
 
+	test("The line under a tile names an episode by its own name, and other items by their title") {
+		val episode = item("Whiteout", BaseItemKind.EPISODE).copy(seriesName = "Frostline", seasonNumber = 1, episodeNumber = 3)
+
+		// The tile shows the series and the label, or a Thumb picture of the series
+		episode.nocturneTileCaption("S1:E3", labelOnTile = true) shouldBe "Whiteout"
+		episode.nocturneTileCaption("S1:E3", labelOnTile = false) shouldBe "S1:E3 · Whiteout"
+		episode.copy(seasonNumber = null, episodeNumber = null).nocturneTileCaption(null, labelOnTile = false) shouldBe "Whiteout"
+		item("Quiet Engines").nocturneTileCaption(null, labelOnTile = false) shouldBe "Quiet Engines"
+	}
+
+	test("An episode without a name of its own is named by its series and label under its tile") {
+		val episode = item("Frostline", BaseItemKind.EPISODE).copy(seriesName = "Frostline", seasonNumber = 1, episodeNumber = 3)
+
+		episode.nocturneEpisodeName shouldBe null
+		episode.nocturneTileCaption("S1:E3", labelOnTile = true) shouldBe "Frostline · S1:E3"
+		episode.copy(name = " ").nocturneEpisodeName shouldBe null
+		episode.copy(name = "Whiteout").nocturneEpisodeName shouldBe "Whiteout"
+		item("Quiet Engines").nocturneEpisodeName shouldBe null
+	}
+
 	test("The hero button goes to a series, plays what plays directly and opens the rest") {
 		item("Series", BaseItemKind.SERIES).nocturneHeroAction shouldBe NocturneHeroAction.GO_TO_SERIES
 		item("Season", BaseItemKind.SEASON).nocturneHeroAction shouldBe NocturneHeroAction.GO_TO_SERIES

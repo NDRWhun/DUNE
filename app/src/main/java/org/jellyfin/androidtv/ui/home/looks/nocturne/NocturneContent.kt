@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
+import org.jellyfin.androidtv.ui.home.looks.shared.LOOK_META_SEPARATOR
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
@@ -84,3 +85,22 @@ internal val LookItem.nocturneHeroAction: NocturneHeroAction
 		playsDirectly -> NocturneHeroAction.PLAY
 		else -> NocturneHeroAction.OPEN
 	}
+
+/**
+ * The name of an episode itself, like "Whiteout", or null for other items and for episodes without a name of their
+ * own. The tile of an episode shows its series (its [LookItem.title]), so the line under the tile names the episode.
+ */
+internal val LookItem.nocturneEpisodeName: String?
+	get() = name.takeIf { kind == BaseItemKind.EPISODE && it.isNotBlank() && it != title }
+
+/**
+ * The line under a tile with focus. It doesn't repeat what the tile shows: for an episode it is the episode's own
+ * name, after its season and episode [label] when the tile doesn't show that label ([labelOnTile] is false, for a
+ * Thumb picture). Other items, and episodes without a name of their own, get their title and label.
+ *
+ * @param label the season and episode of an episode, like "S2:E5", or null.
+ */
+internal fun LookItem.nocturneTileCaption(label: String?, labelOnTile: Boolean): String {
+	val episodeName = nocturneEpisodeName ?: return listOfNotNull(title, label).joinToString(LOOK_META_SEPARATOR)
+	return if (label == null || labelOnTile) episodeName else label + LOOK_META_SEPARATOR + episodeName
+}

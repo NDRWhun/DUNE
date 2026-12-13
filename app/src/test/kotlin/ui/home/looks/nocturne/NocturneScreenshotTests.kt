@@ -52,10 +52,12 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
-	 * Titles show more than once (on the tile, under it, and in other rows), so a tile is found by its focus.
+	 * Titles show more than once (on the tile, under it, and in other rows), so a tile is found by its focus and a
+	 * text on it: the title in its picture, logo or text (in capitals), or the season and episode of an episode,
+	 * like "S1:E3".
 	 */
-	private fun assertTileFocused(title: String) {
-		compose.onNode(isFocused() and hasText(title)).assertExists()
+	private fun assertTileFocused(text: String) {
+		compose.onNode(isFocused() and hasText(text, ignoreCase = true)).assertExists()
 	}
 
 	/**
@@ -102,8 +104,34 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		Home()
 	}
 
+	/**
+	 * Next up: episode stills, which don't show the title, named on the tile by the logo or the title of their
+	 * series and their season and episode. The line under the tile with focus names the episode.
+	 */
 	@Test
-	fun lowerRow() = capture("nocturne_lower_row", prepare = { press(Key.DirectionDown, times = 3) }) {
+	fun lowerRow() = capture(
+		name = "nocturne_lower_row",
+		prepare = {
+			press(Key.DirectionDown, times = 3)
+			assertTileFocused("S2:E4")
+		},
+	) {
+		Home()
+	}
+
+	/**
+	 * A backdrop tile of a movie without a logo shows the title in text, which makes way for the line under the tile
+	 * while it has focus, so the name doesn't show twice.
+	 */
+	@Test
+	fun tileWithoutLogo() = capture(
+		name = "nocturne_tile_without_logo",
+		prepare = {
+			press(Key.DirectionDown, times = 4)
+			press(Key.DirectionRight, times = 6)
+			assertTileFocused("Copper Valley")
+		},
+	) {
 		Home()
 	}
 
@@ -184,7 +212,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 
 	/**
 	 * Back from another screen, like the details of a tile: the home left the screen and kept only its saved
-	 * state, and focus is on the same tile again, the third of the second row.
+	 * state, and focus is on the same tile again, the third of the second row (the episode "Whiteout", S1:E3).
 	 */
 	@Test
 	fun backFromDetails() {
@@ -200,7 +228,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 				shown = true
 				Snapshot.sendApplyNotifications()
 				waitFor(AWAY_MILLIS)
-				assertTileFocused("Whiteout")
+				assertTileFocused("S1:E3")
 			},
 		) {
 			val savedStates = rememberSaveableStateHolder()
@@ -233,7 +261,8 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
-	 * A reload takes away the focused row: the row in its place gets focus.
+	 * A reload takes away the focused row: the row in its place gets focus, on its first tile (the episode
+	 * "Dead Drop", S2:E4).
 	 */
 	@Test
 	fun rowGone() {
@@ -245,7 +274,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 				state = state.copy(continueWatching = emptyList())
 				Snapshot.sendApplyNotifications()
 				waitFor(CHANGE_MILLIS)
-				assertTileFocused("Dead Drop")
+				assertTileFocused("S2:E4")
 			},
 		) {
 			Home(state)
