@@ -375,7 +375,8 @@ jobs:
       - name: Use a Kotlin version CodeQL supports
         run: |
           sed -i -E 's/^kotlin = "[^"]+"/kotlin = "2.4.21"/' gradle/libs.versions.toml
-          grep '^kotlin = ' gradle/libs.versions.toml
+          # Fails when the version catalog writes the Kotlin version in another form, so the line didn't change
+          grep -x 'kotlin = "2.4.21"' gradle/libs.versions.toml
 
       - name: Set up Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -411,6 +412,20 @@ jobs:
         env:
           RESULTS: ${{ runner.temp }}/codeql-results
         run: |
+          # Most of the app is Kotlin. CodeQL can't read Kotlin versions it doesn't support, and then only analyzes the
+          # Java code, so make sure the Kotlin files were analyzed.
+          files=$(jq -r '
+            .. | objects | select(.descriptor?.id? == "java/diagnostics/successfully-extracted-files") |
+            .locations[]?.physicalLocation.artifactLocation.uri // empty
+          ' "$RESULTS"/*.sarif)
+          kotlin_files=$(grep -c '\.kt$' <<< "$files" || true)
+          java_files=$(grep -c '\.java$' <<< "$files" || true)
+          echo "CodeQL analyzed $kotlin_files Kotlin and $java_files Java files"
+          if [ "$kotlin_files" -eq 0 ]; then
+            echo "::error::CodeQL analyzed no Kotlin files. Check the Kotlin version this job builds with."
+            exit 1
+          fi
+
           # A result's level is its own, or else the default level of its query
           errors=$(jq -r '
             .runs[] |
