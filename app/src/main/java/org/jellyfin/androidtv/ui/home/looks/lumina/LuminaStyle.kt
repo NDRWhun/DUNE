@@ -174,6 +174,14 @@ internal object LuminaBrushes {
 	)
 
 	/**
+	 * Over the top of the page once the hero scrolled away, where the row above the focused one ends.
+	 */
+	val TopFade = Brush.verticalGradient(
+		0f to LuminaColors.Background,
+		1f to Color.Transparent,
+	)
+
+	/**
 	 * Behind the opened rail: nearly solid under its labels (240 dp is 25% of the screen), then fading out.
 	 */
 	val RailScrim = Brush.horizontalGradient(

@@ -249,6 +249,7 @@ fun LuminaHome(
 					focus = focus,
 					listState = listState,
 				)
+				LuminaTopFade(listState)
 				LuminaRailScrim(open = railOpen)
 			}
 		}
@@ -417,6 +418,21 @@ private fun LuminaHeader(
 			)
 		}
 	}
+}
+
+/**
+ * Fades out the end of the row above the focused one at the top of the screen. It shows as the hero fades out,
+ * so it never covers the tabs.
+ */
+@Composable
+private fun LuminaTopFade(listState: LazyListState) {
+	Box(
+		modifier = Modifier
+			.fillMaxWidth()
+			.height(LuminaSizes.FocusedRowTop)
+			.graphicsLayer { alpha = 1f - heroAlpha(listState, HeroFadeDistance.toPx()) }
+			.background(LuminaBrushes.TopFade),
+	)
 }
 
 /**
