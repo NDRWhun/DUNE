@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Nocturne: near black, with a purple accent -->
+    <color name="nocturne_background">#050507</color>
+    <color name="nocturne_surface">#15121C</color>
+    <color name="nocturne_text_primary">#F1EEF8</color>
+    <color name="nocturne_text_secondary">#A9A3BB</color>
+    <color name="nocturne_accent">#8B5CF6</color>
+    <color name="nocturne_accent_deep">#5822B4</color>
+    <color name="nocturne_button">#26222F</color>
+    <color name="nocturne_inactive">#4B4658</color>
+    <color name="nocturne_rail_icon">#6F6A80</color>
+
+    <style name="Theme.Jellyfin.Nocturne" parent="Theme.Jellyfin">
+        <!-- Base colors -->
+        <item name="colorPrimary">@color/nocturne_accent_deep</item>
+        <item name="colorPrimaryDark">@color/nocturne_background</item>
+        <item name="colorAccent">@color/nocturne_accent</item>
+        <item name="colorSecondary">@color/nocturne_accent_deep</item>
+        <item name="android:colorPrimary">@color/nocturne_accent_deep</item>
+        <item name="android:colorPrimaryDark">@color/nocturne_background</item>
+        <item name="android:colorAccent">@color/nocturne_accent</item>
+
+        <!-- Background and window -->
+        <item name="android:windowBackground">@color/nocturne_background</item>
+        <item name="android:statusBarColor">@color/nocturne_background</item>
+        <item name="android:navigationBarColor">@color/nocturne_background</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+        <item name="android:windowAnimationStyle">@style/WindowAnimation</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@null</item>
+
+        <!-- Card and UI elements -->
+        <item name="cardBackground">@color/nocturne_surface</item>
+        <item name="cardViewBackground">@color/transparent</item>
+        <item name="cardImageBackground">@color/transparent</item>
+        <item name="cardRounding">2dp</item>
+
+        <!-- Text colors -->
+        <item name="textColorPrimary">@color/nocturne_text_primary</item>
+        <item name="textColorSecondary">@color/nocturne_text_secondary</item>
+        <item name="headerTextColor">@color/nocturne_text_primary</item>
+        <item name="defaultSearchColor">@color/nocturne_text_primary</item>
+
+        <!-- Buttons -->
+        <item name="buttonBackground">@color/nocturne_button</item>
+        <item name="buttonTextColor">@color/nocturne_text_primary</item>
+        <item name="android:colorButtonNormal">@color/nocturne_button</item>
+        <item name="buttonDefaultNormalBackground">@color/nocturne_button</item>
+        <item name="buttonDefaultHighlightBackground">@color/nocturne_accent_deep</item>
+        <item name="buttonRounding">3dp</item>
+
+        <!-- Input fields -->
+        <item name="inputDefaultStrokeWidth">2dp</item>
+        <item name="inputDefaultStrokeColor">@color/nocturne_accent</item>
+        <item name="inputDefaultHighlightBackground">@color/nocturne_button</item>
+        <item name="inputRounding">3dp</item>
+
+        <!-- Surfaces -->
+        <item name="surfaceColor">@color/nocturne_surface</item>
+        <item name="onSurfaceColor">@color/nocturne_text_primary</item>
+        <item name="popupMenuBackground">@color/nocturne_surface</item>
+        <item name="popupMenuRounding">3dp</item>
+
+        <!-- Progress bars -->
+        <item name="progressBackground">@color/nocturne_inactive</item>
+        <item name="progressPrimary">@color/nocturne_accent</item>
+        <item name="progressSecondary">@color/nocturne_text_secondary</item>
+
+        <!-- Icons -->
+        <item name="controlIconBackground">@color/nocturne_button</item>
+        <item name="controlIconForegroundActive">@color/nocturne_accent</item>
+        <item name="controlIconForegroundInactive">@color/nocturne_rail_icon</item>
+
+        <!-- QR Code -->
+        <item name="qrBackground">@color/white</item>
+        <item name="qrForeground">@color/black</item>
+
+        <!-- Tile backgrounds -->
+        <item name="tile_port_person_bg">@color/nocturne_surface</item>
+        <item name="tile_user_bg">@color/nocturne_surface</item>
+        <item name="tile_port_video_bg">@color/nocturne_surface</item>
+        <item name="tile_land_folder_bg">@color/nocturne_surface</item>
+        <item name="tile_chapter_bg">@color/nocturne_surface</item>
+        <item name="tile_land_tv_bg">@color/nocturne_surface</item>
+        <item name="tile_port_tv_bg">@color/nocturne_surface</item>
+        <item name="tile_actors_bg">@color/nocturne_surface</item>
+        <item name="tile_land_photo_bg">@color/nocturne_surface</item>
+        <item name="tile_port_folder_bg">@color/nocturne_surface</item>
+        <item name="tile_land_series_timer_bg">@color/nocturne_surface</item>
+        <item name="tile_audio_bg">@color/nocturne_surface</item>
+        <item name="tile_artists_bg">@color/nocturne_surface</item>
+        <item name="tile_genres_bg">@color/nocturne_surface</item>
+        <item name="tile_search_bg">@color/nocturne_surface</item>
+        <item name="tile_suggestions_bg">@color/nocturne_surface</item>
+        <item name="tile_port_grid_bg">@color/nocturne_surface</item>
+        <item name="tile_letters_bg">@color/nocturne_surface</item>
+
+        <!-- Focus Border Color -->
+        <item name="focusBorderColor">@color/nocturne_accent</item>
+
+        <!-- Media Folders Buttons -->
+        <item name="mediaFolderButtonFocusedBackground">@color/nocturne_accent_deep</item>
+        <item name="mediaFolderButtonTextColor">@color/nocturne_text_primary</item>
+        <item name="mediaFolderButtonFocusedTextColor">@color/nocturne_text_primary</item>
+        <item name="tile_port_guide_bg">@color/nocturne_surface</item>
+        <item name="tile_port_series_timer_bg">@color/nocturne_surface</item>
+        <item name="tile_port_time_bg">@color/nocturne_surface</item>
+
+        <!-- Other -->
+        <item name="overlayDimDimmedLevel">30%</item>
+
+        <!-- Backdrop Dimming -->
+        <item name="background_filter">@color/nocturne_background</item>
+        <!-- Backdrop Fading Color -->
+        <item name="backdrop_fading_color">@color/nocturne_background</item>
+        <item name="defaultBackground">@color/nocturne_background</item>
+        <item name="browseTitleViewLayout">@layout/view_lb_browse_title</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlayLeanback</item>
+        <item name="android:popupMenuStyle">@style/PopupMenu</item>
+        <item name="android:popupWindowStyle">@style/PopupWindow</item>
+        <item name="android:datePickerStyle">@style/DatePickerCustom</item>
+        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+    </style>
+
+    <!-- Preferences theme -->
+    <style name="Theme.Jellyfin.Nocturne.Preferences" parent="Theme.Jellyfin.Preferences">
+        <item name="colorPrimary">@color/nocturne_accent_deep</item>
+        <item name="colorPrimaryDark">@color/nocturne_background</item>
+        <item name="colorAccent">@color/nocturne_accent</item>
+        <item name="android:windowBackground">@color/nocturne_background</item>
+    </style>
+</resources>

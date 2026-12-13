@@ -9,6 +9,7 @@ import org.jellyfin.androidtv.preference.constant.AudioBehavior
 import org.jellyfin.androidtv.preference.constant.CarouselSortBy
 import org.jellyfin.androidtv.preference.constant.ClockBehavior
 import org.jellyfin.androidtv.preference.constant.GenreSortBy
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.preference.constant.ScreensaverSortBy
 import org.jellyfin.androidtv.preference.constant.NextUpBehavior
 import org.jellyfin.androidtv.preference.constant.RatingType
@@ -59,6 +60,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Select the app theme
 		 */
 		var appTheme = enumPreference("app_theme", AppTheme.MUTED_PURPLE)
+
+		/**
+		 * Select the look of the home screen
+		 */
+		var homeStyle = enumPreference("home_style", HomeStyle.CLASSIC)
 
 		/**
 		 * Enable background images while browsing

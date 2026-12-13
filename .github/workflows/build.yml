@@ -12,6 +12,8 @@ name: Build
 # The server tests run the app's sign-in, browsing and playback code against a new Jellyfin 12 server in
 # Docker, with test media made by the ffmpeg in the Jellyfin image (app/src/test/kotlin/servertest).
 #
+# The screenshots job renders the home looks with sample data and keeps the pictures on the run's page.
+#
 # These checks fail the run when they find something, and a release is only published when they pass too:
 # - lint: issues in lint's Security category, which android-lint.xml makes errors. Its other findings only
 #   report, and its reports are kept on the run's page.
@@ -285,6 +287,48 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: server-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Renders the home looks (Ember, Lumina, Nocturne) with sample data on a 1920x1080 TV screen and keeps the
+  # pictures as the "screenshots" artifact, to compare them with the design. Releases don't wait for it.
+  screenshots:
+    name: Render the home screenshots
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Render the screenshots
+        run: ./gradlew testEnhancedDebugUnitTest -Pscreenshots
+
+      # Also after a failing test, to see the screens that were rendered
+      - name: Upload the screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: app/build/outputs/screenshots/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshot-test-reports
           path: app/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 30

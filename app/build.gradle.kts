@@ -128,17 +128,34 @@ android {
 		checkDependencies = true
 	}
 
-	testOptions.unitTests.all {
-		it.useJUnitPlatform()
+	// The screenshot tests of the home looks only run with -Pscreenshots (the screenshots job in CI), and then
+	// nothing else runs. They need the app resources; the other unit tests don't, and skip them.
+	val screenshotTests = project.hasProperty("screenshots")
+	testOptions.unitTests.isIncludeAndroidResources = screenshotTests
 
-		// The tests in the servertest package need a new Jellyfin server and run on their own, when its address is
-		// given in DUNE_SERVERTESTS_URL or -Pdune.servertests.url (the server-tests job in .github/workflows/build.yml)
-		val serverTestsUrl = project.getProperty("dune.servertests.url")
-		if (serverTestsUrl == null) {
-			it.exclude("**/servertest/**")
+	testOptions.unitTests.all {
+		if (screenshotTests) {
+			// The screenshot tests are JUnit 4 tests. They are picked by file name instead of with --tests,
+			// because kotest fails on the specs that a --tests filter leaves out.
+			it.useJUnitPlatform { excludeEngines("kotest") }
+			it.include("**/*ScreenshotTests*")
+			it.systemProperty("roborazzi.test.record", "true")
+			it.systemProperty("robolectric.graphicsMode", "NATIVE")
+			it.maxHeapSize = "2g"
 		} else {
-			it.include("**/servertest/**")
-			it.systemProperty("dune.servertests.url", serverTestsUrl)
+			it.useJUnitPlatform()
+			it.exclude("**/*ScreenshotTest*")
+
+			// The tests in the servertest package need a new Jellyfin server and run on their own, when its address
+			// is given in DUNE_SERVERTESTS_URL or -Pdune.servertests.url (the server-tests job in
+			// .github/workflows/build.yml)
+			val serverTestsUrl = project.getProperty("dune.servertests.url")
+			if (serverTestsUrl == null) {
+				it.exclude("**/servertest/**")
+			} else {
+				it.include("**/servertest/**")
+				it.systemProperty("dune.servertests.url", serverTestsUrl)
+			}
 		}
 	}
 }
@@ -262,4 +279,12 @@ dependencies {
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)
 	testImplementation(libs.kotlinx.coroutines.test)
+
+	// Screenshot tests (Roborazzi on Robolectric, JUnit 4 tests run by the JUnit Platform)
+	testImplementation(libs.roborazzi)
+	testImplementation(libs.robolectric)
+	testImplementation(libs.androidx.compose.ui.test.junit4)
+	testImplementation(libs.junit4)
+	testRuntimeOnly(libs.junit.vintage.engine)
+	debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

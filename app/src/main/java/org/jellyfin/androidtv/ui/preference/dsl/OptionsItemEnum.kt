@@ -64,6 +64,8 @@ class OptionsItemEnum<T : Enum<T>>(
 
 		container += {
 			pref.isEnabled = dependencyCheckFun() && enabled
+			// Another item may have changed this value (the app theme also sets the home style)
+			pref.value = binder.get()
 		}
 	}
 }

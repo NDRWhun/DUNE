@@ -22,6 +22,9 @@ private val AppTheme.style
 		AppTheme.FLEXY -> R.style.Theme_Jellyfin_Flexy
 		AppTheme.YELLOW_TOWN -> R.style.Theme_YellowTown
 		AppTheme.DARK_PURPLE -> R.style.Theme_Jellyfin_DarkPurple
+		AppTheme.EMBER -> R.style.Theme_Jellyfin_Ember
+		AppTheme.LUMINA -> R.style.Theme_Jellyfin_Lumina
+		AppTheme.NOCTURNE -> R.style.Theme_Jellyfin_Nocturne
 
 	}
 

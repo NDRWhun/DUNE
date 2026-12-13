@@ -8,6 +8,8 @@ import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.androidtv.preference.constant.CarouselSortBy
 import org.jellyfin.androidtv.preference.constant.GenreSortBy
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.preference.constant.homeStyle
 import org.jellyfin.androidtv.ui.preference.dsl.OptionsFragment
 import org.jellyfin.androidtv.ui.preference.dsl.checkbox
 import org.jellyfin.androidtv.ui.preference.dsl.enum
@@ -33,7 +35,20 @@ class EnhancedTweaksPreferencesScreen : OptionsFragment() {
 
             enum<AppTheme> {
                 setTitle(R.string.pref_app_theme)
-				bind(userPreferences, UserPreferences.appTheme)
+				bind {
+					get { userPreferences[UserPreferences.appTheme] }
+					set { theme ->
+						userPreferences[UserPreferences.appTheme] = theme
+						// The Ember, Lumina and Nocturne themes come with their own home style
+						theme.homeStyle?.let { userPreferences[UserPreferences.homeStyle] = it }
+					}
+					default { userPreferences.getDefaultValue(UserPreferences.appTheme) }
+				}
+            }
+
+            enum<HomeStyle> {
+                setTitle(R.string.pref_home_style)
+				bind(userPreferences, UserPreferences.homeStyle)
             }
 
             checkbox {

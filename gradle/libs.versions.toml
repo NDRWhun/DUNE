@@ -32,6 +32,9 @@ detekt = "1.23.8"
 java-jdk = "21"
 jellyfin-androidx-media = "1.9.0+1"
 jellyfin-sdk = "1.9.4"
+# JUnit 4 and the JUnit Platform engine that runs its tests (5.13.x, the platform kotest uses)
+junit4 = "4.13.2"
+junit-vintage = "5.13.4"
 koin = "4.2.2"
 koin-compose = "4.2.2"
 kotest = "6.2.7"
@@ -42,6 +45,8 @@ libass-android = "0.6.0-rc01"
 markwon = "4.6.2"
 mockk = "1.14.13"
 okhttp = "5.5.1"
+robolectric = "4.18.1"
+roborazzi = "1.82.0"
 slf4j-timber = "0.0.8"
 timber = "5.0.1"
 
@@ -147,6 +152,12 @@ kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref 
 kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "androidx-compose-ui" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidx-compose-ui" }
+junit4 = { module = "junit:junit", version.ref = "junit4" }
+junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junit-vintage" }
 
 # Libraries that come in through other dependencies and the build tools (the dependency-fixes bundle)
 bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
