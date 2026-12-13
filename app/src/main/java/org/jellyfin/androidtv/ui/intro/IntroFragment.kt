@@ -1,4 +1,4 @@
-package org.jellyfin.androidtv.ui.playback.intro
+package org.jellyfin.androidtv.ui.intro
 
 import android.content.ContentResolver
 import android.graphics.Color
@@ -31,25 +31,27 @@ import timber.log.Timber
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Plays the bundled DUNE intro full-screen, then opens the video player in its place at [ARGUMENT_POSITION].
+ * Plays the bundled DUNE intro full-screen, then opens what comes next in its place: the video player at
+ * [ARGUMENT_POSITION], or the home screen when [ARGUMENT_OPENS_HOME] is set (the intro when the app opens).
  *
- * The intro is a screen of its own in front of the player, with a short-lived player of its own, instead of an item
- * in the player's queue. So the video player, its reports to the server, next up and "Are you still watching?" never
- * see it, and nothing in them changes. The player screen only opens when the intro is over, so the two never hold a
- * video decoder at the same time.
+ * The intro is a screen of its own, with a short-lived player of its own. Before playback it is not an item in the
+ * player's queue, so the video player, its reports to the server, next up and "Are you still watching?" never see it,
+ * and nothing in them changes. The next screen only opens when the intro is over, so two players never hold a video
+ * decoder at the same time, and the home screen doesn't load (or play theme music) behind it.
  *
  * - Any key of the remote skips it, Back too. The volume keys still change the volume.
- * - It never stands in the way of the movie: when the intro can't play, or takes too long, the player opens.
+ * - It never stands in the way: when the intro can't play, or takes too long, the next screen opens.
  * - It plays from the app's own resources, nothing is loaded from the network or written to the storage.
  * - When the screen is covered while the intro plays, for example by the home screen of the TV, the intro stops. On
- *   return the player opens straight away.
+ *   return the next screen opens straight away.
  */
-class PlaybackIntroFragment : Fragment(), View.OnKeyListener {
+class IntroFragment : Fragment(), View.OnKeyListener {
 	companion object {
 		const val ARGUMENT_POSITION = "Position"
+		const val ARGUMENT_OPENS_HOME = "OpensHome"
 
 		/**
-		 * The longest the intro may take, loading included, before the player opens anyway.
+		 * The longest the intro may take, loading included, before the next screen opens anyway.
 		 */
 		private val TIMEOUT = 12.seconds
 
@@ -98,7 +100,7 @@ class PlaybackIntroFragment : Fragment(), View.OnKeyListener {
 	override fun onStart() {
 		super.onStart()
 
-		// The intro plays once, when the screen comes back the player opens. Not from within onStart: the navigation
+		// The intro plays once, when the screen comes back the next screen opens. Not from within onStart: the navigation
 		// changes the fragments
 		if (played) handler.post(::finish)
 		else play()
@@ -186,7 +188,7 @@ class PlaybackIntroFragment : Fragment(), View.OnKeyListener {
 	}
 
 	/**
-	 * Ends the intro and opens the player in its place. Only once, and only while this screen is shown: when another
+	 * Ends the intro and opens the next screen in its place. Only once, and only while this screen is shown: when another
 	 * screen replaced it, this one is gone and its player and timeout with it.
 	 */
 	private fun finish() {
@@ -194,7 +196,13 @@ class PlaybackIntroFragment : Fragment(), View.OnKeyListener {
 		finished = true
 
 		releasePlayer()
-		val position = arguments?.getInt(ARGUMENT_POSITION, 0) ?: 0
-		navigationRepository.navigate(Destinations.videoPlayer(position), true)
+		val args = arguments
+		if (args?.getBoolean(ARGUMENT_OPENS_HOME, false) == true) {
+			// The intro was the first screen, the home screen starts over in its place
+			navigationRepository.reset(clearHistory = true)
+		} else {
+			val position = args?.getInt(ARGUMENT_POSITION, 0) ?: 0
+			navigationRepository.navigate(Destinations.videoPlayer(position), true)
+		}
 	}
 }

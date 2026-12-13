@@ -68,7 +68,7 @@ To remove a clip, delete the file and refresh again. Clips longer than 30 second
 30 seconds.
 
 ### Playback intro
-Optional, off by default (**Settings → Playback → Intro before playback**): a short DUNE intro with sound plays before a movie or episode starts, and any key skips it.
+A short DUNE intro with sound, with two switches under **Settings → Playback**, both off by default: **Intro before playback** plays it before a movie or episode starts, and **Intro when DUNE opens** plays it once when the app starts, before the home screen. Any key skips it.
 
 ### From the Jellyfin client
 Playback of movies, series, music and Live TV with the program guide, subtitle and audio track selection, media segment skipping (intros, outros, recaps), theme music, and the in-app screensaver.

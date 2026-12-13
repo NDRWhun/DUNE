@@ -1,4 +1,4 @@
-package org.jellyfin.androidtv.ui.playback.intro
+package org.jellyfin.androidtv.ui.intro
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -6,7 +6,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import java.util.UUID
 
-class PlaybackIntroTests : FunSpec({
+class IntroTests : FunSpec({
 	fun item(type: BaseItemKind) = BaseItemDto(id = UUID.randomUUID(), type = type)
 
 	test("The intro plays before a movie or an episode when the setting is on") {
@@ -52,5 +52,21 @@ class PlaybackIntroTests : FunSpec({
 		shouldPlayIntro(enabled = true, items = emptyList(), start = 0) shouldBe false
 		shouldPlayIntro(enabled = true, items = listOf(item(BaseItemKind.MOVIE)), start = 1) shouldBe false
 		shouldPlayIntro(enabled = true, items = listOf(item(BaseItemKind.MOVIE)), start = -1) shouldBe true
+	}
+
+	test("The intro plays when the app opens only when the setting is on, the first time after the start") {
+		shouldPlayIntroOnStart(enabled = true, firstStart = true, restored = false, opensContent = false) shouldBe true
+		shouldPlayIntroOnStart(enabled = false, firstStart = true, restored = false, opensContent = false) shouldBe false
+		shouldPlayIntroOnStart(enabled = true, firstStart = false, restored = false, opensContent = false) shouldBe false
+	}
+
+	test("The intro doesn't play when the app opens restored or to show something") {
+		shouldPlayIntroOnStart(enabled = true, firstStart = true, restored = true, opensContent = false) shouldBe false
+		shouldPlayIntroOnStart(enabled = true, firstStart = true, restored = false, opensContent = true) shouldBe false
+	}
+
+	test("The first start is only taken once") {
+		StartupIntro.takeFirstStart()
+		StartupIntro.takeFirstStart() shouldBe false
 	}
 })

@@ -618,6 +618,8 @@
     <string name="look_settings_preview_volume">Előnézet hangereje</string>
     <string name="pref_play_intro">Bevezető lejátszás előtt</string>
     <string name="pref_play_intro_description">Egy film vagy epizód indítása előtt lejátszik egy rövid DUNE-bevezetőt hanggal</string>
+    <string name="pref_play_intro_on_start">Bevezető az alkalmazás indításakor</string>
+    <string name="pref_play_intro_on_start_description">Lejátssza a DUNE bevezetőt, amikor az alkalmazás elindul</string>
     <string name="pref_avatar">Avatar</string>
     <string name="pref_avatar_description">Válaszd ki a profilod képét</string>
     <string name="avatar_title">Válassz avatart</string>

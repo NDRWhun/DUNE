@@ -2,10 +2,10 @@ package org.jellyfin.androidtv.ui.playback
 
 import android.content.Context
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.ui.intro.shouldPlayIntro
 import org.jellyfin.androidtv.ui.navigation.ActivityDestinations
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
-import org.jellyfin.androidtv.ui.playback.intro.shouldPlayIntro
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingTracker
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind

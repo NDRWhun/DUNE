@@ -101,6 +101,11 @@ internal fun SettingsStores.playbackPage(data: SettingsData) = categoryPage(Sett
 			title = res(R.string.pref_play_intro),
 			summary = res(R.string.pref_play_intro_description),
 		)
+		toggle(
+			binding = user.bindValue(UserPreferences.playIntroOnStart),
+			title = res(R.string.pref_play_intro_on_start),
+			summary = res(R.string.pref_play_intro_on_start_description),
+		)
 	}
 
 	section(title = res(R.string.pref_video)) {

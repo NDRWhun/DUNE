@@ -9,6 +9,7 @@ import org.jellyfin.androidtv.ui.browsing.BrowseViewFragment
 import org.jellyfin.androidtv.ui.browsing.CollectionFragment
 import org.jellyfin.androidtv.ui.browsing.GenericFolderFragment
 import org.jellyfin.androidtv.ui.home.HomeHostFragment
+import org.jellyfin.androidtv.ui.intro.IntroFragment
 import org.jellyfin.androidtv.ui.itemdetail.FullDetailsFragment
 import org.jellyfin.androidtv.ui.itemdetail.ItemListFragment
 import org.jellyfin.androidtv.ui.itemdetail.MusicFavoritesListFragment
@@ -16,7 +17,6 @@ import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment
 import org.jellyfin.androidtv.ui.picture.PictureViewerFragment
 import org.jellyfin.androidtv.ui.playback.AudioNowPlayingFragment
 import org.jellyfin.androidtv.ui.playback.CustomPlaybackOverlayFragment
-import org.jellyfin.androidtv.ui.playback.intro.PlaybackIntroFragment
 import org.jellyfin.androidtv.ui.playback.nextup.NextUpFragment
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingFragment
 import org.jellyfin.androidtv.ui.search.SearchFragment
@@ -30,6 +30,12 @@ import java.util.UUID
 object Destinations {
 	// General
 	val home = fragmentDestination<HomeHostFragment>()
+
+	// The intro when the app opens, the home screen follows it
+	val startupIntro = fragmentDestination<IntroFragment>(
+		IntroFragment.ARGUMENT_OPENS_HOME to true,
+	)
+
 	fun search(query: String? = null) = fragmentDestination<SearchFragment>(
 		SearchFragment.EXTRA_QUERY to query,
 	)
@@ -113,8 +119,8 @@ object Destinations {
 		"Position" to (position ?: 0)
 	)
 
-	fun playbackIntro(position: Int?) = fragmentDestination<PlaybackIntroFragment>(
-		PlaybackIntroFragment.ARGUMENT_POSITION to (position ?: 0),
+	fun playbackIntro(position: Int?) = fragmentDestination<IntroFragment>(
+		IntroFragment.ARGUMENT_POSITION to (position ?: 0),
 	)
 
 	fun nextUp(item: UUID) = fragmentDestination<NextUpFragment>(

@@ -33,8 +33,11 @@ import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.databinding.ActivityMainBinding
 import org.jellyfin.androidtv.integration.LeanbackChannelWorker
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.ScreensaverViewModel
 import org.jellyfin.androidtv.ui.background.AppBackground
+import org.jellyfin.androidtv.ui.intro.StartupIntro
+import org.jellyfin.androidtv.ui.intro.shouldPlayIntroOnStart
 import org.jellyfin.androidtv.ui.navigation.NavigationAction
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.navigation.Destinations
@@ -72,6 +75,7 @@ class MainActivity : FragmentActivity() {
 	private val workManager by inject<WorkManager>()
 	private val socketHandler by inject<SocketHandler>()
 	private val api by inject<ApiClient>()
+	private val userPreferences by inject<UserPreferences>()
 
 	private lateinit var binding: ActivityMainBinding
 
@@ -137,10 +141,20 @@ class MainActivity : FragmentActivity() {
 				else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 			}.launchIn(lifecycleScope)
 
+		// The optional intro when the app opens: once per start of the app, before the home screen
+		val firstStart = StartupIntro.takeFirstStart()
+		val playIntro = shouldPlayIntroOnStart(
+			enabled = userPreferences[UserPreferences.playIntroOnStart],
+			firstStart = firstStart,
+			restored = savedInstanceState != null,
+			opensContent = intent?.opensContent() == true,
+		)
+		val startDestination = if (playIntro) Destinations.startupIntro else null
+
 		// Setup back press handler
 		onBackPressedDispatcher.addCallback(this, backPressedCallback)
 		if (savedInstanceState == null) {
-			navigationRepository.reset(clearHistory = true)
+			navigationRepository.reset(startDestination, clearHistory = true)
 		}
 		isAtRoot = !navigationRepository.canGoBack
 
@@ -155,9 +169,17 @@ class MainActivity : FragmentActivity() {
 
 		// Trigger initial navigation if this is a fresh start
 		if (savedInstanceState == null) {
-			navigationRepository.reset(clearHistory = true)
+			navigationRepository.reset(startDestination, clearHistory = true)
 		}
 	}
+
+	/**
+	 * Whether the intent opens something of its own, like an item or a search, see [handleIntent].
+	 */
+	private fun Intent.opensContent(): Boolean = action == Intent.ACTION_SEARCH ||
+		action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH ||
+		getStringExtra("ItemId") != null ||
+		(action == Intent.ACTION_VIEW && data != null)
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)

@@ -366,6 +366,8 @@
     <string name="look_settings_preview_volume">Preview volume</string>
     <string name="pref_play_intro">Intro before playback</string>
     <string name="pref_play_intro_description">Plays a short DUNE intro with sound before a movie or episode starts</string>
+    <string name="pref_play_intro_on_start">Intro when DUNE opens</string>
+    <string name="pref_play_intro_on_start_description">Plays the DUNE intro when the app starts</string>
     <string name="pref_avatar">Avatar</string>
     <string name="pref_avatar_description">Pick the picture of your profile</string>
     <string name="avatar_title">Choose your avatar</string>
