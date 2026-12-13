@@ -451,6 +451,14 @@ private fun LuminaHeader(
 						.graphicsLayer { alpha = heroAlpha(listState, HeroFadeDistance.toPx()) },
 				)
 			}
+
+			Box(
+				modifier = Modifier
+					.fillMaxWidth()
+					.height(LuminaSizes.HeroTopFadeHeight)
+					.graphicsLayer { alpha = heroAlpha(listState, HeroFadeDistance.toPx()) }
+					.background(LuminaBrushes.HeroTop),
+			)
 		}
 
 		LuminaTabs(

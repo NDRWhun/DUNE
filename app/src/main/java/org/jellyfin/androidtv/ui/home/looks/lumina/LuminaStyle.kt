@@ -52,6 +52,8 @@ internal object LuminaSizes {
 	 */
 	val TabsOnlyHeight = 84.dp
 	val TabsTop = 20.dp
+	// The dark fade over the top of the hero, behind the tabs and the clock
+	val HeroTopFadeHeight = 160.dp
 
 	/**
 	 * Where the hero texts and the rows start.
@@ -184,12 +186,13 @@ internal object LuminaText {
 	)
 
 	/**
-	 * The clock at the top right, with a soft shadow to stay readable over a bright backdrop.
+	 * The clock at the top right, in white with a soft shadow, over the dark fade at the top of the hero, to stay
+	 * readable over a bright backdrop.
 	 */
 	val Clock = TextStyle(
 		fontFamily = Font,
 		fontSize = 14.sp,
-		color = LuminaColors.TextSecondary,
+		color = LuminaColors.TextPrimary,
 		shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 1f), blurRadius = 6f),
 	)
 	val Message = TextStyle(fontFamily = Font, fontSize = 16.sp, color = LuminaColors.TextSecondary)
@@ -203,6 +206,16 @@ internal object LuminaBrushes {
 		0f to LuminaColors.Background,
 		0.2f to LuminaColors.Background.copy(alpha = 0.85f),
 		0.55f to Color.Transparent,
+	)
+
+	/**
+	 * Darkens the top of the hero a little, behind the tabs and the clock, so the clock stays readable over a bright
+	 * backdrop.
+	 */
+	val HeroTop = Brush.verticalGradient(
+		0f to LuminaColors.Background.copy(alpha = 0.7f),
+		0.35f to LuminaColors.Background.copy(alpha = 0.45f),
+		1f to Color.Transparent,
 	)
 
 	/**
