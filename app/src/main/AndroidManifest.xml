@@ -122,11 +122,14 @@
             android:initOrder="10"
             android:permission="android.permission.GLOBAL_SEARCH" />
 
+        <!-- Images of the home screen channels and search suggestions, which the launcher and the system search
+             load without a permission. It only loads server images and the app's own drawables. -->
         <provider
             android:name=".integration.provider.ImageProvider"
             android:authorities="${applicationId}.integration.provider.ImageProvider"
             android:exported="true"
-            android:initOrder="10" />
+            android:initOrder="10"
+            tools:ignore="ExportedContentProvider" />
 
         <!-- Main launcher activity with splash screen -->
         <activity
