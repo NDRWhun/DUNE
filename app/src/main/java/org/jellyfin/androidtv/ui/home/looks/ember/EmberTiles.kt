@@ -77,7 +77,7 @@ internal fun EmberItemTile(
 	)
 	val rank = extras.rank
 	val numeralWidth = rank?.let(::emberNumeralWidth)
-	val tileStart = numeralWidth?.let { it * EMBER_NUMERAL_VISIBLE } ?: 0.dp
+	val tileStart = numeralWidth?.let { it + EmberDimens.NumeralGap } ?: 0.dp
 
 	// The whole tile takes focus, so a Top 10 row scrolls its rank into view too
 	Box(

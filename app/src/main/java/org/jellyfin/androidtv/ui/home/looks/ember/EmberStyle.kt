@@ -132,19 +132,15 @@ internal object EmberDimens {
 	val DetailsWidth = 420.dp
 
 	/**
-	 * Boxes of the Top 10 ranks. Their posters overlap the last 15% of the box.
+	 * Boxes of the Top 10 ranks. Each rank shows whole, [NumeralGap] before its poster.
 	 */
 	val NumeralWidth = 100.dp
 	val NumeralWideWidth = 168.dp
+	val NumeralGap = 4.dp
 }
 
 private const val LOGO_WIDTH = 0.45f
 private const val LOGO_HEIGHT = 0.35f
-
-/**
- * The part of a Top 10 rank that its poster doesn't cover.
- */
-internal const val EMBER_NUMERAL_VISIBLE = 0.85f
 
 /**
  * Tiles grow, shrink and fade between poster and backdrop in 250 ms.
