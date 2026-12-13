@@ -1,46 +1,52 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.tv.material3.DrawerState
+import androidx.tv.material3.DrawerValue
+import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
@@ -49,25 +55,23 @@ import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.InitialFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.LookBackHandler
 import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
-import org.jellyfin.androidtv.ui.home.looks.shared.LookFonts
-import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
+import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
-import org.jellyfin.androidtv.ui.home.looks.shared.LookRowKind
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
-import org.jellyfin.androidtv.ui.home.looks.shared.lookRowTitle
-import org.jellyfin.androidtv.ui.home.looks.shared.standardRows
+import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 
-// A plain first version of the Nocturne look: rows of wide cards. The full look replaces this file.
-
-private val Background = Color(0xFF050507)
-private val Placeholder = Color(0xFF15121C)
-private val TextPrimary = Color(0xFFECE8F6)
-private val TextSecondary = Color(0xFFA9A3BB)
-private val Accent = Color(0xFF8B5CF6)
-private val TileSize = DpSize(192.dp, 108.dp)
+private const val HERO_KEY = "hero"
 
 /**
- * The Nocturne home look.
+ * The page scrolls itself to the section with focus (see [NocturneList]), so focus changes don't scroll it.
+ */
+private object NoFocusScrolling : BringIntoViewSpec {
+	override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
+}
+
+/**
+ * The Nocturne home look: a slim menu rail on the left that opens into a labeled menu, a full-screen hero of
+ * featured titles, and rows of wide tiles under it.
  */
 @Composable
 fun NocturneHome(
@@ -75,179 +79,270 @@ fun NocturneHome(
 	actions: HomeLookActions,
 	modifier: Modifier = Modifier,
 ) {
-	// The first row recommends titles, the others are the usual home rows
-	val rows = remember(state) {
-		val recommended = LookRow(LookRowKind.RECOMMENDED, state.recommended)
-		listOf(recommended).filter { it.items.isNotEmpty() } + state.standardRows()
+	val hero = remember(state.featured) { state.featured.distinctBy { it.id } }
+	val rows = remember(state) { nocturneRows(state) }
+	val libraries = remember(state.libraries) { nocturneLibraries(state.libraries) }
+	// The menu opens when it has focus, and starts closed every time the home screen shows
+	val drawerState = remember { DrawerState(DrawerValue.Closed) }
+	val menu = remember { FocusRequester() }
+	val page = remember { FocusRequester() }
+	// Once the page showed, it stays while everything reloads (a reload keeps what was loaded before), instead
+	// of leaving the screen empty until the reload ends. Saved, for a reload that starts when the home screen
+	// comes back from another screen.
+	var pageShown by rememberSaveable { mutableStateOf(false) }
+	// Behind the open menu: a dark panel that fades into the dimmed page
+	val density = LocalDensity.current
+	val scrim = remember(density) {
+		with(density) {
+			val fade = NocturneSizes.PanelFade.toPx()
+			Brush.horizontalGradient(
+				0f to NocturneColors.Panel,
+				NocturneSizes.PanelSolid.toPx() / fade to NocturneColors.Panel,
+				1f to NocturneColors.Scrim,
+				endX = fade,
+			)
+		}
 	}
 
-	Column(
+	ModalNavigationDrawer(
+		drawerState = drawerState,
+		scrimBrush = scrim,
 		modifier = modifier
 			.fillMaxSize()
-			.background(Background),
+			.background(NocturneColors.Background),
+		drawerContent = { value ->
+			NocturneMenu(
+				open = value == DrawerValue.Open,
+				user = state.user,
+				libraries = libraries,
+				hasLiveTv = state.hasLiveTv,
+				home = menu,
+				page = page,
+				actions = actions,
+			)
+		},
 	) {
-		NocturneMenu(state, actions)
+		// When the page finishes loading while the menu is open, focus stays in the menu
+		val menuOpen = drawerState.currentValue == DrawerValue.Open
 
-		Box(modifier = Modifier.weight(1f)) {
+		Box(modifier = Modifier.fillMaxSize()) {
 			when {
-				rows.isNotEmpty() -> NocturneRows(rows, actions)
-				state.failed -> NocturneMessage(stringResource(R.string.home_looks_error), onRetry = actions::retry)
-				!state.loading -> NocturneMessage(stringResource(R.string.home_looks_empty), onRetry = actions::retry)
-			}
-		}
-	}
-}
+				// On the first load, wait for the hero, so the page doesn't start with the rows and move them down
+				// when it comes
+				hero.isNotEmpty() || (rows.isNotEmpty() && (!state.loading || pageShown)) -> {
+					SideEffect { pageShown = true }
+					NocturneList(
+						hero = hero,
+						rows = rows,
+						page = page,
+						menu = menu,
+						menuOpen = menuOpen,
+						actions = actions,
+					)
+				}
 
-/**
- * A plain menu, so search, settings and the other screens stay reachable until the full look adds its own.
- */
-@Composable
-private fun NocturneMenu(
-	state: HomeLooksState,
-	actions: HomeLookActions,
-) {
-	Row(
-		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(start = 64.dp, end = 48.dp, top = 20.dp)
-			.focusRestorer()
-			.focusGroup(),
-	) {
-		NocturneTextButton(stringResource(R.string.lbl_search), actions::openSearch)
-		NocturneTextButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
-		if (state.hasLiveTv) NocturneTextButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
-		NocturneTextButton(stringResource(R.string.lbl_settings), actions::openSettings)
-		NocturneTextButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
-
-		Spacer(modifier = Modifier.weight(1f))
-
-		if (state.showClock) {
-			LookClock(style = TextStyle(fontFamily = LookFonts.Inter, fontSize = 16.sp, color = TextSecondary))
-		}
-	}
-}
-
-/**
- * A text button in the colors of the look, for the menu and the error message.
- */
-@Composable
-private fun NocturneTextButton(
-	text: String,
-	onClick: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	Button(
-		onClick = onClick,
-		modifier = modifier,
-		scale = ButtonDefaults.scale(focusedScale = 1f),
-		colors = ButtonDefaults.colors(
-			containerColor = Color.Transparent,
-			contentColor = TextSecondary,
-			focusedContainerColor = Accent,
-			focusedContentColor = TextPrimary,
-		),
-		contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-	) {
-		Text(text = text, style = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp))
-	}
-}
-
-@Composable
-private fun NocturneRows(
-	rows: List<LookRow>,
-	actions: HomeLookActions,
-) {
-	val list = remember { FocusRequester() }
-	val firstRow = remember { FocusRequester() }
-	val listState = rememberLazyListState()
-	val scope = rememberCoroutineScope()
-	val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-
-	InitialFocus(list)
-	// Back scrolls up to the first row, a second Back goes on to the exit dialog
-	LookBackHandler(enabled = scrolled) {
-		scope.launch {
-			listState.scrollToItem(0)
-			firstRow.awaitRequestFocus()
-		}
-	}
-
-	LazyColumn(
-		state = listState,
-		contentPadding = PaddingValues(top = 24.dp, bottom = 48.dp),
-		verticalArrangement = Arrangement.spacedBy(24.dp),
-		modifier = Modifier
-			.fillMaxSize()
-			.focusRequester(list)
-			.focusRestorer()
-			.focusGroup(),
-	) {
-		itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-			Column(modifier = Modifier.fillMaxWidth()) {
-				Text(
-					text = lookRowTitle(row),
-					style = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp),
-					color = TextPrimary,
-					modifier = Modifier.padding(start = 76.dp, bottom = 10.dp),
+				state.failed -> NocturneMessage(
+					message = stringResource(R.string.home_looks_error),
+					onRetry = actions::retry,
+					page = page,
+					menu = menu,
+					menuOpen = menuOpen,
 				)
 
-				LazyRow(
-					contentPadding = PaddingValues(horizontal = 76.dp),
-					horizontalArrangement = Arrangement.spacedBy(8.dp),
+				!state.loading -> NocturneMessage(
+					message = stringResource(R.string.home_looks_empty),
+					onRetry = actions::retry,
+					page = page,
+					menu = menu,
+					menuOpen = menuOpen,
+				)
+			}
+
+			if (state.showClock) {
+				LookClock(
+					style = NocturneText.Clock,
 					modifier = Modifier
-						.then(if (index == 0) Modifier.focusRequester(firstRow) else Modifier)
-						.focusRestorer()
-						.focusGroup(),
-				) {
-					items(row.items, key = { it.id.toString() }) { item ->
-						Card(
-							onClick = { actions.openItem(item) },
-							modifier = Modifier.size(TileSize),
-							shape = CardDefaults.shape(RoundedCornerShape(2.dp)),
-							colors = CardDefaults.colors(containerColor = Placeholder),
-							scale = CardDefaults.scale(focusedScale = 1.05f),
-							border = CardDefaults.border(
-								focusedBorder = Border(
-									border = BorderStroke(2.dp, Accent),
-									shape = RoundedCornerShape(2.dp),
-								),
-							),
-						) {
-							LookImage(
-								image = item.images.landscape,
-								size = TileSize,
-								contentDescription = item.title,
-								modifier = Modifier.fillMaxSize(),
-							)
-						}
-					}
-				}
+						.align(Alignment.TopEnd)
+						.padding(top = 26.dp, end = 40.dp),
+				)
 			}
 		}
 	}
 }
 
+/**
+ * The hero and the rows in one list. The list shows the hero from the top of the screen and a row with focus
+ * near the top, with the end of the section above it just out of view.
+ *
+ * Focus that comes to the page goes to the section and tile that had it last (see [NocturneFocus]). Up from the
+ * top of the page goes to the menu. Back from a row goes to the top of the page, and from there to the menu.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun NocturneList(
+	hero: List<LookItem>,
+	rows: List<LookRow>,
+	page: FocusRequester,
+	menu: FocusRequester,
+	menuOpen: Boolean,
+	actions: HomeLookActions,
+) {
+	val hasHero = hero.isNotEmpty()
+	// The keys of the list items: the hero, when there is one, is the first
+	val sections = remember(hasHero, rows) { listOfNotNull(HERO_KEY.takeIf { hasHero }) + rows.map { it.key } }
+	val focus = rememberSaveable(saver = NocturneFocus.Saver) { NocturneFocus() }
+	val listState = rememberLazyListState()
+	val scope = rememberCoroutineScope()
+	val rowTop = with(LocalDensity.current) { NocturneSizes.RowTop.roundToPx() }
+	val heroEntry = remember { FocusRequester() }
+	// The rows by key, to move focus to one of them
+	val rowEntries = remember { mutableMapOf<String, FocusRequester>() }
+	var hasFocus by remember { mutableStateOf(false) }
+	// The slides only move on by themselves while the page shows the hero, not under a row
+	val heroShows by remember { derivedStateOf { focus.section.let { it == null || it == HERO_KEY } } }
+
+	fun entry(key: String) = if (key == HERO_KEY) heroEntry else rowEntries.getOrPut(key) { FocusRequester() }
+
+	// Without a hero, the top padding of the list keeps the rows at the same height
+	fun scrollOffset(index: Int) = if (index > 0 && hasHero) -rowTop else 0
+
+	val showSection: (String, Int) -> Unit = { key, index ->
+		focus.onSectionFocused(key, index)
+		scope.launch { listState.animateScrollToItem(index, scrollOffset(index)) }
+	}
+
+	InitialFocus(page, ready = !menuOpen && !hasFocus)
+	KeepPageFocus(hero, rows, focus) {
+		val index = focus.sectionIndex(sections)
+		if (index != null) {
+			// The row in place of a row that went away can be out of view
+			listState.scrollToItem(index, scrollOffset(index))
+			if (!page.awaitRequestFocus()) menu.tryRequestFocus()
+		}
+	}
+	LookBackHandler(enabled = hasFocus) {
+		if (focus.sectionIndex(sections) == 0) {
+			menu.tryRequestFocus()
+		} else {
+			scope.launch {
+				listState.scrollToItem(0)
+				sections.firstOrNull()?.let { entry(it).awaitRequestFocus() }
+			}
+		}
+	}
+
+	CompositionLocalProvider(LocalBringIntoViewSpec provides NoFocusScrolling) {
+		LazyColumn(
+			state = listState,
+			contentPadding = PaddingValues(top = if (hasHero) 0.dp else NocturneSizes.RowTop, bottom = 48.dp),
+			verticalArrangement = Arrangement.spacedBy(NocturneSizes.RowGap),
+			modifier = Modifier
+				.fillMaxSize()
+				.onFocusChanged {
+					hasFocus = it.hasFocus
+					focus.pageFocused = it.hasFocus
+				}
+				.focusRequester(page)
+				.focusProperties {
+					onEnter = { focus.sectionIndex(sections)?.let { entry(sections[it]) }?.tryRequestFocus() }
+				}
+				.onPreviewKeyEvent { event ->
+					event.type == KeyEventType.KeyDown &&
+						event.key == Key.DirectionUp &&
+						focus.sectionIndex(sections) == 0 &&
+						menu.tryRequestFocus()
+				},
+		) {
+			if (hasHero) {
+				item(key = HERO_KEY) {
+					NocturneHero(
+						items = hero,
+						entry = heroEntry,
+						autoAdvance = heroShows,
+						actions = actions,
+						modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(HERO_KEY, 0) },
+					)
+				}
+			}
+
+			itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+				val listIndex = if (hasHero) index + 1 else index
+				NocturneRow(
+					row = row,
+					focus = focus,
+					entry = entry(row.key),
+					onOpen = actions::openItem,
+					modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(row.key, listIndex) },
+				)
+			}
+		}
+	}
+}
+
+/**
+ * Keeps focus on the page when its content changes under it: a reload can take away the tile or the row with
+ * focus, for example after watching a title to the end, and focus would be left nowhere. [refocus] then moves
+ * it to the tile or row in their place.
+ */
+@Composable
+private fun KeepPageFocus(
+	hero: List<LookItem>,
+	rows: List<LookRow>,
+	focus: NocturneFocus,
+	refocus: suspend () -> Unit,
+) {
+	val lifecycle = LocalLifecycleOwner.current.lifecycle
+	val currentRefocus by rememberUpdatedState(refocus)
+	// Read while composing the change, before it is applied
+	val hadFocus = focus.pageFocused || focus.pageChecks > 0
+
+	LaunchedEffect(hero, rows) {
+		if (!hadFocus) return@LaunchedEffect
+		focus.pageChecks++
+		try {
+			withFrameNanos { }
+			// Not while the screen goes away, for example to open a title
+			val lost = !focus.pageFocused && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+			if (lost) currentRefocus()
+		} finally {
+			focus.pageChecks--
+		}
+	}
+}
+
+/**
+ * A message instead of the page, when nothing could be loaded or there is nothing to show, with a button to
+ * load everything again. Up and Back go to the menu.
+ */
 @Composable
 private fun NocturneMessage(
 	message: String,
 	onRetry: () -> Unit,
+	page: FocusRequester,
+	menu: FocusRequester,
+	menuOpen: Boolean,
 ) {
 	val button = remember { FocusRequester() }
-	InitialFocus(button)
+	var hasFocus by remember { mutableStateOf(false) }
+
+	InitialFocus(button, ready = !menuOpen && !hasFocus)
+	LookBackHandler(enabled = hasFocus) { menu.tryRequestFocus() }
 
 	Column(
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-		modifier = Modifier.fillMaxSize(),
+		modifier = Modifier
+			.fillMaxSize()
+			.padding(start = NocturneSizes.RailWidth)
+			.onFocusChanged { hasFocus = it.hasFocus }
+			.focusRequester(page)
+			.onPreviewKeyEvent { event ->
+				event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && menu.tryRequestFocus()
+			}
+			.focusGroup(),
 	) {
-		Text(
-			text = message,
-			style = TextStyle(fontFamily = LookFonts.Inter, fontSize = 16.sp),
-			color = TextSecondary,
-		)
-		NocturneTextButton(
+		Text(text = message, style = NocturneText.Message)
+		NocturneButton(
 			text = stringResource(R.string.home_looks_retry),
 			onClick = onRetry,
 			modifier = Modifier.focusRequester(button),

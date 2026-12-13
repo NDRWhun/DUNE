@@ -320,6 +320,10 @@
     <string name="pref_theme_ember">Ember</string>
     <string name="pref_theme_lumina">Lumina</string>
     <string name="pref_theme_nocturne">Nocturne</string>
+    <string name="nocturne_my_stuff">My stuff</string>
+    <string name="nocturne_go_to_series">Go to series</string>
+    <string name="nocturne_original_series">Original series</string>
+    <string name="nocturne_movie">Movie</string>
     <string name="pref_home_style">Home style</string>
     <string name="pref_home_style_classic">Classic</string>
     <string name="home_looks_top_movies">Top 10 movies on your server</string>
