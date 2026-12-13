@@ -135,6 +135,26 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		Home()
 	}
 
+	/**
+	 * Up and Down go to the tile a row had last, not to the nearest one. From the last tile of the first row, Down
+	 * goes to the first tile of the next row, and Up from its second tile goes back to the last tile.
+	 */
+	@Test
+	fun rowsRememberTheirTile() = capture(
+		name = "nocturne_rows_remember",
+		prepare = {
+			press(Key.DirectionDown)
+			press(Key.DirectionRight, times = 7)
+			press(Key.DirectionDown)
+			assertTileFocused("S3:E5")
+			press(Key.DirectionRight)
+			press(Key.DirectionUp)
+			assertTileFocused("Velvet Static")
+		},
+	) {
+		Home()
+	}
+
 	@Test
 	fun nextSlide() = capture(
 		name = "nocturne_next_slide",
