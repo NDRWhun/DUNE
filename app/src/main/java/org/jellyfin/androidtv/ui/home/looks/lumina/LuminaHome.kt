@@ -111,6 +111,21 @@ internal class LuminaFocus(
 	 * PLAY in the slide the hero shows.
 	 */
 	val heroButton = FocusRequester()
+
+	/**
+	 * The dots of the hero, below its buttons: Left and Right there change the slide and focus stays on them.
+	 */
+	val heroDots = FocusRequester()
+
+	/**
+	 * True while the dots, not the buttons, had focus last: a new slide then gives focus back to them.
+	 */
+	var heroOnDots = false
+
+	/**
+	 * True while the hero shows dots, for more than one slide: Down from its buttons goes to them.
+	 */
+	var heroHasDots = false
 	val selectedTab = FocusRequester()
 	val railHome = FocusRequester()
 	val message = FocusRequester()
