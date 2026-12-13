@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -42,7 +39,7 @@ import androidx.tv.material3.Text
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
-import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
+import org.jellyfin.androidtv.ui.home.looks.shared.LookAvatar
 import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 import org.jellyfin.sdk.model.api.CollectionType
@@ -237,7 +234,14 @@ private fun LuminaRailUser(
 				.fillMaxSize()
 				.padding(start = 6.dp),
 		) {
-			LuminaAvatar(user = user, modifier = Modifier.size(LuminaSizes.Avatar))
+			LookAvatar(
+				user = user,
+				size = LuminaSizes.Avatar,
+				modifier = Modifier
+					.size(LuminaSizes.Avatar)
+					.clip(CircleShape)
+					.background(LuminaColors.Surface),
+			)
 			if (open && user != null) {
 				Spacer(modifier = Modifier.width(12.dp))
 				Text(
@@ -248,34 +252,6 @@ private fun LuminaRailUser(
 					modifier = Modifier.padding(end = 16.dp),
 				)
 			}
-		}
-	}
-}
-
-@Composable
-private fun LuminaAvatar(
-	user: LookUser?,
-	modifier: Modifier = Modifier,
-) {
-	val avatar = user?.avatar
-	var failed by remember(avatar) { mutableStateOf(false) }
-
-	Box(
-		contentAlignment = Alignment.Center,
-		modifier = modifier
-			.clip(CircleShape)
-			.background(LuminaColors.Surface),
-	) {
-		if (avatar != null && !failed) {
-			LookImage(
-				image = avatar,
-				size = DpSize(LuminaSizes.Avatar, LuminaSizes.Avatar),
-				modifier = Modifier.fillMaxSize(),
-				contentDescription = user?.name,
-				onError = { failed = true },
-			)
-		} else {
-			Text(text = user?.name?.take(1)?.uppercase().orEmpty(), style = LuminaText.Avatar)
 		}
 	}
 }

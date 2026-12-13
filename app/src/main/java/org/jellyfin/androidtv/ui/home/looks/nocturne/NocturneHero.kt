@@ -64,6 +64,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LOOK_META_SEPARATOR
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.PreloadLookImages
+import org.jellyfin.androidtv.ui.home.looks.shared.alphaMask
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.runtimeOrSeasons
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
@@ -87,17 +88,19 @@ private const val PRELOAD_SLIDES = 2
 
 private val ButtonShape = RoundedCornerShape(3.dp)
 
-// A strong scrim from the left for the texts, and one at the bottom into the page background
+// A strong scrim from the left for the texts
 private val LeftScrim = Brush.horizontalGradient(
 	0f to NocturneColors.Background,
 	0.15f to NocturneColors.Background.copy(alpha = 0.9f),
 	0.35f to NocturneColors.Background.copy(alpha = 0.55f),
 	0.6f to Color.Transparent,
 )
-private val BottomScrim = Brush.verticalGradient(
-	0.5f to Color.Transparent,
-	0.82f to NocturneColors.Background.copy(alpha = 0.75f),
-	1f to NocturneColors.Background,
+
+// The bottom fades out into the background picture of the page. A mask: only its alpha counts.
+private val BottomFade = Brush.verticalGradient(
+	0.5f to Color.Black,
+	0.82f to Color.Black.copy(alpha = 0.25f),
+	1f to Color.Transparent,
 )
 
 // A light scrim at the top, for the clock
@@ -256,10 +259,10 @@ private fun NocturneSlide(
 			modifier = Modifier
 				.fillMaxWidth()
 				.height(backdropSize.height)
+				.alphaMask(BottomFade)
 				.drawWithContent {
 					drawContent()
 					drawRect(LeftScrim)
-					drawRect(BottomScrim)
 					drawRect(TopScrim)
 				},
 		) {

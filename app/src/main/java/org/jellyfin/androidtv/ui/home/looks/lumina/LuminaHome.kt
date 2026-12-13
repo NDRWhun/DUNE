@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -41,8 +42,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.DrawerState
@@ -58,6 +61,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
+import org.jellyfin.androidtv.ui.home.looks.shared.LookWordmark
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.rememberDebounced
 import org.jellyfin.androidtv.ui.home.looks.shared.rememberLookNow
@@ -264,6 +268,12 @@ fun LuminaHome(
 		modifier = modifier
 			.fillMaxSize()
 			.background(LuminaColors.Background)
+			// The picture is plain at the top, under the fade over the rows there (see LuminaTopFade)
+			.paint(
+				painter = painterResource(R.drawable.lumina_background),
+				sizeToIntrinsics = false,
+				contentScale = ContentScale.Crop,
+			)
 			.onFocusChanged {
 				hasFocus = it.hasFocus
 				if (it.hasFocus) focus.hadFocus = true
@@ -409,7 +419,8 @@ private fun LuminaPage(
 }
 
 /**
- * The top of the page: the hero with the tabs (and the clock) over it, or only the tabs when there is no hero.
+ * The top of the page: the hero with the wordmark, the tabs (and the clock) over it, or only those when there is no
+ * hero.
  */
 @Composable
 private fun LuminaHeader(
@@ -460,6 +471,14 @@ private fun LuminaHeader(
 					.background(LuminaBrushes.HeroTop),
 			)
 		}
+
+		LookWordmark(
+			wordmark = R.drawable.lumina_wordmark,
+			height = LuminaSizes.Wordmark,
+			modifier = Modifier
+				.align(Alignment.TopStart)
+				.padding(start = LuminaSizes.ContentStart, top = LuminaSizes.WordmarkTop),
+		)
 
 		LuminaTabs(
 			tabs = tabs,

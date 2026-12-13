@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,21 +41,21 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
+import org.jellyfin.androidtv.ui.home.looks.shared.LookAvatar
 import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
-import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
+import org.jellyfin.androidtv.ui.home.looks.shared.LookWordmark
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 
 /**
- * The menu at the top, always visible: the avatar at the left (it opens the user switcher), the search icon and
- * the pages in the middle, and settings and the clock at the right.
+ * The menu at the top, always visible: the wordmark and the avatar at the left (the avatar opens the user
+ * switcher), the search icon and the pages in the middle, and settings and the clock at the right.
  */
 @Composable
 internal fun EmberMenu(
@@ -91,15 +90,23 @@ internal fun EmberMenu(
 			}
 			.focusGroup(),
 	) {
-		// Each item is picked in the focus state when it's clicked, so focus comes back to it after the screen it opens
-		EmberAvatar(
-			user = state.user,
-			onClick = { focus.pick(EmberMenuItem.AVATAR, actions::switchUser) },
+		Row(
+			horizontalArrangement = Arrangement.spacedBy(WordmarkGap),
+			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
 				.align(Alignment.CenterStart)
-				.padding(start = EmberDimens.Margin)
-				.focusRequester(focus.menu(EmberMenuItem.AVATAR)),
-		)
+				.padding(start = EmberDimens.Margin),
+		) {
+			LookWordmark(wordmark = R.drawable.ember_wordmark, height = WordmarkHeight)
+
+			// Each item is picked in the focus state when it's clicked, so focus comes back to it after the screen it
+			// opens
+			EmberAvatar(
+				user = state.user,
+				onClick = { focus.pick(EmberMenuItem.AVATAR, actions::switchUser) },
+				modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.AVATAR)),
+			)
+		}
 
 		EmberMenuMiddle(
 			entries = entries,
@@ -117,7 +124,7 @@ internal fun EmberMenu(
 				.padding(end = EmberDimens.Margin),
 		) {
 			EmberMenuIcon(
-				icon = R.drawable.ic_settings,
+				icon = R.drawable.ember_ic_settings,
 				description = stringResource(R.string.lbl_settings),
 				onClick = { focus.pick(EmberMenuItem.SETTINGS, actions::openSettings) },
 				modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.SETTINGS)),
@@ -168,6 +175,8 @@ private fun BoxScope.EmberMenuMiddle(
 }
 
 private val ClockGap = 16.dp
+private val WordmarkHeight = 22.dp
+private val WordmarkGap = 24.dp
 
 private val EmberMenuEntry.label: Int
 	get() = when (this) {
@@ -257,7 +266,7 @@ private fun EmberMenuIcon(
 }
 
 /**
- * The user's avatar, or their initial on a red square, with a small caret. It opens the user switcher.
+ * The user's avatar (see [LookAvatar]) on a red rounded square, with a small caret. It opens the user switcher.
  */
 @Composable
 private fun EmberAvatar(
@@ -266,8 +275,6 @@ private fun EmberAvatar(
 	modifier: Modifier = Modifier,
 ) {
 	var focused by remember { mutableStateOf(false) }
-	val avatar = user?.avatar
-	var failed by remember(avatar) { mutableStateOf(false) }
 
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(CaretGap),
@@ -276,8 +283,9 @@ private fun EmberAvatar(
 			.onFocusChanged { focused = it.isFocused }
 			.emberClickable(onClick),
 	) {
-		Box(
-			contentAlignment = Alignment.Center,
+		LookAvatar(
+			user = user,
+			size = EmberDimens.AvatarSize,
 			modifier = Modifier
 				.size(EmberDimens.AvatarSize)
 				.drawWithContent {
@@ -286,22 +294,7 @@ private fun EmberAvatar(
 				}
 				.clip(RoundedCornerShape(EmberDimens.AvatarRadius))
 				.background(EmberColors.Accent),
-		) {
-			Text(
-				text = user?.name?.firstOrNull()?.uppercase().orEmpty(),
-				style = EmberText.Avatar,
-			)
-
-			if (avatar != null && !failed) {
-				LookImage(
-					image = avatar,
-					size = DpSize(EmberDimens.AvatarSize, EmberDimens.AvatarSize),
-					modifier = Modifier.fillMaxSize(),
-					contentDescription = user?.name,
-					onError = { failed = true },
-				)
-			}
-		}
+		)
 
 		Image(
 			painter = painterResource(R.drawable.ember_ic_caret),

@@ -62,6 +62,14 @@ internal object NocturneSizes {
 	val Avatar = 28.dp
 
 	/**
+	 * The wordmark at the top left of the hero, level with the avatar in the rail, and the larger one over a message
+	 * or while the page loads.
+	 */
+	val Wordmark = 18.dp
+	val WordmarkTop = 29.dp
+	val WordmarkLarge = 32.dp
+
+	/**
 	 * Where the hero texts and the rows start.
 	 */
 	val ContentStart = 76.dp
@@ -158,12 +166,6 @@ internal object NocturneText {
 	)
 
 	val Menu = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-	val Avatar = TextStyle(
-		fontFamily = LookFonts.Inter,
-		fontWeight = FontWeight.Medium,
-		fontSize = 13.sp,
-		color = Color.White,
-	)
 	val Clock = TextStyle(fontFamily = LookFonts.Inter, fontSize = 14.sp, color = NocturneColors.TextSecondary)
 	val Message = TextStyle(fontFamily = LookFonts.Inter, fontSize = 16.sp, color = NocturneColors.TextSecondary)
 }

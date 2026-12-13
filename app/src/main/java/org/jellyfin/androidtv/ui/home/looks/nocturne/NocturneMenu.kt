@@ -29,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -39,7 +40,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,9 +51,9 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
+import org.jellyfin.androidtv.ui.home.looks.shared.LookAvatar
 import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
-import org.jellyfin.androidtv.util.locale
 
 private val MenuItemShape = RoundedCornerShape(3.dp)
 
@@ -103,7 +103,14 @@ internal fun NocturneMenu(
 			open = open,
 			onClick = actions::switchUser,
 		) {
-			NocturneAvatar(user)
+			LookAvatar(
+				user = user,
+				size = NocturneSizes.Avatar,
+				modifier = Modifier
+					.size(NocturneSizes.Avatar)
+					.clip(CircleShape)
+					.background(NocturneColors.AccentDeep),
+			)
 		}
 		NocturneMenuItem(
 			label = stringResource(R.string.nocturne_my_stuff),
@@ -269,25 +276,5 @@ private fun NocturneMenuItem(
 				)
 			}
 		}
-	}
-}
-
-/**
- * The user as a purple circle with their initial.
- */
-@Composable
-private fun NocturneAvatar(user: LookUser?) {
-	val locale = LocalContext.current.locale
-
-	Box(
-		contentAlignment = Alignment.Center,
-		modifier = Modifier
-			.size(NocturneSizes.Avatar)
-			.background(NocturneColors.AccentDeep, CircleShape),
-	) {
-		Text(
-			text = user?.name?.take(1)?.uppercase(locale).orEmpty(),
-			style = NocturneText.Avatar,
-		)
 	}
 }

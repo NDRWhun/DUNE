@@ -37,10 +37,10 @@ object SampleLookData {
 	private const val STILL_ASPECT_RATIO = 16f / 9f
 	private const val EPISODE_MINUTES = 48
 
+	// Without an avatar on the server, like most users: the looks show an illustrated one
 	val user = LookUser(
 		id = id("user"),
 		name = "Robin",
-		avatar = image(id("user"), ImageType.PRIMARY, "R"),
 	)
 
 	val moviesLibrary = library("Movies", CollectionType.MOVIES)
