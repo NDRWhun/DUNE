@@ -1,11 +1,13 @@
 package org.jellyfin.androidtv.ui.home.looks.lumina
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
+import io.kotest.matchers.shouldBe
 import org.jellyfin.androidtv.ui.home.looks.shared.LookScreenshotTest
 import org.jellyfin.androidtv.ui.home.looks.shared.NoLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
@@ -93,6 +95,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	@Test
 	fun backFromDetails() {
 		var shown by mutableStateOf(true)
+		var left = 0
 		capture(
 			name = "lumina_back_from_details",
 			prepare = {
@@ -108,10 +111,14 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 			val savedStates = rememberSaveableStateHolder()
 			if (shown) {
 				savedStates.SaveableStateProvider("home") {
+					DisposableEffect(Unit) { onDispose { left++ } }
 					LuminaHome(SampleLookData.state, NoLookActions)
 				}
 			}
 		}
+
+		// The home really left the composition in between, so its focus came back from the saved state
+		left shouldBe 1
 	}
 
 	/**
