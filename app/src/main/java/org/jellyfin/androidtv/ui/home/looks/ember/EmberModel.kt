@@ -9,6 +9,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRowKind
 import org.jellyfin.androidtv.ui.home.looks.shared.hasNewEpisodes
 import org.jellyfin.androidtv.ui.home.looks.shared.isRecentlyAdded
+import org.jellyfin.androidtv.ui.home.looks.shared.isWide
 import org.jellyfin.androidtv.ui.home.looks.shared.standardRows
 import org.jellyfin.androidtv.ui.home.looks.shared.topTenIds
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
@@ -292,12 +293,13 @@ internal val LookItem.emberWideImageShowsTitle: Boolean
 	get() = images.landscapeShowsTitle && emberWideImage == images.landscape
 
 /**
- * The poster of a tile, which shows the title. An episode whose series has no poster has its own picture in its
- * place: a still from the episode, without the title. The tile then shows the title instead, like a title without
- * a poster.
+ * The poster of a tile, which shows the title. Two pictures without the title can come in its place: an episode
+ * whose series has no poster has its own picture there, a still from the episode, and a video without a poster, like
+ * a home video, has a frame of it as its primary image. Both are wider than tall ([isWide]). The tile then shows the
+ * title instead, like a title without a poster.
  */
 internal val LookItem.emberPoster: JellyfinImage?
-	get() = images.poster?.takeUnless { kind == BaseItemKind.EPISODE && it.item == id }
+	get() = images.poster?.takeUnless { it.isWide || (kind == BaseItemKind.EPISODE && it.item == id) }
 
 /**
  * What a tile shows besides its title: the Top 10 rank before it, and the badges while it is expanded.

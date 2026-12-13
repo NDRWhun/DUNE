@@ -265,6 +265,23 @@ class EmberModelTests : FunSpec({
 		item("Movie").copy(images = LookImages(primary = moviePoster, poster = moviePoster)).emberPoster shouldBe moviePoster
 	}
 
+	test("A picture wider than tall is not a poster") {
+		fun primary(item: UUID, aspectRatio: Float?) =
+			JellyfinImage(item, JellyfinImageSource.ITEM, ImageType.PRIMARY, item.toString(), null, aspectRatio, null)
+
+		// A home video without a poster has a frame of it as its primary image
+		val video = item("Home video", BaseItemKind.VIDEO)
+		val frame = primary(video.id, 16f / 9)
+		video.copy(images = LookImages(primary = frame, poster = frame, landscape = frame)).emberPoster shouldBe null
+
+		val movie = item("Movie")
+		val poster = primary(movie.id, 2f / 3)
+		movie.copy(images = LookImages(primary = poster, poster = poster)).emberPoster shouldBe poster
+		// Without its aspect ratio, a primary image counts as a poster
+		val unknown = primary(movie.id, null)
+		movie.copy(images = LookImages(primary = unknown, poster = unknown)).emberPoster shouldBe unknown
+	}
+
 	test("The rank 10 gets a wider box than the single digits") {
 		emberNumeralWidth(1) shouldBe EmberDimens.NumeralWidth
 		emberNumeralWidth(9) shouldBe EmberDimens.NumeralWidth
