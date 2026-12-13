@@ -16,6 +16,12 @@ private const val START_FROM = 0.1
 private const val START_UNTIL = 0.5
 
 /**
+ * A video left after this part of its runtime was left in the credits, or near them, so its preview doesn't play
+ * the part before that point.
+ */
+private const val RESUME_UNTIL = 0.85
+
+/**
  * The part of a video a preview plays, as positions in the video.
  */
 data class LookPreviewClip(
@@ -86,15 +92,15 @@ fun lookPreviewClip(video: BaseItemDto, random: Random): LookPreviewClip? = look
 /**
  * The part of a video a preview plays, or null when it has none: without a [runtime], or shorter than 5 minutes.
  *
- * A video watched for at least a minute ([resume] is where it was left) plays the 30 seconds before that point.
- * Others play 30 seconds from a random point between 10% and 50% of the runtime, a new one for every preview.
+ * A video watched for at least a minute and left before 85% of its runtime ([resume] is where it was left) plays
+ * the 30 seconds before that point. Others, also those left in the credits, play 30 seconds from a random point
+ * between 10% and 50% of the runtime, a new one for every preview.
  */
 fun lookPreviewClip(runtime: Duration?, resume: Duration?, random: Random): LookPreviewClip? {
 	if (runtime == null || runtime < LookPreviewClip.MIN_RUNTIME) return null
 
-	val resumeAt = resume?.coerceAtMost(runtime)
-	if (resumeAt != null && resumeAt >= LookPreviewClip.MIN_RESUME) {
-		return LookPreviewClip(start = resumeAt - LookPreviewClip.LENGTH, end = resumeAt)
+	if (resume != null && resume >= LookPreviewClip.MIN_RESUME && resume < runtime * RESUME_UNTIL) {
+		return LookPreviewClip(start = resume - LookPreviewClip.LENGTH, end = resume)
 	}
 
 	val start = runtime * (START_FROM + (START_UNTIL - START_FROM) * random.nextDouble())

@@ -83,9 +83,13 @@ class LookPreviewClipTests : FunSpec({
 		clip.start.inWholeSeconds shouldBe 10.minutes.inWholeSeconds
 	}
 
-	test("A resume point after the end is taken as the end") {
-		lookPreviewClip(10.minutes, resume = 12.minutes, FixedRandom(0.0)) shouldBe
-			LookPreviewClip(start = 9.minutes + 30.seconds, end = 10.minutes)
+	test("A video left near its end, in the credits, or after it plays from a random point") {
+		lookPreviewClip(100.minutes, resume = 84.minutes, FixedRandom(0.0)) shouldBe
+			LookPreviewClip(start = 83.minutes + 30.seconds, end = 84.minutes)
+		for (resume in listOf(85.minutes, 97.minutes, 120.minutes)) {
+			lookPreviewClip(100.minutes, resume = resume, FixedRandom(0.0)).shouldNotBeNull()
+				.start.inWholeSeconds shouldBe 10.minutes.inWholeSeconds
+		}
 	}
 
 	test("No preview without a runtime, or shorter than 5 minutes") {
