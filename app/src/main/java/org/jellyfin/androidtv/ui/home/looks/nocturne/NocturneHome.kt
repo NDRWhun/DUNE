@@ -111,6 +111,9 @@ fun NocturneHome(
 			)
 		},
 	) {
+		// When the page finishes loading while the menu is open, focus stays in the menu
+		val menuOpen = drawerState.currentValue == DrawerValue.Open
+
 		Box(modifier = Modifier.fillMaxSize()) {
 			when {
 				// Wait for the hero, so the page doesn't start with the rows and move them down when it comes
@@ -119,6 +122,7 @@ fun NocturneHome(
 					rows = rows,
 					page = page,
 					menu = menu,
+					menuOpen = menuOpen,
 					actions = actions,
 				)
 
@@ -127,6 +131,7 @@ fun NocturneHome(
 					onRetry = actions::retry,
 					page = page,
 					menu = menu,
+					menuOpen = menuOpen,
 				)
 
 				!state.loading -> NocturneMessage(
@@ -134,6 +139,7 @@ fun NocturneHome(
 					onRetry = actions::retry,
 					page = page,
 					menu = menu,
+					menuOpen = menuOpen,
 				)
 			}
 
@@ -163,6 +169,7 @@ private fun NocturneList(
 	rows: List<LookRow>,
 	page: FocusRequester,
 	menu: FocusRequester,
+	menuOpen: Boolean,
 	actions: HomeLookActions,
 ) {
 	val hasHero = hero.isNotEmpty()
@@ -184,7 +191,7 @@ private fun NocturneList(
 		}
 	}
 
-	InitialFocus(page)
+	InitialFocus(page, ready = !menuOpen && !hasFocus)
 	LookBackHandler(enabled = hasFocus) {
 		if (focusedIndex == 0) {
 			menu.tryRequestFocus()
@@ -247,11 +254,12 @@ private fun NocturneMessage(
 	onRetry: () -> Unit,
 	page: FocusRequester,
 	menu: FocusRequester,
+	menuOpen: Boolean,
 ) {
 	val button = remember { FocusRequester() }
 	var hasFocus by remember { mutableStateOf(false) }
 
-	InitialFocus(button)
+	InitialFocus(button, ready = !menuOpen && !hasFocus)
 	LookBackHandler(enabled = hasFocus) { menu.tryRequestFocus() }
 
 	Column(

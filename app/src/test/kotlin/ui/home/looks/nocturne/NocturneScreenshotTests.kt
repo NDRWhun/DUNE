@@ -39,11 +39,11 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 	}
 
 	@Composable
-	private fun home(state: HomeLooksState = SampleLookData.state) = NocturneHome(state, NoLookActions)
+	private fun Home(state: HomeLooksState = SampleLookData.state) = NocturneHome(state, NoLookActions)
 
 	@Test
 	fun defaultState() = capture("nocturne_default", prepare = { assertFocused(PLAY) }) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -54,12 +54,12 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(HOME)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
 	fun firstRow() = capture("nocturne_first_row", prepare = { press(Key.DirectionDown) }) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -70,12 +70,12 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			press(Key.DirectionRight, times = 3)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
 	fun lowerRow() = capture("nocturne_lower_row", prepare = { press(Key.DirectionDown, times = 3) }) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -86,7 +86,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(GO_TO_SERIES)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -98,7 +98,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(PLAY)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -111,7 +111,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(HOME)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -125,7 +125,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(GO_TO_SERIES)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -137,7 +137,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(PLAY)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
@@ -150,17 +150,17 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(HOME)
 		},
 	) {
-		home()
+		Home()
 	}
 
 	@Test
 	fun titlesWithoutLogo() = capture("nocturne_no_logo") {
-		home(SampleLookData.state.copy(featured = listOf(SampleLookData.shows[7], SampleLookData.movies[10])))
+		Home(SampleLookData.state.copy(featured = listOf(SampleLookData.shows[7], SampleLookData.movies[10])))
 	}
 
 	@Test
 	fun withoutHero() = capture("nocturne_no_hero") {
-		home(SampleLookData.state.copy(featured = emptyList()))
+		Home(SampleLookData.state.copy(featured = emptyList()))
 	}
 
 	@Test
@@ -171,16 +171,16 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			assertFocused(HOME)
 		},
 	) {
-		home(SampleLookData.state.copy(featured = emptyList()))
+		Home(SampleLookData.state.copy(featured = emptyList()))
 	}
 
 	@Test
 	fun loadingState() = capture("nocturne_loading") {
-		home(SampleLookData.loadingState)
+		Home(SampleLookData.loadingState)
 	}
 
 	@Test
 	fun failedState() = capture("nocturne_failed", prepare = { assertFocused(RETRY) }) {
-		home(SampleLookData.failedState)
+		Home(SampleLookData.failedState)
 	}
 }
