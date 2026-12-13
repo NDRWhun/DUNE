@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -38,6 +40,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
@@ -67,6 +70,18 @@ internal class EmberFocus {
 	var area by mutableStateOf(EmberFocusArea.NONE)
 
 	/**
+	 * Whether the content has focus right now. It isn't state: it is read while the content changes, to know
+	 * whether the content had focus before that change.
+	 */
+	var contentFocused = false
+
+	/**
+	 * How many changes of the content are being checked for lost focus. A change that comes while one is checked
+	 * is checked as well.
+	 */
+	var contentChecks = 0
+
+	/**
 	 * The menu item of a page.
 	 */
 	fun menu(page: EmberPage): FocusRequester = pages.getValue(page)
@@ -86,6 +101,7 @@ internal fun EmberMenu(
 ) {
 	val entries = remember(state.libraries) { emberMenuEntries(state.libraries) }
 	val scope = rememberCoroutineScope()
+	val focusManager = LocalFocusManager.current
 
 	Box(
 		modifier = Modifier
@@ -95,13 +111,13 @@ internal fun EmberMenu(
 			.onFocusChanged { if (it.hasFocus) focus.area = EmberFocusArea.MENU }
 			// Down goes to the current title of the focused row, not to whichever tile is under the menu item. Focus
 			// moves on the next frame: a page picked with OK right before swaps in its rows then, and focus would be
-			// lost on the old ones.
+			// lost on the old ones. When that title can't take focus, Down moves on as usual.
 			.onPreviewKeyEvent { event ->
 				val down = event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown
 				if (down) {
 					scope.launch {
 						withFrameNanos { }
-						focus.content.awaitRequestFocus()
+						if (!focus.content.awaitRequestFocus()) focusManager.moveFocus(FocusDirection.Down)
 					}
 				}
 				down
@@ -123,14 +139,17 @@ internal fun EmberMenu(
 		) {
 			EmberMenuIcon(R.drawable.ember_ic_search, stringResource(R.string.lbl_search), actions::openSearch)
 
+			// Keyed, so an item keeps focus when the items before it change (the libraries finished loading)
 			entries.forEach { entry ->
-				val target = entry.page
-				EmberPill(
-					text = stringResource(entry.label),
-					selected = target == page,
-					onClick = { if (target == null) actions.openLiveTv() else onSelectPage(target) },
-					modifier = if (target == null) Modifier else Modifier.focusRequester(focus.menu(target)),
-				)
+				key(entry) {
+					val target = entry.page
+					EmberPill(
+						text = stringResource(entry.label),
+						selected = target == page,
+						onClick = { if (target == null) actions.openLiveTv() else onSelectPage(target) },
+						modifier = if (target == null) Modifier else Modifier.focusRequester(focus.menu(target)),
+					)
+				}
 			}
 		}
 

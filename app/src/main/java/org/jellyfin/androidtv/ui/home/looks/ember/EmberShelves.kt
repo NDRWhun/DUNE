@@ -81,6 +81,12 @@ internal class EmberShelvesState(val list: LazyListState) {
 		private set
 
 	/**
+	 * The position of the active row, for when that row leaves the page: the row that takes its place becomes
+	 * the active one.
+	 */
+	private var activeIndex by mutableIntStateOf(0)
+
+	/**
 	 * The current title of each row, the one that has focus or had it last, by its key: it stays the current one
 	 * when the row reloads in another order.
 	 */
@@ -119,10 +125,11 @@ internal class EmberShelvesState(val list: LazyListState) {
 	}
 
 	/**
-	 * The active row, or the first row when the active one went away.
+	 * The active row, or the row in its place when the active one went away.
 	 */
 	fun activeKey(shelves: List<EmberShelf>): String? =
-		activeKey?.takeIf { key -> shelves.any { it.key == key } } ?: shelves.firstOrNull()?.key
+		activeKey?.takeIf { key -> shelves.any { it.key == key } }
+			?: shelves.getOrNull(activeIndex.coerceAtMost(shelves.lastIndex))?.key
 
 	/**
 	 * Whether the first title of the first row is the current one.
@@ -132,8 +139,9 @@ internal class EmberShelvesState(val list: LazyListState) {
 		return activeKey(shelves) == first.key && index(first) == 0
 	}
 
-	fun onFocused(shelf: EmberShelf, index: Int) {
+	fun onFocused(shelf: EmberShelf, row: Int, index: Int) {
 		activeKey = shelf.key
+		activeIndex = row
 		currentIndexes[shelf.key] = index
 		shelf.itemKeys.getOrNull(index)?.let { currentKeys[shelf.key] = it }
 	}
@@ -143,7 +151,7 @@ internal class EmberShelvesState(val list: LazyListState) {
 	 */
 	suspend fun goToTop(shelves: List<EmberShelf>): Boolean {
 		val first = shelves.firstOrNull() ?: return false
-		onFocused(first, 0)
+		onFocused(first, row = 0, index = 0)
 		resets++
 		list.scrollToItem(0)
 		// The first row scrolls to its first title too, see KeepCurrentVisible
@@ -153,6 +161,7 @@ internal class EmberShelvesState(val list: LazyListState) {
 	companion object {
 		private const val TOP_FOCUS_FRAMES = 30
 		private const val ACTIVE = "active"
+		private const val ACTIVE_INDEX = "activeIndex"
 		private const val KEY = "key:"
 		private const val INDEX = "index:"
 
@@ -160,6 +169,7 @@ internal class EmberShelvesState(val list: LazyListState) {
 			save = { state: EmberShelvesState ->
 				buildMap<String, Any?> {
 					state.activeKey?.let { put(ACTIVE, it) }
+					put(ACTIVE_INDEX, state.activeIndex)
 					state.currentKeys.forEach { (row, key) -> put(KEY + row, key) }
 					state.currentIndexes.forEach { (row, index) -> put(INDEX + row, index) }
 				}
@@ -167,6 +177,7 @@ internal class EmberShelvesState(val list: LazyListState) {
 			restore = { saved ->
 				EmberShelvesState(list).apply {
 					activeKey = saved[ACTIVE] as? String
+					activeIndex = saved[ACTIVE_INDEX] as? Int ?: 0
 					saved.forEach { (name, value) ->
 						when {
 							name.startsWith(KEY) && value is String -> currentKeys[name.removePrefix(KEY)] = value
@@ -221,7 +232,7 @@ private class EmberRows(
 		if (row.index == 0 && item == 0) add(state.firstTile)
 	}
 
-	fun onFocused(row: EmberRowFocus, item: Int) = state.onFocused(row.shelf, item)
+	fun onFocused(row: EmberRowFocus, item: Int) = state.onFocused(row.shelf, row.index, item)
 
 	/**
 	 * Up and Down go to the current title of the row above or below (or up to the menu), so every row keeps its

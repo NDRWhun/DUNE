@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -23,6 +24,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
@@ -30,6 +33,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.InitialFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.LookBackHandler
+import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 
 /**
@@ -58,6 +62,7 @@ fun EmberHome(
 
 	// The first title gets focus once the page has something to focus, unless the user already moved
 	InitialFocus(focus.content, ready = status != EmberPageStatus.LOADING && focus.area == EmberFocusArea.NONE)
+	KeepContentFocus(shelves, status, page, focus)
 	EmberBackHandler(page, shelves, shelvesState, focus, onHomePage = { selectedPage = EmberPage.HOME })
 
 	Box(
@@ -69,7 +74,10 @@ fun EmberHome(
 			modifier = Modifier
 				.fillMaxSize()
 				.padding(top = EmberDimens.ContentTop)
-				.onFocusChanged { if (it.hasFocus) focus.area = EmberFocusArea.CONTENT }
+				.onFocusChanged {
+					focus.contentFocused = it.hasFocus
+					if (it.hasFocus) focus.area = EmberFocusArea.CONTENT
+				}
 				.focusGroup(),
 		) {
 			when (status) {
@@ -96,6 +104,40 @@ fun EmberHome(
 			actions = actions,
 			onSelectPage = { selectedPage = it },
 		)
+	}
+}
+
+/**
+ * Keeps focus when the content changes under it: a reload that takes away the focused title or its row (after
+ * watching it to the end), or Try again that swaps the message for grey rows while the page loads. Focus would
+ * be left nowhere, or jump to the top left corner. It goes to the title that takes the place instead, or to the
+ * menu while there is nothing to focus.
+ */
+@Composable
+private fun KeepContentFocus(
+	shelves: List<EmberShelf>,
+	status: EmberPageStatus,
+	page: EmberPage,
+	focus: EmberFocus,
+) {
+	val lifecycle = LocalLifecycleOwner.current.lifecycle
+	// Read while composing the change, before it is applied
+	val hadFocus = focus.contentFocused || focus.contentChecks > 0
+
+	LaunchedEffect(shelves, status) {
+		if (!hadFocus) return@LaunchedEffect
+		focus.contentChecks++
+		try {
+			withFrameNanos { }
+			// Not while the screen goes away, for example to open a title
+			val lost = !focus.contentFocused && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+			if (lost) {
+				val placed = status != EmberPageStatus.LOADING && focus.content.awaitRequestFocus()
+				if (!placed) focus.menu(page).tryRequestFocus()
+			}
+		} finally {
+			focus.contentChecks--
+		}
 	}
 }
 
