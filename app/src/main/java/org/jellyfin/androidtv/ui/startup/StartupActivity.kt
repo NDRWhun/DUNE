@@ -100,7 +100,7 @@ class StartupActivity : FragmentActivity() {
 	private val splashDuration = 1000L // 1 second
 
 	override fun onCreate(savedInstanceState: Bundle?) {
-		applyTheme()
+		applyTheme(recreate = false)
 
 		super.onCreate(savedInstanceState)
 

@@ -113,7 +113,7 @@ class MainActivity : FragmentActivity() {
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
-		applyTheme()
+		applyTheme(recreate = false)
 
 		super.onCreate(savedInstanceState)
 
