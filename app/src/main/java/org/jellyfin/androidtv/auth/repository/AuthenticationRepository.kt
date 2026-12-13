@@ -59,6 +59,7 @@ class AuthenticationRepositoryImpl(
 	private val userApiClient: ApiClient,
 	private val authenticationPreferences: AuthenticationPreferences,
 	private val defaultDeviceInfo: DeviceInfo,
+	private val serverLogout: ServerLogout,
 	private val imageHelper: ImageHelper
 ) : AuthenticationRepository, KoinComponent {
 	override fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState> {
@@ -197,12 +198,15 @@ class AuthenticationRepositoryImpl(
 	}
 
 	override fun logout(user: User): Boolean {
-		val authStoreUser = authenticationStore
-			.getUser(user.serverId, user.id)
-			?.copy(accessToken = null)
+		val storedUser = authenticationStore.getUser(user.serverId, user.id) ?: return false
+		if (!authenticationStore.putUser(user.serverId, user.id, storedUser.copy(accessToken = null))) return false
 
-		return if (authStoreUser != null) authenticationStore.putUser(user.serverId, user.id, authStoreUser)
-		else false
+		// Sign out on the server too
+		authenticationStore.getServer(user.serverId)?.let { server ->
+			serverLogout.logout(server.address, user.id, storedUser.accessToken)
+		}
+
+		return true
 	}
 
 

@@ -23,6 +23,7 @@ import org.jellyfin.androidtv.auth.model.PendingQuickConnectState
 import org.jellyfin.androidtv.auth.model.PrivateUser
 import org.jellyfin.androidtv.auth.model.Server
 import org.jellyfin.androidtv.auth.repository.AuthenticationRepositoryImpl
+import org.jellyfin.androidtv.auth.repository.ServerLogout
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.ServerRepositoryImpl
 import org.jellyfin.androidtv.auth.repository.SessionRepositoryImpl
@@ -45,7 +46,8 @@ class ServerSignInTests : FunSpec({
 	val authenticationStore = AuthenticationStore(context, mockk(relaxed = true))
 	val authenticationPreferences = AuthenticationPreferences(context)
 	val telemetryPreferences = TelemetryPreferences(context)
-	val serverRepository = ServerRepositoryImpl(ServerTestEnvironment.jellyfin, authenticationStore)
+	val serverLogout = ServerLogout(ServerTestEnvironment.jellyfin, ServerTestEnvironment.deviceInfo, telemetryPreferences)
+	val serverRepository = ServerRepositoryImpl(ServerTestEnvironment.jellyfin, authenticationStore, serverLogout)
 	// The API client of the signed in user, which the session repository sets up
 	val userApiClient = ServerTestEnvironment.jellyfin.createApi()
 	val sessionRepository = SessionRepositoryImpl(
@@ -65,6 +67,7 @@ class ServerSignInTests : FunSpec({
 		userApiClient = userApiClient,
 		authenticationPreferences = authenticationPreferences,
 		defaultDeviceInfo = ServerTestEnvironment.deviceInfo,
+		serverLogout = serverLogout,
 		imageHelper = mockk(relaxed = true),
 	)
 

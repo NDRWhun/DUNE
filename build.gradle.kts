@@ -8,6 +8,29 @@ plugins {
 buildscript {
 	dependencies {
 		classpath(libs.kotlin.gradle)
+
+		// The build tools' own libraries, see dependencyFixes below
+		constraints {
+			for (fix in libs.bundles.dependency.fixes.get()) {
+				add("classpath", "${fix.module}:${fix.versionConstraint.requiredVersion}")
+			}
+		}
+	}
+}
+
+// Minimum versions for libraries that come in through other dependencies, the build tools and lint, with known
+// vulnerabilities fixed: the dependency-fixes bundle in gradle/libs.versions.toml. As constraints they only raise
+// versions, and only of libraries that are in the dependency graph anyway. CI checks every resolved dependency for
+// known vulnerabilities (the dependencies job in .github/workflows/build.yml).
+val dependencyFixes = libs.bundles.dependency.fixes.get().map { "${it.module}:${it.versionConstraint.requiredVersion}" }
+
+allprojects {
+	val constraintHandler = dependencies.constraints
+
+	configurations.configureEach {
+		if (isCanBeDeclared) {
+			for (fix in dependencyFixes) dependencyConstraints.add(constraintHandler.create(fix))
+		}
 	}
 }
 

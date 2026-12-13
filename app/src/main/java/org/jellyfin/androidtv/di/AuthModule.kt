@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.di
 import org.jellyfin.androidtv.auth.AccountManagerMigration
 import org.jellyfin.androidtv.auth.repository.AuthenticationRepository
 import org.jellyfin.androidtv.auth.repository.AuthenticationRepositoryImpl
+import org.jellyfin.androidtv.auth.repository.ServerLogout
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.ServerRepositoryImpl
 import org.jellyfin.androidtv.auth.repository.ServerUserRepository
@@ -17,6 +18,7 @@ val authModule = module {
 	single { AccountManagerMigration(get()) }
 	single { AuthenticationStore(get(), get()) }
 	single { AuthenticationPreferences(get()) }
+	single { ServerLogout(get(), get(defaultDeviceInfo), get()) }
 
 	single<AuthenticationRepository> {
 		AuthenticationRepositoryImpl(
@@ -26,11 +28,12 @@ val authModule = module {
 			userApiClient = get(),
 		authenticationPreferences = get(),
 			defaultDeviceInfo = get(defaultDeviceInfo),
+			serverLogout = get(),
 			imageHelper = get()
 		)
 	}
-	single<ServerRepository> { ServerRepositoryImpl(get(), get()) }
-	single<ServerUserRepository> { ServerUserRepositoryImpl(get(), get()) }
+	single<ServerRepository> { ServerRepositoryImpl(get(), get(), get()) }
+	single<ServerUserRepository> { ServerUserRepositoryImpl(get(), get(), get()) }
 	single<SessionRepository> {
 		SessionRepositoryImpl(get(), get(), get(), get(), get(defaultDeviceInfo), get(), get(), get())
 	}

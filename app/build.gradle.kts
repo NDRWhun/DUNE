@@ -51,8 +51,9 @@ android {
 		targetCompatibility = JavaVersion.VERSION_21
 	}
 
-	// Release signing key. CI passes it in through environment variables (see .github/workflows/build.yml):
-	// DUNE_KEYSTORE_FILE, DUNE_KEYSTORE_PASSWORD and optionally DUNE_KEY_ALIAS. Without them, release builds stay unsigned.
+	// Release signing key, for local builds: the environment variables DUNE_KEYSTORE_FILE, DUNE_KEYSTORE_PASSWORD and
+	// optionally DUNE_KEY_ALIAS. Without them, release builds stay unsigned. CI builds unsigned APKs, and its release
+	// job signs them outside Gradle with the same settings (.github/scripts/sign-apk.sh).
 	signingConfigs {
 		val keystoreFile = project.getProperty("dune.keystore.file")
 		if (keystoreFile != null) {
@@ -216,6 +217,8 @@ dependencies {
 	implementation(libs.androidx.cardview)
 	implementation(libs.androidx.startup)
 	implementation(libs.bundles.androidx.compose)
+	// Compose's tooling, with the activity Android Studio uses to run previews, only in debug builds
+	debugImplementation(libs.androidx.compose.ui.tooling)
 	implementation(libs.androidx.compose.material)
 	implementation(libs.androidx.compose.material.icons.core)
 	implementation(libs.androidx.compose.material3)

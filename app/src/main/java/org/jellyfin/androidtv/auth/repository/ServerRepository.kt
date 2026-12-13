@@ -62,6 +62,7 @@ interface ServerRepository {
 class ServerRepositoryImpl(
 	private val jellyfin: Jellyfin,
 	private val authenticationStore: AuthenticationStore,
+	private val serverLogout: ServerLogout,
 ) : ServerRepository {
 	// State
 	private val _storedServers = MutableStateFlow(emptyList<Server>())
@@ -229,8 +230,16 @@ class ServerRepositoryImpl(
 	}
 
 	override suspend fun deleteServer(server: UUID): Boolean {
+		val storedServer = authenticationStore.getServer(server)
 		val success = authenticationStore.removeServer(server)
-		if (success) loadStoredServers()
+		if (success) {
+			// Sign out the server's users on the server too
+			if (storedServer != null) {
+				for ((userId, user) in storedServer.users) serverLogout.logout(storedServer.address, userId, user.accessToken)
+			}
+
+			loadStoredServers()
+		}
 		return success
 	}
 
