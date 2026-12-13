@@ -213,11 +213,11 @@ public class VideoManager {
     /**
      * libass-android 0.3.0 cached up to 1024 glyphs and a quarter of the heap limit (in MB) of rendered
      * bitmaps. Later versions default to larger caches, so pass these limits to keep the memory use the
-     * same. The last value (0) keeps rendering subtitles at full size.
+     * same. The 0 keeps rendering subtitles at full size, and false keeps their animations.
      */
     private static AssHandlerConfig createAssHandlerConfig() {
         int bitmapCacheSizeMb = (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024) / 4);
-        return new AssHandlerConfig(1024, bitmapCacheSizeMb, 0);
+        return new AssHandlerConfig(1024, bitmapCacheSizeMb, 0, false);
     }
 
     /**
