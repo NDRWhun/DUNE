@@ -22,8 +22,8 @@ import androidx.lifecycle.Lifecycle;
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.auth.repository.UserRepository;
 import org.jellyfin.androidtv.util.Utils;
+import org.jellyfin.androidtv.util.apiclient.RemoteSubtitleRequests;
 import org.jellyfin.sdk.api.client.ApiClient;
-import org.jellyfin.sdk.api.client.util.AuthorizationHeaderBuilder;
 import org.jellyfin.sdk.model.api.BaseItemDto;
 import org.jellyfin.sdk.model.api.MediaStream;
 import org.json.JSONArray;
@@ -35,19 +35,13 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import kotlin.Lazy;
-import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Call;
 import okhttp3.Callback;
 import timber.log.Timber;
 
 public class SubtitleManagementPopup {
-    private static final String JELLYFIN_SEARCH_ENDPOINT_TEMPLATE = "/Items/%s/RemoteSearch/Subtitles/%s";
-    private static final String JELLYFIN_DOWNLOAD_ENDPOINT_TEMPLATE = "/Items/%s/RemoteSearch/Subtitles/%s";
-    private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
-
     private PopupWindow mPopup;
     private View mAnchorView;
     private Lifecycle mLifecycle;
@@ -220,20 +214,10 @@ public class SubtitleManagementPopup {
 
             Timber.tag("SubtitleManagement").i("Searching subtitles: %s", jsonParams.toString());
 
-            String endpoint = String.format(JELLYFIN_SEARCH_ENDPOINT_TEMPLATE, itemId, languageCode);
             ApiClient apiClient = api.getValue();
-            String fullUrl = apiClient.getBaseUrl() + endpoint;
+            Request request = RemoteSubtitleRequests.search(apiClient, mBaseItem.getId(), languageCode);
 
-            Timber.tag("SubtitleManagement").i("Requesting: %s", fullUrl);
-
-            String authHeader = "MediaBrowser Client=\"" + apiClient.getClientInfo().getName() + "\", Device=\"" + apiClient.getDeviceInfo().getName() + "\", DeviceId=\"" + apiClient.getDeviceInfo().getId() + "\", Version=\"" + apiClient.getClientInfo().getVersion() + "\", Token=\"" + apiClient.getAccessToken() + "\"";
-
-            Request request = new Request.Builder()
-                    .url(fullUrl)
-                    .addHeader("Authorization", authHeader)
-                    .addHeader("X-Emby-Authorization", authHeader)
-                    .get()
-                    .build();
+            Timber.tag("SubtitleManagement").i("Requesting: %s", request.url());
 
             httpClient.newCall(request).enqueue(new Callback() {
                 @Override
@@ -305,21 +289,10 @@ public class SubtitleManagementPopup {
             Timber.tag("SubtitleManagement").i("Downloading subtitle: %s", jsonParams.toString());
 
             String subtitleId = jsonParams.optString("SubtitleId");
-            String endpoint = String.format(JELLYFIN_DOWNLOAD_ENDPOINT_TEMPLATE, itemId, subtitleId);
             ApiClient apiClient = api.getValue();
-            String fullUrl = apiClient.getBaseUrl() + endpoint;
+            Request request = RemoteSubtitleRequests.download(apiClient, mBaseItem.getId(), subtitleId, jsonParams.toString());
 
-            Timber.tag("SubtitleManagement").i("Requesting: %s with body: %s", fullUrl, jsonParams.toString());
-
-            String authHeader = "MediaBrowser Client=\"" + apiClient.getClientInfo().getName() + "\", Device=\"" + apiClient.getDeviceInfo().getName() + "\", DeviceId=\"" + apiClient.getDeviceInfo().getId() + "\", Version=\"" + apiClient.getClientInfo().getVersion() + "\", Token=\"" + apiClient.getAccessToken() + "\"";
-
-            RequestBody body = RequestBody.create(jsonParams.toString(), JSON_MEDIA_TYPE);
-            Request request = new Request.Builder()
-                    .url(fullUrl)
-                    .addHeader("Authorization", authHeader)
-                    .addHeader("X-Emby-Authorization", authHeader)
-                    .post(body)
-                    .build();
+            Timber.tag("SubtitleManagement").i("Requesting: %s with body: %s", request.url(), jsonParams.toString());
 
             httpClient.newCall(request).enqueue(new Callback() {
                 @Override
