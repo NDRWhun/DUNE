@@ -15,6 +15,7 @@ import org.jellyfin.androidtv.preference.constant.NextUpBehavior
 import org.jellyfin.androidtv.preference.constant.RatingType
 import org.jellyfin.androidtv.preference.constant.RefreshRateSwitchingBehavior
 import org.jellyfin.androidtv.preference.constant.SkipDuration
+import org.jellyfin.androidtv.preference.constant.StillWatchingBehavior
 import org.jellyfin.androidtv.preference.constant.SubtitleLanguage
 import org.jellyfin.androidtv.preference.UserPreferences.Companion.screensaverInAppEnabled
 import org.jellyfin.androidtv.preference.constant.AudioLanguage
@@ -128,6 +129,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Default: 15000ms (15 seconds)
 		 */
 		var playerControlsHideDuration = intPreference("pref_player_controls_hide_duration", 15_000)
+
+		/**
+		 * Skip back or forward with left and right while the player controls are hidden
+		 */
+		var dpadSkipWhenHidden = booleanPreference("dpad_skip_when_hidden", true)
+
 		/**
 		 * Duration in seconds to subtract from resume time
 		 */
@@ -137,6 +144,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Enable cinema mode
 		 */
 		var cinemaModeEnabled = booleanPreference("pref_enable_cinema_mode", true)
+
+		/**
+		 * Ask "Are you still watching?" after a number of episodes or some time without a key press
+		 */
+		var stillWatchingBehavior = enumPreference("enable_still_watching", StillWatchingBehavior.DISABLED)
 
 		/* Playback - Video */
 		/**
@@ -253,6 +265,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Enable series thumbnails in home screen rows
 		 */
 		var seriesThumbnailsEnabled = booleanPreference("pref_enable_series_thumbnails", true)
+
+		/**
+		 * Maximum days since last watch to show an item in next up.
+		 * Set to 0 to disable (no cutoff).
+		 */
+		var homeNextUpMaxDays = intPreference("home_next_up_max_days", 0)
 
 		/**
 		 * Enable thumbnails in GoogleTV Launcher

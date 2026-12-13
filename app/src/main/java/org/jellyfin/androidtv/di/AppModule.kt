@@ -40,6 +40,7 @@ import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.nextup.NextUpViewModel
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepositoryImpl
+import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingViewModel
 import org.jellyfin.androidtv.ui.search.SearchFragmentDelegate
 import org.jellyfin.androidtv.ui.search.SearchRepository
 import org.jellyfin.androidtv.ui.search.SearchRepositoryImpl
@@ -51,6 +52,7 @@ import org.jellyfin.androidtv.ui.home.carousel.CarouselViewModel
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksRepository
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksRepositoryImpl
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksViewModel
+import org.jellyfin.androidtv.util.AppUpdater
 import org.jellyfin.androidtv.util.KeyProcessor
 import org.jellyfin.androidtv.util.MarkdownRenderer
 import org.jellyfin.androidtv.util.PlaybackHelper
@@ -177,6 +179,7 @@ val appModule = module {
 	viewModel { UserLoginViewModel(get(), get(), get(), get(defaultDeviceInfo)) }
 	viewModel { ServerAddViewModel(get()) }
 	viewModel { NextUpViewModel(get(), get(), get()) }
+	viewModel { StillWatchingViewModel(get(), get(), get(), get()) }
 	viewModel { PictureViewerViewModel(get()) }
 	viewModel { ScreensaverViewModel(get()) }
 	viewModel { SearchViewModel(get()) }
@@ -197,6 +200,7 @@ val appModule = module {
 	}
 
 	single { MarkdownRenderer(get()) }
+	single { AppUpdater(androidContext()) }
 	single { ItemLauncher() }
 	single { KeyProcessor() }
 	single { ReportingHelper(get(), get()) }

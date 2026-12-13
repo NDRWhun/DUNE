@@ -6,10 +6,9 @@ package org.jellyfin.androidtv.util
 sealed class UpdateResult {
     /**
      * An update is available.
-     * @property version The version string of the available update.
-     * @property downloadUrl The URL to download the update from.
+     * @property release The newer release, with its notes and APK.
      */
-    data class UpdateAvailable(val version: String, val downloadUrl: String) : UpdateResult()
+    data class UpdateAvailable(val release: AppRelease) : UpdateResult()
 
     /**
      * No update is available - the current version is up to date.

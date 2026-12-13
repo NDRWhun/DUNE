@@ -14,6 +14,7 @@ import org.jellyfin.sdk.model.api.ImageType
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.jellyfin.androidtv.preference.UserPreferences
+import kotlin.math.roundToInt
 
 import org.jellyfin.androidtv.util.ImagePreloader
 
@@ -29,25 +30,31 @@ class UserViewCardPresenter(
 		fun setItem(rowItem: BaseRowItem?) {
 			val baseItem = rowItem?.baseItem
 
-			// Load image
+			// Set size
+			val cardWidth = if (small) 133 else 224
+			val cardHeight = if (small) 75 else 126
+			cardView.setMainImageDimensions(cardWidth, cardHeight)
+
+			// Load image at the size it is shown at in pixels, scaled by the image quality setting. The row zooms the
+			// focused card by card_scale_focus (CardPresenter turns that zoom off, this presenter doesn't), so use the
+			// zoomed size to keep the focused card sharp.
+			val focusScale = cardView.resources.getFraction(R.fraction.card_scale_focus, 1, 1)
+			val imageParams = cardView.mainImageView.layoutParams
+			val imageWidth = imageHelper.getCardImageSize((imageParams.width * focusScale).roundToInt())
+			val imageHeight = imageHelper.getCardImageSize((imageParams.height * focusScale).roundToInt())
 			val image = baseItem?.itemImages[ImageType.PRIMARY]
 			cardView.mainImageView.load(
-				url = image?.let(imageHelper::getImageUrl),
+				url = image?.let { imageHelper.getImageUrl(it, imageWidth, imageHeight) },
 				blurHash = image?.blurHash,
 				placeholder = ContextCompat.getDrawable(cardView.context, R.drawable.tile_land_folder),
 				aspectRatio = ImageHelper.ASPECT_RATIO_16_9,
 				blurHashResolution = 32,
+				imageWidth = imageWidth,
+				imageHeight = imageHeight,
 			)
 
 			// Set title
 			cardView.setTitleText(rowItem?.getName(cardView.context))
-
-			// Set size
-			if (small) {
-				cardView.setMainImageDimensions(133, 75)
-			} else {
-				cardView.setMainImageDimensions(224, 126)
-			}
 		}
 	}
 

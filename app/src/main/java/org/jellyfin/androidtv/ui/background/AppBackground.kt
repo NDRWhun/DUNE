@@ -104,24 +104,26 @@ private fun loadThemeBackground(context: Context): BackgroundResult {
 	}
 }
 
-private suspend fun extractColorsFromBitmap(imageBitmap: ImageBitmap): ExtractedColors {
+private suspend fun extractColorsFromBitmap(imageBitmap: ImageBitmap, smallCopy: Bitmap?): ExtractedColors {
 	return withContext(Dispatchers.Default) {
 		try {
-			// Palette only needs a small image, so scale the backdrop down before reading it instead of copying it at
-			// full size first (a 4K backdrop is 33 MB per copy). Hardware bitmaps can't be read or scaled in software,
-			// so they still need one temporary copy.
-			val bitmap = imageBitmap.asAndroidBitmap()
+			// Palette only needs a small image: use the small copy of the backdrop when there is one. Otherwise scale
+			// the backdrop down before reading it instead of copying it at full size first (a 1080p backdrop is 8 MB
+			// per copy). Hardware bitmaps can't be read or scaled in software, so they then still need one temporary
+			// copy.
+			val backdrop = imageBitmap.asAndroidBitmap()
+			val bitmap = smallCopy ?: backdrop
 			val readableBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE)
 				checkNotNull(bitmap.copy(Bitmap.Config.ARGB_8888, false))
 			else bitmap
 
 			val scaledBitmap = if (readableBitmap.width > 200 || readableBitmap.height > 200)
-				readableBitmap.scale(200, 200, false).also { if (readableBitmap !== bitmap) readableBitmap.recycle() }
+				readableBitmap.scale(200, 200, false).also { if (readableBitmap !== backdrop) readableBitmap.recycle() }
 			else readableBitmap
 
 			val palette = Palette.from(scaledBitmap).generate()
 			// Never recycle the backdrop itself, it is still on screen
-			if (scaledBitmap !== bitmap) scaledBitmap.recycle()
+			if (scaledBitmap !== backdrop) scaledBitmap.recycle()
 
 			val vibrant = palette.vibrantSwatch
 			val darkVibrant = palette.darkVibrantSwatch
@@ -215,8 +217,11 @@ fun AppBackground() {
 			delay(600)
 			val background = currentBackground
 			if (background != null) {
+				// Pick the colours from a small copy decoded from the cached file, instead of copying the whole backdrop
+				// out of graphics memory
+				val smallCopy = backgroundService.loadSmallCopy(background, 200)
 				try {
-					val extracted = extractColorsFromBitmap(background)
+					val extracted = extractColorsFromBitmap(background, smallCopy)
 					primaryColor = extracted.primary
 					secondaryColor = extracted.secondary
 					tertiaryColor = extracted.tertiary
