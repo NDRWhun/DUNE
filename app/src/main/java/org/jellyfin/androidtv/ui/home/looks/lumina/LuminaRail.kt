@@ -50,8 +50,8 @@ import org.jellyfin.sdk.model.api.CollectionType
 private const val RAIL_SCRIM_MILLIS = 250
 
 /**
- * The left rail: the user's avatar at the top, then Search, Home, Live, Movies, Series and Watchlist in the
- * middle, and Settings at the bottom. It is a slim column of icons until focus moves onto it, then it opens
+ * The left rail: the user's avatar at the top, then Search, Home, Live, Movies, Series, Watchlist and Settings
+ * in the middle. It is a slim column of icons until focus moves onto it, then it opens
  * with labels (see [LuminaRailScrim] for the scrim behind it). Focus that enters the rail lands on Home, and
  * Right goes back to where focus was on the page.
  *
@@ -140,17 +140,14 @@ internal fun LuminaRail(
 				onClick = actions::openFavorites,
 				modifier = toPage,
 			)
+			LuminaRailItem(
+				icon = R.drawable.lumina_ic_settings,
+				label = stringResource(R.string.lbl_settings),
+				open = open,
+				onClick = actions::openSettings,
+				modifier = toPage,
+			)
 		}
-
-		LuminaRailItem(
-			icon = R.drawable.lumina_ic_settings,
-			label = stringResource(R.string.lbl_settings),
-			open = open,
-			onClick = actions::openSettings,
-			modifier = toPage
-				.align(Alignment.BottomStart)
-				.padding(bottom = 20.dp),
-		)
 	}
 }
 
@@ -188,11 +185,12 @@ private fun LuminaRailItem(
 		colors = railItemColors(current),
 		scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
 	) {
+		// No padding at the end: the closed rail only has room for the icon
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
 				.fillMaxSize()
-				.padding(start = 12.dp, end = 16.dp),
+				.padding(start = 12.dp),
 		) {
 			Icon(
 				painter = painterResource(icon),
@@ -201,7 +199,13 @@ private fun LuminaRailItem(
 			)
 			if (open) {
 				Spacer(modifier = Modifier.width(16.dp))
-				Text(text = label, style = LuminaText.Rail, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				Text(
+					text = label,
+					style = LuminaText.Rail,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					modifier = Modifier.padding(end = 16.dp),
+				)
 			}
 		}
 	}
@@ -231,12 +235,18 @@ private fun LuminaRailUser(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
 				.fillMaxSize()
-				.padding(start = 6.dp, end = 16.dp),
+				.padding(start = 6.dp),
 		) {
 			LuminaAvatar(user = user, modifier = Modifier.size(LuminaSizes.Avatar))
 			if (open && user != null) {
 				Spacer(modifier = Modifier.width(12.dp))
-				Text(text = user.name, style = LuminaText.Rail, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				Text(
+					text = user.name,
+					style = LuminaText.Rail,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					modifier = Modifier.padding(end = 16.dp),
+				)
 			}
 		}
 	}
