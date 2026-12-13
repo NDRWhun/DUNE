@@ -12,6 +12,7 @@ name: Build
 # These checks fail the run when they find something, and a release is only published when they pass too:
 # - lint: issues in lint's Security category, which android-lint.xml makes errors. Its other findings only
 #   report, and its reports are kept on the run's page.
+# - dependencies: OSV-Scanner on every resolved library and Gradle plugin, from lock files written for the scan
 #
 # The APK is built unsigned, so test APKs can't be installed as they are. Only the release job, which runs for
 # v* tags in the "release" environment, gets the signing key: it signs the APK the build job made with
@@ -243,10 +244,86 @@ jobs:
           print("Lint found no issues in its Security category")
           EOF
 
+  dependencies:
+    name: Check the dependencies for known vulnerabilities
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OSV_SCANNER_VERSION: 2.7.1
+      # SHA-256 of osv-scanner_linux_amd64, from osv-scanner_SHA256SUMS of that release
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Write every resolved dependency into lock files
+        run: ./gradlew --init-script .github/scripts/lock-dependencies.init.gradle.kts resolveAndLockAll --write-locks
+
+      - name: Install OSV-Scanner
+        run: |
+          curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+
+      # The log names each vulnerable library, its version, the vulnerability IDs and the fixed versions. To fix
+      # one, raise the library in the dependency-fixes bundle of gradle/libs.versions.toml (or update whatever
+      # brings it in). A vulnerability without a fixed version can go into osv-scanner.toml for a while.
+      - name: Scan the lock files
+        run: |
+          # Every lock file is in Gradle's format, also settings-gradle.lockfile, whose name OSV-Scanner doesn't know
+          lockfiles=()
+          while IFS= read -r file; do lockfiles+=(--lockfile "gradle.lockfile:$file"); done < <(
+            find . -path ./.git -prune -o -type f -name '*gradle.lockfile' -print | sort
+          )
+          if [ "${#lockfiles[@]}" -eq 0 ]; then
+            echo "::error::No lock files were written, so there is nothing to scan."
+            exit 1
+          fi
+          config=()
+          if [ -f osv-scanner.toml ]; then config=(--config osv-scanner.toml); fi
+
+          results="$RUNNER_TEMP/osv-results.json"
+          status=0
+          "$RUNNER_TEMP/osv-scanner" scan source "${config[@]}" --format json --output "$results" "${lockfiles[@]}" || status=$?
+          # 0: nothing found, 1: vulnerabilities found, anything else: the scan failed
+          if [ "$status" -gt 1 ]; then
+            echo "::error::OSV-Scanner failed with exit code $status."
+            exit "$status"
+          fi
+
+          jq -r --arg workspace "$GITHUB_WORKSPACE/" '
+            [.results[]? | (.source.path | ltrimstr($workspace)) as $file | .packages[]? |
+              select((.groups // []) | length > 0) | . as $p |
+              {
+                package: "\($p.package.name) \($p.package.version)",
+                file: $file,
+                ids: [$p.groups[].ids[0]],
+                fixed: [$p.vulnerabilities[]?.affected[]? | select(.package.name == $p.package.name) |
+                  .ranges[]?.events[]? | .fixed // empty] | unique
+              }
+            ] | group_by(.package + (.ids | join(" "))) | .[] |
+            "::error::\(.[0].package): \(.[0].ids | join(", ")). " +
+            (if (.[0].fixed | length) > 0 then "Fixed in \(.[0].fixed | join(", "))" else "No fixed version" end) +
+            " (\(map(.file) | unique | join(", ")))"
+          ' "$results"
+          if [ "$status" -eq 1 ]; then exit 1; fi
+          echo "OSV-Scanner found no known vulnerabilities in the dependencies"
+
   release:
     name: Sign and publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, checks, lint]
+    needs: [build, checks, lint, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The signing key's secrets are this environment's secrets (Settings > Environments > release)
