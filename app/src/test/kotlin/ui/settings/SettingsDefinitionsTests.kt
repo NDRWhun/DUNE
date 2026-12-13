@@ -181,6 +181,7 @@ private fun SettingsFixture.droppedSettings(): Map<Preference<*>, String> = buil
 private fun SettingsFixture.addedSettings(): Map<Preference<*>, String> = mapOf(
 	UserPreferences.clockBehavior to "The clock of the looks, which no screen could change",
 	userSettings.skipBackLength to "The player reads it, but no screen could change it",
+	UserPreferences.lookVideoPreviews to "The video previews of the looks, new with them",
 )
 
 class SettingsDefinitionsTests : FunSpec({

@@ -44,6 +44,11 @@ internal fun SettingsStores.homePage() = categoryPage(SettingsCategory.HOME) {
 			options = listOf(HomeStyle.EMBER, HomeStyle.LUMINA, HomeStyle.NOCTURNE, HomeStyle.CLASSIC)
 				.map { ChoiceOption(it, res(it.nameRes)) },
 		)
+		toggle(
+			binding = user.bindValue(UserPreferences.lookVideoPreviews),
+			title = res(R.string.pref_look_video_previews),
+			summary = res(R.string.pref_look_video_previews_description),
+		)
 	}
 
 	section(title = res(R.string.look_settings_featured)) {
