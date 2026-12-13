@@ -5,8 +5,13 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -202,3 +207,49 @@ private fun EmberMessage(
 }
 
 private val MessageSpacing = 16.dp
+
+/**
+ * Grey rows in place of the first rows while they load.
+ */
+@Composable
+private fun EmberSkeleton(modifier: Modifier = Modifier) {
+	Column(
+		modifier = modifier
+			.fillMaxSize()
+			.padding(top = EmberDimens.RowTitleTop),
+	) {
+		repeat(SKELETON_ROWS) { row ->
+			Column(modifier = Modifier.height(EmberDimens.RowHeight)) {
+				Box(
+					modifier = Modifier
+						.padding(start = EmberDimens.Margin)
+						.size(SkeletonTitleWidth, SkeletonTitleHeight)
+						.background(EmberColors.Placeholder, SkeletonTitleShape),
+				)
+
+				Row(
+					horizontalArrangement = Arrangement.spacedBy(EmberDimens.TileGap),
+					modifier = Modifier
+						.padding(top = EmberDimens.RowTitleHeight - SkeletonTitleHeight)
+						.wrapContentWidth(Alignment.Start, unbounded = true)
+						.padding(start = EmberDimens.Margin),
+				) {
+					repeat(SKELETON_TILES) { tile ->
+						val width = if (row == 0 && tile == 0) EmberDimens.ExpandedWidth else EmberDimens.PosterWidth
+						Box(
+							modifier = Modifier
+								.size(width, EmberDimens.TileHeight)
+								.background(EmberColors.Placeholder, EmberTileShape),
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+private const val SKELETON_ROWS = 2
+private const val SKELETON_TILES = 7
+private val SkeletonTitleWidth = 160.dp
+private val SkeletonTitleHeight = 16.dp
+private val SkeletonTitleShape = RoundedCornerShape(4.dp)

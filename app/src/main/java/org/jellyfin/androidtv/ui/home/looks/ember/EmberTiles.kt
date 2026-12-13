@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,15 +56,6 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.rememberDebounced
-
-/**
- * What a tile shows besides its title: the Top 10 rank before it, and the badges while it is expanded.
- */
-@Immutable
-internal data class EmberTileExtras(
-	val rank: Int? = null,
-	val badges: List<EmberBadge> = emptyList(),
-)
 
 /**
  * A title in a row. It is a 2:3 poster, and grows into a 16:9 tile with the backdrop, the title logo and the
@@ -362,7 +352,7 @@ private fun numeralPath(text: String, typeface: Typeface, box: Size, inset: Floa
 	glyphs.computeBounds(bounds, true)
 	val width = box.width - inset * 2
 	val height = box.height - inset * 2
-	if (bounds.width() <= 0f || bounds.height() <= 0f || width <= 0f || height <= 0f) return Path()
+	if (bounds.isEmpty || width <= 0f || height <= 0f) return Path()
 
 	val scaleY = height / bounds.height()
 	val scaleX = minOf(scaleY, width / bounds.width())

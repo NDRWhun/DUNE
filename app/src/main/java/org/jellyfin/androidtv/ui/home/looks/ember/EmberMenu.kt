@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -54,38 +52,6 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
-
-/**
- * Focus targets the menu and the rows hand focus to, and where focus is.
- */
-@Stable
-internal class EmberFocus {
-	/**
-	 * The current title of the focused row, or the button of a message.
-	 */
-	val content = FocusRequester()
-
-	private val pages = EmberPage.entries.associateWith { FocusRequester() }
-
-	var area by mutableStateOf(EmberFocusArea.NONE)
-
-	/**
-	 * Whether the content has focus right now. It isn't state: it is read while the content changes, to know
-	 * whether the content had focus before that change.
-	 */
-	var contentFocused = false
-
-	/**
-	 * How many changes of the content are being checked for lost focus. A change that comes while one is checked
-	 * is checked as well.
-	 */
-	var contentChecks = 0
-
-	/**
-	 * The menu item of a page.
-	 */
-	fun menu(page: EmberPage): FocusRequester = pages.getValue(page)
-}
 
 /**
  * The menu at the top, always visible: the avatar at the left (it opens the user switcher), the search icon and

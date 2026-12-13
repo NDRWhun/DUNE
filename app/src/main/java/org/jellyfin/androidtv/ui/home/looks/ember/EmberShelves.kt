@@ -1,27 +1,21 @@
 package org.jellyfin.androidtv.ui.home.looks.ember
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -37,7 +31,6 @@ import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -321,7 +314,10 @@ private fun EmberShelfRow(shelf: EmberShelf, index: Int, rows: EmberRows) {
 			.height(EmberDimens.RowHeight),
 	) {
 		Text(
-			text = shelfTitle(shelf),
+			text = when (shelf) {
+				is EmberItemShelf -> lookRowTitle(shelf.row)
+				is EmberLibraryShelf -> stringResource(R.string.lbl_my_media)
+			},
 			style = EmberText.RowTitle,
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,
@@ -335,12 +331,6 @@ private fun EmberShelfRow(shelf: EmberShelf, index: Int, rows: EmberRows) {
 			is EmberLibraryShelf -> EmberLibraryRow(shelf, index, rows)
 		}
 	}
-}
-
-@Composable
-private fun shelfTitle(shelf: EmberShelf): String = when (shelf) {
-	is EmberItemShelf -> lookRowTitle(shelf.row)
-	is EmberLibraryShelf -> stringResource(R.string.lbl_my_media)
 }
 
 @Composable
@@ -488,49 +478,3 @@ private fun PreloadAhead(items: List<LookItem>, current: Int) {
 }
 
 private const val PRELOAD_AHEAD = 2
-
-/**
- * Grey rows in place of the first rows while they load.
- */
-@Composable
-internal fun EmberSkeleton(modifier: Modifier = Modifier) {
-	Column(
-		modifier = modifier
-			.fillMaxSize()
-			.padding(top = EmberDimens.RowTitleTop),
-	) {
-		repeat(SKELETON_ROWS) { row ->
-			Column(modifier = Modifier.height(EmberDimens.RowHeight)) {
-				Box(
-					modifier = Modifier
-						.padding(start = EmberDimens.Margin)
-						.size(SkeletonTitleWidth, SkeletonTitleHeight)
-						.background(EmberColors.Placeholder, SkeletonTitleShape),
-				)
-
-				Row(
-					horizontalArrangement = Arrangement.spacedBy(EmberDimens.TileGap),
-					modifier = Modifier
-						.padding(top = EmberDimens.RowTitleHeight - SkeletonTitleHeight)
-						.wrapContentWidth(Alignment.Start, unbounded = true)
-						.padding(start = EmberDimens.Margin),
-				) {
-					repeat(SKELETON_TILES) { tile ->
-						val width = if (row == 0 && tile == 0) EmberDimens.ExpandedWidth else EmberDimens.PosterWidth
-						Box(
-							modifier = Modifier
-								.size(width, EmberDimens.TileHeight)
-								.background(EmberColors.Placeholder, EmberTileShape),
-						)
-					}
-				}
-			}
-		}
-	}
-}
-
-private const val SKELETON_ROWS = 2
-private const val SKELETON_TILES = 7
-private val SkeletonTitleWidth = 160.dp
-private val SkeletonTitleHeight = 16.dp
-private val SkeletonTitleShape = RoundedCornerShape(4.dp)
