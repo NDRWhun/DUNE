@@ -77,11 +77,7 @@ class PlaybackManager(
 	) = lifecycleOwner.lifecycleScope.launch {
 		if (stream.playSessionId != null && stream.playMethod != PlayMethod.DIRECT_PLAY) {
 			withContext(Dispatchers.IO) {
-				// TODO: endpoint was (accidentally?) removed from OpenAPI spec in 12.0
-				api.delete<Unit>(
-					"/Videos/ActiveEncodings",
-					queryParameters = mapOf("deviceId" to api.deviceInfo.id, "playSessionId" to stream.playSessionId),
-				)
+				stopEncoding(stream)
 			}
 		}
 
@@ -91,7 +87,17 @@ class PlaybackManager(
 		)
 	}
 
-	private suspend fun getVideoStreamInfoInternal(
+	// Stop the server's transcode of the stream, before asking for another one
+	internal suspend fun stopEncoding(stream: StreamInfo) {
+		// TODO: endpoint was (accidentally?) removed from OpenAPI spec in 12.0
+		api.delete<Unit>(
+			"/Videos/ActiveEncodings",
+			queryParameters = mapOf("deviceId" to api.deviceInfo.id, "playSessionId" to stream.playSessionId),
+		)
+	}
+
+	// Internal instead of private so tests can ask a server for stream information without a LifecycleOwner
+	internal suspend fun getVideoStreamInfoInternal(
 		options: VideoOptions,
 		startTimeTicks: Long
 	) = runCatching {

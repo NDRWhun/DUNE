@@ -32,20 +32,13 @@ class ReportingHelper(
 		position: Long,
 		paused: Boolean
 	) {
-		val info = PlaybackStartInfo(
-			itemId = item.id,
-			positionTicks = position,
-			canSeek = (streamInfo.runTimeTicks ?: 0) > 0,
-			isPaused = paused,
-			liveStreamId = streamInfo.mediaSource?.liveStreamId,
-			playSessionId = streamInfo.playSessionId,
-			playMethod = streamInfo.playMethod,
+		val info = createPlaybackStartInfo(
+			item = item,
+			streamInfo = streamInfo,
+			position = position,
+			paused = paused,
 			audioStreamIndex = playbackController?.audioStreamIndex,
 			subtitleStreamIndex = playbackController?.subtitleStreamIndex,
-			isMuted = false,
-			repeatMode = RepeatMode.REPEAT_NONE,
-			playbackOrder = PlaybackOrder.DEFAULT,
-			mediaSourceId = streamInfo.mediaSourceId,
 		)
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
@@ -64,20 +57,13 @@ class ReportingHelper(
 		position: Long,
 		paused: Boolean
 	) {
-		val info = PlaybackProgressInfo(
-			itemId = item.id,
-			positionTicks = position,
-			canSeek = (streamInfo.runTimeTicks ?: 0) > 0,
-			isPaused = paused,
-			liveStreamId = streamInfo.mediaSource?.liveStreamId,
-			playSessionId = streamInfo.playSessionId,
-			playMethod = streamInfo.playMethod,
+		val info = createPlaybackProgressInfo(
+			item = item,
+			streamInfo = streamInfo,
+			position = position,
+			paused = paused,
 			audioStreamIndex = playbackController?.audioStreamIndex,
 			subtitleStreamIndex = playbackController?.subtitleStreamIndex,
-			isMuted = false,
-			repeatMode = RepeatMode.REPEAT_NONE,
-			playbackOrder = PlaybackOrder.DEFAULT,
-			mediaSourceId = streamInfo.mediaSourceId,
 		)
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
@@ -89,14 +75,7 @@ class ReportingHelper(
 	}
 
 	fun reportStopped(lifecycleOwner: LifecycleOwner, item: BaseItemDto, streamInfo: StreamInfo, position: Long?) {
-		val info = PlaybackStopInfo(
-			itemId = item.id,
-			positionTicks = position,
-			mediaSourceId = streamInfo.mediaSourceId,
-			liveStreamId = streamInfo.mediaSource?.liveStreamId,
-			playSessionId = streamInfo.playSessionId,
-			failed = false,
-		)
+		val info = createPlaybackStopInfo(item, streamInfo, position)
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback stopped at $position")
@@ -114,3 +93,60 @@ class ReportingHelper(
 		}
 	}
 }
+
+// The reports are built apart from ReportingHelper, which needs a LifecycleOwner, so tests can send them to a server
+
+internal fun createPlaybackStartInfo(
+	item: BaseItemDto,
+	streamInfo: StreamInfo,
+	position: Long,
+	paused: Boolean,
+	audioStreamIndex: Int?,
+	subtitleStreamIndex: Int?,
+) = PlaybackStartInfo(
+	itemId = item.id,
+	positionTicks = position,
+	canSeek = (streamInfo.runTimeTicks ?: 0) > 0,
+	isPaused = paused,
+	liveStreamId = streamInfo.mediaSource?.liveStreamId,
+	playSessionId = streamInfo.playSessionId,
+	playMethod = streamInfo.playMethod,
+	audioStreamIndex = audioStreamIndex,
+	subtitleStreamIndex = subtitleStreamIndex,
+	isMuted = false,
+	repeatMode = RepeatMode.REPEAT_NONE,
+	playbackOrder = PlaybackOrder.DEFAULT,
+	mediaSourceId = streamInfo.mediaSourceId,
+)
+
+internal fun createPlaybackProgressInfo(
+	item: BaseItemDto,
+	streamInfo: StreamInfo,
+	position: Long,
+	paused: Boolean,
+	audioStreamIndex: Int?,
+	subtitleStreamIndex: Int?,
+) = PlaybackProgressInfo(
+	itemId = item.id,
+	positionTicks = position,
+	canSeek = (streamInfo.runTimeTicks ?: 0) > 0,
+	isPaused = paused,
+	liveStreamId = streamInfo.mediaSource?.liveStreamId,
+	playSessionId = streamInfo.playSessionId,
+	playMethod = streamInfo.playMethod,
+	audioStreamIndex = audioStreamIndex,
+	subtitleStreamIndex = subtitleStreamIndex,
+	isMuted = false,
+	repeatMode = RepeatMode.REPEAT_NONE,
+	playbackOrder = PlaybackOrder.DEFAULT,
+	mediaSourceId = streamInfo.mediaSourceId,
+)
+
+internal fun createPlaybackStopInfo(item: BaseItemDto, streamInfo: StreamInfo, position: Long?) = PlaybackStopInfo(
+	itemId = item.id,
+	positionTicks = position,
+	mediaSourceId = streamInfo.mediaSourceId,
+	liveStreamId = streamInfo.mediaSource?.liveStreamId,
+	playSessionId = streamInfo.playSessionId,
+	failed = false,
+)
