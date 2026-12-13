@@ -206,6 +206,8 @@ dependencies {
 	implementation(libs.androidx.cardview)
 	implementation(libs.androidx.startup)
 	implementation(libs.bundles.androidx.compose)
+	// Compose's tooling, with the activity Android Studio uses to run previews, only in debug builds
+	debugImplementation(libs.androidx.compose.ui.tooling)
 	implementation(libs.androidx.compose.material)
 	implementation(libs.androidx.compose.material.icons.core)
 	implementation(libs.androidx.compose.material3)

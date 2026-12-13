@@ -73,6 +73,7 @@ androidx-compose-material = { module = "androidx.compose.material:material", ver
 androidx-compose-material-icons-core = { module = "androidx.compose.material:material-icons-core", version.ref = "androidx-compose-material-icons" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "androidx-compose-material3" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androidx-compose-ui" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "androidx-compose-ui" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-fragment = { module = "androidx.fragment:fragment-ktx", version.ref = "androidx-fragment" }
@@ -144,7 +145,7 @@ acra = [
 ]
 androidx-compose = [
     "androidx-compose-foundation",
-    "androidx-compose-ui-tooling",
+    "androidx-compose-ui-tooling-preview",
 ]
 androidx-lifecycle = [
     "androidx-lifecycle-process",
