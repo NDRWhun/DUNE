@@ -34,6 +34,19 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		 * How long another screen, like the details of a tile, takes the place of the home.
 		 */
 		private const val AWAY_MILLIS = 1_000L
+
+		/**
+		 * "Continue watching" with each kind of wide picture: an episode still, a movie with only a backdrop and no
+		 * title logo, an episode still of a series without a logo, and a movie with a Thumb image.
+		 */
+		private val tileTitlesState = SampleLookData.state.copy(
+			continueWatching = listOf(
+				SampleLookData.continueWatching[0],
+				SampleLookData.movies[6].copy(progress = 0.6f),
+				SampleLookData.nextUp[1].copy(progress = 0.3f),
+				SampleLookData.movies[0].copy(progress = 0.25f),
+			),
+		)
 	}
 
 	/**
@@ -58,6 +71,16 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	@Test
 	fun rowFocused() = capture("lumina_row_focused", prepare = { press(Key.DirectionDown) }) {
 		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Tiles whose pictures don't show the title get it from the look, over a dark fade: the series logo and "S3:E5"
+	 * on an episode still, the title of a movie with only a backdrop and no logo, and the name of a series without a
+	 * logo and "S4:E1" on an episode still. The movie with a Thumb image shows its own title and stays as it is.
+	 */
+	@Test
+	fun tileTitles() = capture("lumina_tile_titles", prepare = { press(Key.DirectionDown) }) {
+		LuminaHome(tileTitlesState, NoLookActions)
 	}
 
 	/**

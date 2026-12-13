@@ -75,6 +75,18 @@ internal object LuminaSizes {
 	val TileGap = 12.dp
 
 	/**
+	 * The name the look draws on a tile whose picture doesn't show it stays in the lower third of the tile. It
+	 * starts where the progress bar starts, and ends [TileNameBottom] above the bottom edge, or
+	 * [TileNameAboveProgress] above it when the tile has a progress bar.
+	 */
+	val TileNameArea = Tile.height / 3
+	val TileNameStart = 10.dp
+	val TileNameBottom = 8.dp
+	val TileNameAboveProgress = 17.dp
+	val TileLogoWidth = 120.dp
+	val TileLabelGap = 6.dp
+
+	/**
 	 * Where the title of a focused row sits, from the top of the screen.
 	 */
 	val FocusedRowTop = 52.dp
@@ -142,9 +154,21 @@ internal object LuminaText {
 	val TileTitle = TextStyle(
 		fontFamily = Font,
 		fontWeight = FontWeight.Bold,
-		fontSize = 13.sp,
+		fontSize = 14.sp,
+		lineHeight = 16.sp,
 		color = LuminaColors.TextPrimary,
 	)
+
+	/**
+	 * The short label of an episode on its tile, like "S2:E5".
+	 */
+	val TileLabel = TextStyle(
+		fontFamily = Font,
+		fontWeight = FontWeight.Bold,
+		fontSize = 11.sp,
+		color = LuminaColors.TextSecondary,
+	)
+
 	val Badge = TextStyle(
 		fontFamily = Font,
 		fontWeight = FontWeight.Bold,
@@ -158,6 +182,7 @@ internal object LuminaText {
 		fontSize = 14.sp,
 		color = LuminaColors.TextPrimary,
 	)
+
 	/**
 	 * The clock at the top right, with a soft shadow to stay readable over a bright backdrop.
 	 */
@@ -205,6 +230,15 @@ internal object LuminaBrushes {
 		0.3f to LuminaColors.Background,
 		0.55f to LuminaColors.Background.copy(alpha = 0.8f),
 		0.85f to Color.Transparent,
+	)
+
+	/**
+	 * Behind the name the look draws on a tile: a soft fade to dark over the lower half of the tile.
+	 */
+	val TileFade = Brush.verticalGradient(
+		0f to Color.Transparent,
+		0.4f to LuminaColors.Background.copy(alpha = 0.3f),
+		1f to LuminaColors.Background.copy(alpha = 0.85f),
 	)
 }
 

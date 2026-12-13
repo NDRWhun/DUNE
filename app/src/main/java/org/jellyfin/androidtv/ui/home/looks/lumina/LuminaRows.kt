@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -33,10 +34,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
@@ -51,11 +59,17 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRowKind
+import org.jellyfin.androidtv.ui.home.looks.shared.episodeLabel
 import org.jellyfin.androidtv.ui.home.looks.shared.lookRowTitle
 import java.time.LocalDateTime
 
 private const val TILE_FOCUSED_SCALE = 1.08f
 private const val TILE_TYPE = "tile"
+
+/**
+ * How much of a tile, from the bottom, the fade behind its name covers.
+ */
+private const val TILE_FADE_FRACTION = 0.5f
 
 /**
  * The space before the first tile, from the edge of the rail where the rows start.
@@ -168,6 +182,10 @@ private fun LuminaTile(
 	}
 }
 
+/**
+ * What a tile shows: its wide picture, its name when the picture doesn't show it, a badge for new titles and the
+ * progress of a started one.
+ */
 @Composable
 private fun LuminaTileContent(
 	item: LookItem,
@@ -176,6 +194,7 @@ private fun LuminaTileContent(
 	val image = item.images.landscape
 	var imageFailed by remember(image) { mutableStateOf(false) }
 	val badge = remember(item, now) { luminaTileBadge(item, now) }
+	val progress = item.progress?.takeIf { it > 0f }
 
 	Box(modifier = Modifier.fillMaxSize()) {
 		if (image != null && !imageFailed) {
@@ -186,56 +205,154 @@ private fun LuminaTileContent(
 				contentDescription = item.title,
 				onError = { imageFailed = true },
 			)
-		} else {
-			Text(
-				text = item.title,
-				style = LuminaText.TileTitle,
-				textAlign = TextAlign.Center,
-				maxLines = 2,
-				overflow = TextOverflow.Ellipsis,
-				modifier = Modifier
-					.align(Alignment.Center)
-					.padding(12.dp),
-			)
 		}
 
-		if (badge != null) {
-			Text(
-				text = stringResource(
-					when (badge) {
-						LuminaBadge.NEW_EPISODE -> R.string.lumina_new_episode
-						LuminaBadge.NEW_MOVIE -> R.string.lumina_new_movie
-					},
-				),
-				style = LuminaText.Badge,
-				maxLines = 1,
-				modifier = Modifier
-					.align(Alignment.TopStart)
-					.padding(8.dp)
-					.background(LuminaColors.TextPrimary, LuminaShapes.Chip)
-					.padding(horizontal = 5.dp, vertical = 1.dp),
-			)
-		}
-
-		val progress = item.progress
-		if (progress != null && progress > 0f) {
+		// A Thumb image usually shows the title. Backdrops and episode stills don't, and neither does a tile
+		// without a picture, so the look names those tiles itself.
+		if (image == null || imageFailed || !item.images.landscapeShowsTitle) {
 			Box(
 				modifier = Modifier
 					.align(Alignment.BottomStart)
-					.padding(horizontal = 10.dp, vertical = 8.dp)
 					.fillMaxWidth()
-					.height(3.dp)
-					.clip(CircleShape)
-					.background(LuminaColors.ProgressTrack),
-			) {
-				Box(
-					modifier = Modifier
-						.fillMaxWidth(progress.coerceIn(0f, 1f))
-						.fillMaxHeight()
-						.background(LuminaColors.TextPrimary),
-				)
-			}
+					.fillMaxHeight(TILE_FADE_FRACTION)
+					.background(LuminaBrushes.TileFade),
+			)
+			LuminaTileName(
+				item = item,
+				bottom = if (progress != null) LuminaSizes.TileNameAboveProgress else LuminaSizes.TileNameBottom,
+				modifier = Modifier.align(Alignment.BottomStart),
+			)
 		}
+
+		if (badge != null) LuminaTileBadge(badge = badge, modifier = Modifier.align(Alignment.TopStart))
+		if (progress != null) LuminaTileProgress(progress = progress, modifier = Modifier.align(Alignment.BottomStart))
+	}
+}
+
+/**
+ * The name of a tile whose picture doesn't show it: the title logo of the item (for an episode, of its series),
+ * or else its title. An episode adds its short label, like "S2:E5", when there is room for it. The name stays in
+ * the lower third of the tile and ends [bottom] above its bottom edge.
+ */
+@Composable
+private fun LuminaTileName(
+	item: LookItem,
+	bottom: Dp,
+	modifier: Modifier = Modifier,
+) {
+	val logo = item.images.logo
+	var logoFailed by remember(logo) { mutableStateOf(false) }
+	val label = item.episodeLabel()
+	val logoSize = DpSize(LuminaSizes.TileLogoWidth, LuminaSizes.TileNameArea - bottom)
+	val measurePolicy = remember(logoSize.height) { luminaTileNameMeasurePolicy(maxHeight = logoSize.height) }
+
+	Layout(
+		content = {
+			if (logo != null && !logoFailed) {
+				// Requested at the largest size it may take, and as wide as it is drawn, so the label follows it
+				LookImage(
+					image = logo,
+					size = logoSize,
+					modifier = Modifier.sizeIn(maxWidth = logoSize.width, maxHeight = logoSize.height),
+					contentDescription = item.title,
+					contentScale = ContentScale.Fit,
+					alignment = Alignment.BottomStart,
+					onError = { logoFailed = true },
+				)
+			} else {
+				Text(text = item.title, style = LuminaText.TileTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+			}
+
+			if (label != null) Text(text = label, style = LuminaText.TileLabel, maxLines = 1)
+		},
+		measurePolicy = measurePolicy,
+		modifier = modifier.padding(start = LuminaSizes.TileNameStart, end = LuminaSizes.TileNameStart, bottom = bottom),
+	)
+}
+
+/**
+ * Places the name of a tile (the first child) at the bottom left, at most [maxHeight] tall, and the label of an
+ * episode (the second child, if any) right after it on the same baseline. The label is left out when it would
+ * leave less than half of the width to the name.
+ */
+private fun luminaTileNameMeasurePolicy(maxHeight: Dp) = MeasurePolicy { measurables, constraints ->
+	val childConstraints = Constraints(
+		maxWidth = constraints.maxWidth,
+		maxHeight = maxHeight.roundToPx().coerceAtMost(constraints.maxHeight),
+	)
+	val gap = LuminaSizes.TileLabelGap.roundToPx()
+	val label = measurables.getOrNull(1)
+		?.measure(childConstraints)
+		?.takeIf { it.width + gap <= constraints.maxWidth / 2 }
+	val nameWidth = if (label != null) constraints.maxWidth - label.width - gap else constraints.maxWidth
+	val name = measurables.first().measure(childConstraints.copy(maxWidth = nameWidth))
+	val layoutHeight = maxOf(name.height, label?.height ?: 0)
+	val layoutWidth = name.width + (label?.let { gap + it.width } ?: 0)
+
+	layout(layoutWidth, layoutHeight) {
+		val nameY = layoutHeight - name.height
+		name.placeRelative(0, nameY)
+
+		if (label != null) {
+			val nameBaseline = name[LastBaseline]
+			val labelBaseline = label[LastBaseline]
+			// A logo has no baseline: the label then sits at its bottom
+			val labelY = if (nameBaseline != AlignmentLine.Unspecified && labelBaseline != AlignmentLine.Unspecified) {
+				nameY + nameBaseline - labelBaseline
+			} else {
+				layoutHeight - label.height
+			}
+			label.placeRelative(name.width + gap, labelY.coerceIn(0, layoutHeight - label.height))
+		}
+	}
+}
+
+/**
+ * The "New episode" or "New movie" chip in the top left corner of a tile.
+ */
+@Composable
+private fun LuminaTileBadge(
+	badge: LuminaBadge,
+	modifier: Modifier = Modifier,
+) {
+	Text(
+		text = stringResource(
+			when (badge) {
+				LuminaBadge.NEW_EPISODE -> R.string.lumina_new_episode
+				LuminaBadge.NEW_MOVIE -> R.string.lumina_new_movie
+			},
+		),
+		style = LuminaText.Badge,
+		maxLines = 1,
+		modifier = modifier
+			.padding(8.dp)
+			.background(LuminaColors.TextPrimary, LuminaShapes.Chip)
+			.padding(horizontal = 5.dp, vertical = 1.dp),
+	)
+}
+
+/**
+ * The thin progress bar at the bottom of a started title.
+ */
+@Composable
+private fun LuminaTileProgress(
+	progress: Float,
+	modifier: Modifier = Modifier,
+) {
+	Box(
+		modifier = modifier
+			.padding(horizontal = LuminaSizes.TileNameStart, vertical = LuminaSizes.TileNameBottom)
+			.fillMaxWidth()
+			.height(3.dp)
+			.clip(CircleShape)
+			.background(LuminaColors.ProgressTrack),
+	) {
+		Box(
+			modifier = Modifier
+				.fillMaxWidth(progress.coerceIn(0f, 1f))
+				.fillMaxHeight()
+				.background(LuminaColors.TextPrimary),
+		)
 	}
 }
 
