@@ -355,7 +355,7 @@ private fun EmberItemRow(shelf: EmberItemShelf, index: Int, rows: EmberRows) {
 	val rowState = rememberLazyListState()
 	KeepCurrentVisible(rowState, current, rows.state.resets)
 
-	EmberTileRow(rowState) {
+	EmberTileRow(rowState, current = current, active = active) {
 		itemsIndexed(items, key = { _, item -> item.id.toString() }) { itemIndex, item ->
 			val expanded = active && itemIndex == current
 			EmberItemTile(
@@ -454,12 +454,30 @@ private fun EmberProfileRow(shelf: EmberProfileShelf, index: Int, rows: EmberRow
 
 /**
  * A row of tiles that keeps its focused tile at the left margin.
+ *
+ * A row whose focused title grows ([current], while [active]) scrolls to that title by its index. Scrolling by the
+ * distance to the tile, worked out when focus moves, overshoots to the right and springs back: the tile that had
+ * focus shrinks at the same time and pulls the new one further left.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EmberTileRow(state: LazyListState, content: LazyListScope.() -> Unit) {
+private fun EmberTileRow(
+	state: LazyListState,
+	current: Int? = null,
+	active: Boolean = false,
+	content: LazyListScope.() -> Unit,
+) {
 	val density = LocalDensity.current
-	val tilePivot = remember(density) { EmberPivot(with(density) { EmberDimens.Margin.toPx() }) }
+	val tilePivot = remember(density, current != null) {
+		if (current != null) EmberNoScroll else EmberPivot(with(density) { EmberDimens.Margin.toPx() })
+	}
+
+	if (current != null) {
+		val focused by rememberUpdatedState(active)
+		LaunchedEffect(state, current) {
+			if (focused) state.animateScrollToItem(current)
+		}
+	}
 
 	CompositionLocalProvider(LocalBringIntoViewSpec provides tilePivot) {
 		LazyRow(
