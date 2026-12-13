@@ -69,12 +69,14 @@ jobs:
           fetch-depth: 0 # the version is worked out from the tags
           persist-credentials: false
 
+      # Tag builds, which become releases, start from an empty Gradle cache, so nothing that another run saved in
+      # the cache ends up in a release
       - name: Set up Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+          cache: ${{ !startsWith(github.ref, 'refs/tags/') && 'gradle' || '' }}
 
       - name: Work out the version
         id: version
