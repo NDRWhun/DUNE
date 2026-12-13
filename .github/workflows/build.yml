@@ -364,6 +364,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # CodeQL supports Kotlin versions below 2.4.30, so this build uses the newest of those. The APK and the other
+      # jobs keep the project's Kotlin version. Remove this step once CodeQL supports the project's version.
+      # It comes before setting up Java, so the Gradle cache of this job is one of its own, with this Kotlin version.
+      - name: Use a Kotlin version CodeQL supports
+        run: |
+          sed -i -E 's/^kotlin = "[^"]+"/kotlin = "2.4.21"/' gradle/libs.versions.toml
+          grep '^kotlin = ' gradle/libs.versions.toml
+
       - name: Set up Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -379,13 +387,6 @@ jobs:
           languages: java-kotlin
           build-mode: manual
           config-file: ./.github/codeql/codeql-config.yml
-
-      # CodeQL supports Kotlin versions below 2.4.30, so this build uses the newest of those. The APK and the other
-      # jobs keep the project's Kotlin version. Remove this step once CodeQL supports the project's version.
-      - name: Use a Kotlin version CodeQL supports
-        run: |
-          sed -i -E 's/^kotlin = "[^"]+"/kotlin = "2.4.21"/' gradle/libs.versions.toml
-          grep '^kotlin = ' gradle/libs.versions.toml
 
       # CodeQL reads the code while the build compiles it, so Kotlin must compile in Gradle's own process
       - name: Build
