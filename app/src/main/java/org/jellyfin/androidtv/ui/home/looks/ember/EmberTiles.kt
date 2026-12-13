@@ -187,8 +187,9 @@ private const val POSTER_TITLE_LINES = 3
 
 /**
  * The wide picture of an expanded tile (see [emberWideImage]), with the logo at the bottom left and the badges at
- * the bottom right. A title without any picture gets the placeholder color, which covers the title of its poster
- * stand-in: the title shows at the bottom left instead.
+ * the bottom right. A Thumb image shows the title by itself, so it gets no logo. A title without a wide picture,
+ * or whose picture can't be loaded, gets the placeholder color, which covers the title of its poster stand-in:
+ * the title shows at the bottom left instead.
  */
 @Composable
 private fun EmberExpandedArt(
@@ -198,11 +199,14 @@ private fun EmberExpandedArt(
 ) {
 	Box(modifier = modifier) {
 		val wide = item.emberWideImage
-		if (wide != null) {
+		var failed by remember(wide) { mutableStateOf(false) }
+		val shown = wide?.takeUnless { failed }
+		if (shown != null) {
 			LookImage(
-				image = wide,
+				image = shown,
 				size = EmberDimens.ExpandedSize,
 				modifier = Modifier.fillMaxSize(),
+				onError = { failed = true },
 			)
 		} else {
 			Box(
@@ -212,20 +216,22 @@ private fun EmberExpandedArt(
 			)
 		}
 
-		Box(
-			modifier = Modifier
-				.fillMaxSize()
-				.background(TileScrimBrush),
-		)
+		if (shown == null || !item.emberWideImageShowsTitle) {
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.background(TileScrimBrush),
+			)
 
-		LogoOrTitle(
-			item = item,
-			size = EmberDimens.LogoSize,
-			titleStyle = EmberText.TileTitle,
-			modifier = Modifier
-				.align(Alignment.BottomStart)
-				.padding(EmberDimens.LogoInset),
-		)
+			LogoOrTitle(
+				item = item,
+				size = EmberDimens.LogoSize,
+				titleStyle = EmberText.TileTitle,
+				modifier = Modifier
+					.align(Alignment.BottomStart)
+					.padding(EmberDimens.LogoInset),
+			)
+		}
 
 		if (badges.isNotEmpty()) {
 			EmberBadges(

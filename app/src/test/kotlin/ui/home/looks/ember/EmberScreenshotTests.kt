@@ -194,6 +194,29 @@ class EmberScreenshotTests : LookScreenshotTest() {
 		}
 	}
 
+	/**
+	 * Continue watching without backdrops.
+	 */
+	private val withoutBackdrops = SampleLookData.continueWatching.map { item ->
+		item.copy(images = item.images.copy(backdrop = null))
+	}
+
+	/**
+	 * The expanded episode shows its still with the logo of its series.
+	 */
+	@Test
+	fun noBackdrops() = capture("ember_no_backdrops") {
+		EmberHome(SampleLookData.state.copy(continueWatching = withoutBackdrops), NoLookActions)
+	}
+
+	/**
+	 * The expanded movie shows its Thumb image, which has the title already: the tile adds no logo.
+	 */
+	@Test
+	fun thumbTile() = capture("ember_thumb_tile", prepare = { press(Key.DirectionRight) }) {
+		EmberHome(SampleLookData.state.copy(continueWatching = withoutBackdrops), NoLookActions)
+	}
+
 	@Test
 	fun loadingState() = capture("ember_loading") {
 		EmberHome(SampleLookData.loadingState, NoLookActions)

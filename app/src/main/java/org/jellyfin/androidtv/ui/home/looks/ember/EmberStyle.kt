@@ -49,7 +49,7 @@ internal object EmberColors {
 	val NumeralOutline = Color(0xFF6F6F73)
 
 	/**
-	 * The bottom of an expanded tile, behind its logo and badges.
+	 * The bottom of an expanded tile, behind the logo or title it adds to its picture.
 	 */
 	val TileScrim = Color(0x8C000000)
 }

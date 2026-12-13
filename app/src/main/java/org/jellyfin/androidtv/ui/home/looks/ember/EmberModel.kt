@@ -284,6 +284,14 @@ internal val LookItem.emberWideImage: JellyfinImage?
 	get() = images.backdrop ?: images.landscape ?: images.poster
 
 /**
+ * Whether the wide picture of an expanded tile shows the title by itself, so the tile doesn't add the logo or the
+ * title: only a Thumb image does, which the tile shows for a title without a backdrop. Backdrops and episode stills
+ * never show the title, and a poster cropped to the tile mostly loses it.
+ */
+internal val LookItem.emberWideImageShowsTitle: Boolean
+	get() = images.landscapeShowsTitle && emberWideImage == images.landscape
+
+/**
  * What a tile shows besides its title: the Top 10 rank before it, and the badges while it is expanded.
  */
 @Immutable

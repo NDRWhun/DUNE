@@ -227,6 +227,27 @@ class EmberModelTests : FunSpec({
 		movie.emberWideImage shouldBe null
 	}
 
+	test("An expanded tile adds the logo or title, unless it shows a Thumb image") {
+		fun image(item: UUID, type: ImageType) = JellyfinImage(item, JellyfinImageSource.ITEM, type, type.name, null, null, null)
+		val movie = item("Movie")
+		val poster = image(movie.id, ImageType.PRIMARY)
+		val thumb = image(movie.id, ImageType.THUMB)
+		val backdrop = image(movie.id, ImageType.BACKDROP)
+
+		movie.copy(images = LookImages(poster = poster, landscape = thumb)).emberWideImageShowsTitle shouldBe true
+		// The backdrop comes first, and has no title
+		movie.copy(images = LookImages(poster = poster, landscape = thumb, backdrop = backdrop)).emberWideImageShowsTitle shouldBe false
+		// Without a Thumb image, the wide image of a server item is its backdrop
+		movie.copy(images = LookImages(poster = poster, landscape = backdrop, backdrop = backdrop)).emberWideImageShowsTitle shouldBe false
+		movie.copy(images = LookImages(poster = poster)).emberWideImageShowsTitle shouldBe false
+		movie.emberWideImageShowsTitle shouldBe false
+
+		// An episode without a backdrop shows its still
+		val episode = item("Episode", BaseItemKind.EPISODE)
+		val still = image(episode.id, ImageType.PRIMARY)
+		episode.copy(images = LookImages(primary = still, poster = poster, landscape = still)).emberWideImageShowsTitle shouldBe false
+	}
+
 	test("The rank 10 gets a wider box than the single digits") {
 		emberNumeralWidth(1) shouldBe EmberDimens.NumeralWidth
 		emberNumeralWidth(9) shouldBe EmberDimens.NumeralWidth
