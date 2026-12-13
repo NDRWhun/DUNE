@@ -123,7 +123,7 @@
             android:permission="android.permission.GLOBAL_SEARCH" />
 
         <!-- Images of the home screen channels and search suggestions, which the launcher and the system search
-             load without a permission. It only loads server images and the app's own drawables. -->
+             load without a permission. It only loads http(s) and android.resource images. -->
         <provider
             android:name=".integration.provider.ImageProvider"
             android:authorities="${applicationId}.integration.provider.ImageProvider"

@@ -32,7 +32,8 @@ class ImageProvider : ContentProvider() {
 	override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
 
 	override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
-		// Only load what getImageUri is used for: images from the server and the app's own drawables
+		// Only load the kinds of images getImageUri is used for: http(s) URLs (server images) and android.resource URLs
+		// (drawables)
 		val src = uri.getQueryParameter("src")?.toUri()
 			?.takeIf { it.scheme?.lowercase() in SOURCE_SCHEMES }
 			?: throw FileNotFoundException("Unsupported image source")
