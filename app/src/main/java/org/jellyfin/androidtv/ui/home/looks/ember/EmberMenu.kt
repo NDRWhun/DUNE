@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,7 +107,6 @@ internal fun EmberMenu(
 			focus = focus,
 			actions = actions,
 			onSelectPage = onSelectPage,
-			modifier = Modifier.align(Alignment.Center),
 		)
 
 		Row(
@@ -131,18 +131,17 @@ internal fun EmberMenu(
  * The middle of the menu: the search icon, then the pages and Live TV.
  */
 @Composable
-private fun EmberMenuMiddle(
+private fun BoxScope.EmberMenuMiddle(
 	entries: List<EmberMenuEntry>,
 	page: EmberPage,
 	focus: EmberFocus,
 	actions: HomeLookActions,
 	onSelectPage: (EmberPage) -> Unit,
-	modifier: Modifier = Modifier,
 ) {
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(EmberDimens.MenuSpacing),
 		verticalAlignment = Alignment.CenterVertically,
-		modifier = modifier,
+		modifier = Modifier.align(Alignment.Center),
 	) {
 		EmberMenuIcon(
 			icon = R.drawable.ember_ic_search,
