@@ -5,6 +5,7 @@ import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.navigation.ActivityDestinations
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
+import org.jellyfin.androidtv.ui.playback.intro.shouldPlayIntro
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingTracker
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -66,7 +67,11 @@ class PlaybackLauncher(
 				context.startActivity(ActivityDestinations.externalPlayer(context, position?.milliseconds ?: Duration.ZERO))
 
 			} else {
-				val destination = Destinations.videoPlayer(position)
+				// The optional intro plays in front of the player, only here at the start of a new request. Next up, "Are you
+				// still watching?" and the player itself start videos without coming through here, and external players
+				// never get it
+				val intro = shouldPlayIntro(userPreferences[UserPreferences.playIntro], items, itemsPosition)
+				val destination = if (intro) Destinations.playbackIntro(position) else Destinations.videoPlayer(position)
 				navigationRepository.navigate(destination, replace)
 			}
 		}

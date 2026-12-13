@@ -16,6 +16,7 @@ import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment
 import org.jellyfin.androidtv.ui.picture.PictureViewerFragment
 import org.jellyfin.androidtv.ui.playback.AudioNowPlayingFragment
 import org.jellyfin.androidtv.ui.playback.CustomPlaybackOverlayFragment
+import org.jellyfin.androidtv.ui.playback.intro.PlaybackIntroFragment
 import org.jellyfin.androidtv.ui.playback.nextup.NextUpFragment
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingFragment
 import org.jellyfin.androidtv.ui.search.SearchFragment
@@ -110,6 +111,10 @@ object Destinations {
 
 	fun videoPlayer(position: Int?) = fragmentDestination<CustomPlaybackOverlayFragment>(
 		"Position" to (position ?: 0)
+	)
+
+	fun playbackIntro(position: Int?) = fragmentDestination<PlaybackIntroFragment>(
+		PlaybackIntroFragment.ARGUMENT_POSITION to (position ?: 0),
 	)
 
 	fun nextUp(item: UUID) = fragmentDestination<NextUpFragment>(

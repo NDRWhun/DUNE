@@ -81,6 +81,12 @@ class PlaybackPreferencesScreen : OptionsFragment() {
 				bind(userPreferences, UserPreferences.cinemaModeEnabled)
 			}
 
+			checkbox {
+				setTitle(R.string.pref_play_intro)
+				setContent(R.string.pref_play_intro_description)
+				bind(userPreferences, UserPreferences.playIntro)
+			}
+
 			@Suppress("MagicNumber")
 			seekbar {
 				setTitle(R.string.skip_forward_length)

@@ -40,3 +40,5 @@ google-services.json
 *.7z
 *.tar.*
 *.tgz
+# The bundled playback intro is part of the app
+!app/src/main/res/raw/dune_intro.mp4

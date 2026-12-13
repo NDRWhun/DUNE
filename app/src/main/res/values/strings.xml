@@ -364,6 +364,8 @@
     <string name="look_settings_preview_sound_on">Previews play with their sound</string>
     <string name="look_settings_preview_sound_off">Previews play muted</string>
     <string name="look_settings_preview_volume">Preview volume</string>
+    <string name="pref_play_intro">Intro before playback</string>
+    <string name="pref_play_intro_description">Plays a short DUNE intro with sound before a movie or episode starts</string>
     <string name="pref_avatar">Avatar</string>
     <string name="pref_avatar_description">Pick the picture of your profile</string>
     <string name="avatar_title">Choose your avatar</string>

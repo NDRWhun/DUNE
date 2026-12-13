@@ -96,6 +96,11 @@ internal fun SettingsStores.playbackPage(data: SettingsData) = categoryPage(Sett
 			title = res(R.string.lbl_enable_cinema_mode),
 			summary = res(R.string.sum_enable_cinema_mode),
 		)
+		toggle(
+			binding = user.bindValue(UserPreferences.playIntro),
+			title = res(R.string.pref_play_intro),
+			summary = res(R.string.pref_play_intro_description),
+		)
 	}
 
 	section(title = res(R.string.pref_video)) {
