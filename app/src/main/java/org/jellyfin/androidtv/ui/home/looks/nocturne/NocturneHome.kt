@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -35,6 +36,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -218,6 +220,8 @@ private fun NocturneList(
 	var hasFocus by remember { mutableStateOf(false) }
 	// The slides only move on by themselves while the page shows the hero, not under a row
 	val heroShows by remember { derivedStateOf { focus.section.let { it == null || it == HERO_KEY } } }
+	// The open menu shows the user's name where the wordmark is, so the wordmark fades out as the name fades in
+	val wordmarkAlpha by animateFloatAsState(targetValue = if (menuOpen) 0f else 1f, label = "NocturneWordmark")
 
 	fun entry(key: String) = if (key == HERO_KEY) heroEntry else rowEntries.getOrPut(key) { FocusRequester() }
 
@@ -286,7 +290,8 @@ private fun NocturneList(
 							height = NocturneSizes.Wordmark,
 							modifier = Modifier
 								.align(Alignment.TopStart)
-								.padding(start = NocturneSizes.ContentStart, top = NocturneSizes.WordmarkTop),
+								.padding(start = NocturneSizes.ContentStart, top = NocturneSizes.WordmarkTop)
+								.graphicsLayer { alpha = wordmarkAlpha },
 						)
 					}
 				}
