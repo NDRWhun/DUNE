@@ -2,8 +2,10 @@ package org.jellyfin.androidtv.ui.home.looks.shared
 
 import androidx.compose.runtime.Immutable
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
+import org.jellyfin.androidtv.util.apiclient.JellyfinImageSource
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ImageType
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.util.UUID
@@ -177,10 +179,23 @@ data class LookItem(
 	val images: LookImages = LookImages(),
 ) {
 	/**
-	 * The title to show: the series name for episodes, the item name otherwise.
+	 * The title to show, and the name of the item's tile: the series name for episodes, the item name otherwise.
+	 * An episode's own name stays in [name], and [episodeLabel] gives its season and episode, like "S2:E5".
 	 */
 	val title: String
 		get() = if (kind == BaseItemKind.EPISODE && !seriesName.isNullOrBlank()) seriesName else name
+}
+
+/**
+ * The short season and episode label of an episode, like "S2:E5": [season] and [episode] write the two numbers,
+ * like "S2" and "E5", and a missing number is left out. Null for other items and for episodes without numbers.
+ * In a composable, `episodeLabel()` writes them with the app's strings.
+ */
+inline fun LookItem.episodeLabel(season: (Int) -> String, episode: (Int) -> String): String? {
+	if (kind != BaseItemKind.EPISODE) return null
+
+	val parts = listOfNotNull(seasonNumber?.let { season(it) }, episodeNumber?.let { episode(it) })
+	return parts.joinToString(":").ifEmpty { null }
 }
 
 /**
@@ -209,4 +224,17 @@ data class LookImages(
 	 * The title logo, from the item or its series.
 	 */
 	val logo: JellyfinImage? = null,
-)
+) {
+	/**
+	 * Whether the [landscape] image already shows the title, so a wide tile doesn't need to add it. Only a Thumb
+	 * image does, from the item, its parent or its series: it usually carries the title logo. Backdrops and episode
+	 * stills never show the title, and many libraries have no Thumb images, so wide tiles often fall back to them.
+	 */
+	val landscapeShowsTitle: Boolean
+		get() = landscape?.let { it.type == ImageType.THUMB && it.source in TITLE_THUMB_SOURCES } == true
+}
+
+/**
+ * Where a Thumb image that shows the title can come from.
+ */
+private val TITLE_THUMB_SOURCES = setOf(JellyfinImageSource.ITEM, JellyfinImageSource.PARENT, JellyfinImageSource.SERIES)

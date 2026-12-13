@@ -46,7 +46,6 @@ import org.jellyfin.androidtv.ui.startup.fragment.SplashFragment
 import org.jellyfin.androidtv.ui.startup.fragment.StartupToolbarFragment
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
 import org.jellyfin.androidtv.util.applyTheme
-import org.jellyfin.androidtv.util.DeviceUtils
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -94,28 +93,8 @@ class StartupActivity : FragmentActivity() {
 			Toast.makeText(this, R.string.no_network_permissions, Toast.LENGTH_LONG).show()
 			finish()
 		} else {
-			if (!DeviceUtils.isFireTv(this)) {
-				requestOptionalMicrophonePermission()
-			} else {
-				onPermissionsGranted()
-			}
+			onPermissionsGranted()
 		}
-	}
-
-	private val microphonePermissionRequester = registerForActivityResult(
-		ActivityResultContracts.RequestPermission()
-	) { isGranted ->
-		// Microphone permission is optional, so we don't need to do anything special if denied
-		if (isGranted) {
-			Timber.d("Microphone permission granted")
-		} else {
-			Timber.d("Microphone permission denied")
-		}
-		onPermissionsGranted()
-	}
-
-	private fun requestOptionalMicrophonePermission() {
-		microphonePermissionRequester.launch(Manifest.permission.RECORD_AUDIO)
 	}
 
 	private val handler = Handler(Looper.getMainLooper())
