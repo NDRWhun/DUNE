@@ -209,7 +209,9 @@ data class LookImages(
 	 */
 	val primary: JellyfinImage? = null,
 	/**
-	 * A 2:3 poster. For episodes this is the series poster.
+	 * A 2:3 poster: the item's primary image, and for episodes the poster of the series (or season), or else the
+	 * episode's own picture. That isn't always a poster: an episode's own picture is a still, and a video without a
+	 * poster has a frame of it as its primary image. Both are [isWide], and neither shows the title.
 	 */
 	val poster: JellyfinImage? = null,
 	/**
@@ -238,3 +240,11 @@ data class LookImages(
  * Where a Thumb image that shows the title can come from.
  */
 private val TITLE_THUMB_SOURCES = setOf(JellyfinImageSource.ITEM, JellyfinImageSource.PARENT, JellyfinImageSource.SERIES)
+
+/**
+ * Whether the image is wider than tall: an episode still, or a frame of a video that has no poster, which never show
+ * the title. Only an item's own primary image comes with its aspect ratio (see [LookQueries.fields]); an image
+ * without one doesn't count as wide.
+ */
+val JellyfinImage.isWide: Boolean
+	get() = (aspectRatio ?: 0f) > 1f
