@@ -210,23 +210,24 @@ private class EmberRows(
 	val activeKey = state.activeKey(shelves)
 
 	/**
-	 * The focus handling of the title at [item] in [row]. Up and Down go to the current title of the row above or
-	 * below (or up to the menu), so every row keeps its place.
+	 * The requesters of the title at [item] in [row]: its row's (it is the row's current title), the content's (in
+	 * the active row) and the first title's.
 	 */
-	fun tile(row: EmberRowFocus, item: Int): Modifier {
-		var modifier: Modifier = Modifier
+	fun requesters(row: EmberRowFocus, item: Int): List<FocusRequester> = buildList {
 		if (item == row.current) {
-			modifier = modifier.focusRequester(state.requester(row.shelf.key))
-			if (row.shelf.key == activeKey) modifier = modifier.focusRequester(links.content)
+			add(state.requester(row.shelf.key))
+			if (row.shelf.key == activeKey) add(links.content)
 		}
-		if (row.index == 0 && item == 0) modifier = modifier.focusRequester(state.firstTile)
-
-		return modifier
-			.onFocusChanged { if (it.isFocused) state.onFocused(row.shelf, item) }
-			.onKeyEvent { event -> onKey(event, row, item) }
+		if (row.index == 0 && item == 0) add(state.firstTile)
 	}
 
-	private fun onKey(event: KeyEvent, row: EmberRowFocus, item: Int): Boolean {
+	fun onFocused(row: EmberRowFocus, item: Int) = state.onFocused(row.shelf, item)
+
+	/**
+	 * Up and Down go to the current title of the row above or below (or up to the menu), so every row keeps its
+	 * place.
+	 */
+	fun onKey(event: KeyEvent, row: EmberRowFocus, item: Int): Boolean {
 		if (event.type != KeyEventType.KeyDown) return false
 
 		return when (event.key) {
@@ -255,6 +256,15 @@ private data class EmberRowFocus(
 	val index: Int,
 	val current: Int,
 )
+
+/**
+ * The focus handling of the title at [item] in [row].
+ */
+private fun Modifier.emberTileFocus(rows: EmberRows, row: EmberRowFocus, item: Int): Modifier =
+	rows.requesters(row, item)
+		.fold(this) { modifier, requester -> modifier.focusRequester(requester) }
+		.onFocusChanged { if (it.isFocused) rows.onFocused(row, item) }
+		.onKeyEvent { event -> rows.onKey(event, row, item) }
 
 /**
  * The rows of a page. The focused row always sits right under the menu, with its focused title at the left;
@@ -342,7 +352,7 @@ private fun EmberItemRow(shelf: EmberItemShelf, index: Int, rows: EmberRows) {
 				),
 				expanded = expanded,
 				onClick = { rows.actions.openItem(item) },
-				modifier = rows.tile(focus, itemIndex),
+				modifier = Modifier.emberTileFocus(rows, focus, itemIndex),
 			)
 		}
 	}
@@ -372,7 +382,7 @@ private fun EmberLibraryRow(shelf: EmberLibraryShelf, index: Int, rows: EmberRow
 			EmberLibraryTile(
 				library = library,
 				onClick = { rows.actions.openLibrary(library) },
-				modifier = rows.tile(focus, itemIndex),
+				modifier = Modifier.emberTileFocus(rows, focus, itemIndex),
 			)
 		}
 	}

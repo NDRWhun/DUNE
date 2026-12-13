@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -224,6 +225,10 @@ private data class EmberClickElement(val action: () -> Unit) : ModifierNodeEleme
 
 	override fun update(node: EmberClickNode) {
 		node.action = action
+	}
+
+	override fun InspectorInfo.inspectableProperties() {
+		name = "emberClickable"
 	}
 }
 
