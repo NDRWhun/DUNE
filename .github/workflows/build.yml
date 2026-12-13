@@ -176,6 +176,31 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # The test app: the same build as the release, installed next to it as "DUNE Test", to try a change on a TV
+      # before it is released. It is kept with the run, never published.
+      - name: Build the test app
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+        env:
+          JELLYFIN_VERSION: ${{ steps.version.outputs.version }}
+          TEST_KEYSTORE_BASE64: ${{ secrets.DUNE_TEST_KEYSTORE_BASE64 }}
+          DUNE_TEST_KEYSTORE_PASSWORD: ${{ secrets.DUNE_TEST_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$TEST_KEYSTORE_BASE64" ]; then
+            export DUNE_TEST_KEYSTORE_FILE="$RUNNER_TEMP/test.p12"
+            printf '%s' "$TEST_KEYSTORE_BASE64" | base64 -d > "$DUNE_TEST_KEYSTORE_FILE"
+          fi
+          ./gradlew assembleEnhancedCandidate
+          rm -f "$RUNNER_TEMP/test.p12"
+
+      - name: Upload the test app
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Dune-test-${{ steps.version.outputs.version }}
+          path: app/build/outputs/apk/enhanced/candidate/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
   checks:
     name: Run the unit tests and detekt
     needs: wrapper
