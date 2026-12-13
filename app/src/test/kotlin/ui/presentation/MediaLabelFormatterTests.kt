@@ -21,6 +21,7 @@ private fun stream(type: MediaStreamType, width: Int? = null, height: Int? = nul
 	isDefault = true,
 	isForced = false,
 	isHearingImpaired = false,
+	isOriginal = false,
 	isExternal = false,
 	isTextSubtitleStream = false,
 	supportsExternalStream = false,

@@ -1,12 +1,36 @@
 plugins {
+	alias(libs.plugins.android.application) apply false
+	alias(libs.plugins.android.library) apply false
 	alias(libs.plugins.detekt)
 	java
 }
 
 buildscript {
 	dependencies {
-		classpath(libs.android.gradle)
 		classpath(libs.kotlin.gradle)
+
+		// The build tools' own libraries, see dependencyFixes below
+		constraints {
+			for (fix in libs.bundles.dependency.fixes.get()) {
+				add("classpath", "${fix.module}:${fix.versionConstraint.requiredVersion}")
+			}
+		}
+	}
+}
+
+// Minimum versions for libraries that come in through other dependencies, the build tools and lint, with known
+// vulnerabilities fixed: the dependency-fixes bundle in gradle/libs.versions.toml. As constraints they only raise
+// versions, and only of libraries that are in the dependency graph anyway. CI checks every resolved dependency for
+// known vulnerabilities (the dependencies job in .github/workflows/build.yml).
+val dependencyFixes = libs.bundles.dependency.fixes.get().map { "${it.module}:${it.versionConstraint.requiredVersion}" }
+
+allprojects {
+	val constraintHandler = dependencies.constraints
+
+	configurations.configureEach {
+		if (isCanBeDeclared) {
+			for (fix in dependencyFixes) dependencyConstraints.add(constraintHandler.create(fix))
+		}
 	}
 }
 
@@ -16,35 +40,22 @@ java {
 	}
 }
 
-subprojects {
-	// Configure linting
-	apply<io.gitlab.arturbosch.detekt.DetektPlugin>()
-	detekt {
-		buildUponDefaultConfig = true
-		ignoreFailures = true
-		config = files("$rootDir/detekt.yaml")
-		basePath = rootDir.absolutePath
+detekt {
+	buildUponDefaultConfig = true
+	ignoreFailures = true
+	config.setFrom(files("$rootDir/detekt.yaml"))
+	basePath = rootDir.absolutePath
+	parallel = true
 
-		reports {
-			sarif.enabled = true
-		}
-	}
+	source.setFrom(fileTree(projectDir) {
+		include("**/*.kt", "**/*.kts")
+		exclude("**/build/**")
+	})
+}
 
-	// Configure default Kotlin compiler options
-	tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile> {
-		compilerOptions {
-			jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
-		}
-	}
-
-	// Configure default Android options
-	plugins.withType<com.android.build.gradle.BasePlugin> {
-		configure<com.android.build.gradle.BaseExtension> {
-			compileOptions {
-				sourceCompatibility = JavaVersion.VERSION_1_8
-				targetCompatibility = JavaVersion.VERSION_1_8
-			}
-		}
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt> {
+	reports {
+		sarif.required.set(true)
 	}
 }
 

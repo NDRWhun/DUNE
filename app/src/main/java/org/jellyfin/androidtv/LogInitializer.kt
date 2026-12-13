@@ -2,6 +2,7 @@ package org.jellyfin.androidtv
 
 import android.content.Context
 import androidx.startup.Initializer
+import org.jellyfin.androidtv.util.RedactingDebugTree
 import timber.log.Timber
 
 class LogInitializer : Initializer<Unit> {
@@ -19,8 +20,8 @@ class LogInitializer : Initializer<Unit> {
 			}
 		}
 
-		// Initialize the logging library
-		Timber.plant(Timber.DebugTree())
+		// Initialize the logging library, which masks sign-in tokens. This runs before JellyfinApplication.onCreate.
+		Timber.plant(RedactingDebugTree())
 		Timber.i("Debug tree planted")
 	}
 

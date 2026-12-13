@@ -10,9 +10,9 @@ import org.jellyfin.androidtv.data.compat.StreamInfo
 import org.jellyfin.androidtv.data.compat.VideoOptions
 import org.jellyfin.androidtv.util.apiclient.Response
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.extensions.hlsSegmentApi
+import org.jellyfin.sdk.api.client.extensions.delete
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
-import org.jellyfin.sdk.api.client.extensions.videosApi
+import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
@@ -36,7 +36,7 @@ private fun createStreamInfo(
 	if (options.enableDirectPlay && source.supportsDirectPlay) {
 		playMethod = PlayMethod.DIRECT_PLAY
 		container = source.container
-		mediaUrl = api.videosApi.getVideoStreamUrl(
+		mediaUrl = api.videoApi.getVideoStreamUrl(
 			itemId = itemId,
 			mediaSourceId = source.id,
 			static = true,
@@ -77,7 +77,7 @@ class PlaybackManager(
 	) = lifecycleOwner.lifecycleScope.launch {
 		if (stream.playSessionId != null && stream.playMethod != PlayMethod.DIRECT_PLAY) {
 			withContext(Dispatchers.IO) {
-				api.hlsSegmentApi.stopEncodingProcess(api.deviceInfo.id, stream.playSessionId)
+				stopEncoding(stream)
 			}
 		}
 
@@ -87,7 +87,17 @@ class PlaybackManager(
 		)
 	}
 
-	private suspend fun getVideoStreamInfoInternal(
+	// Stop the server's transcode of the stream, before asking for another one
+	internal suspend fun stopEncoding(stream: StreamInfo) {
+		// TODO: endpoint was (accidentally?) removed from OpenAPI spec in 12.0
+		api.delete<Unit>(
+			"/Videos/ActiveEncodings",
+			queryParameters = mapOf("deviceId" to api.deviceInfo.id, "playSessionId" to stream.playSessionId),
+		)
+	}
+
+	// Internal instead of private so tests can ask a server for stream information without a LifecycleOwner
+	internal suspend fun getVideoStreamInfoInternal(
 		options: VideoOptions,
 		startTimeTicks: Long
 	) = runCatching {

@@ -1,11 +1,13 @@
 plugins {
-	id("com.android.library")
-	kotlin("android")
+	alias(libs.plugins.android.library)
 }
 
 android {
 	namespace = "org.jellyfin.playback.media3.session"
-	compileSdk = libs.versions.android.compileSdk.get().toInt()
+
+	compileSdk {
+		fromVersionCatalog(libs.versions.android.compileSdk)
+	}
 
 	defaultConfig {
 		minSdk = libs.versions.android.minSdk.get().toInt()

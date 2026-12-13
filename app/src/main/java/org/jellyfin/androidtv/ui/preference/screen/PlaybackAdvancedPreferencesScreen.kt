@@ -22,7 +22,7 @@ import org.jellyfin.androidtv.ui.preference.dsl.seekbar
 import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.androidtv.util.profile.createDeviceProfileReport
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.extensions.clientLogApi
+import org.jellyfin.sdk.api.client.extensions.systemApi
 import org.koin.android.ext.android.inject
 import timber.log.Timber
 
@@ -159,7 +159,7 @@ class PlaybackAdvancedPreferencesScreen : OptionsFragment() {
 					lifecycleScope.launch {
 						runCatching {
 							withContext(Dispatchers.IO) {
-								api.clientLogApi.logFile(createDeviceProfileReport(context, userPreferences)).content
+								api.systemApi.logFile(createDeviceProfileReport(context, userPreferences)).content
 							}
 						}.fold(
 							onSuccess = { result ->
