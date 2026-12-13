@@ -42,7 +42,7 @@ private val TabLabelMaxWidth = 160.dp
 
 /**
  * The tabs at the top: "For you" and the libraries ([tabs] holds null for "For you"), in a translucent pill.
- * The selected tab is a white pill. Focusing a tab selects it.
+ * The selected tab is a white pill. Focusing a tab selects it. Left from the first tab opens the rail.
  *
  * @param focusBelow where Down goes from the tabs
  */
@@ -80,7 +80,13 @@ internal fun LuminaTabs(
 					onClick = { focusManager.moveFocus(FocusDirection.Down) },
 					modifier = Modifier
 						.then(if (index == selected) Modifier.focusRequester(focus.selectedTab) else Modifier)
-						.focusProperties { down = focusBelow },
+						.focusProperties {
+							down = focusBelow
+							// Left from the first tab opens the rail, and Right from the last one stays there.
+							// Otherwise focus would jump down into the first row, the nearest thing that way.
+							if (index == 0) left = focus.railHome
+							if (index == tabs.lastIndex) right = FocusRequester.Cancel
+						},
 					colors = TabDefaults.pillIndicatorTabColors(
 						contentColor = LuminaColors.TextPrimary,
 						inactiveContentColor = LuminaColors.SmallLabel,

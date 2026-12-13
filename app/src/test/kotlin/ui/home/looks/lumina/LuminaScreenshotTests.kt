@@ -123,6 +123,20 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
+	 * Left from the first tab opens the rail, like Left from PLAY.
+	 */
+	@Test
+	fun tabsLeft() = capture(
+		name = "lumina_tabs_left",
+		prepare = {
+			press(Key.DirectionUp)
+			press(Key.DirectionLeft)
+		},
+	) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
 	 * The Movies tab, with the hero and rows of that library.
 	 */
 	@Test
