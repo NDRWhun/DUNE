@@ -21,9 +21,11 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.AsyncImageView
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
@@ -43,6 +45,7 @@ import org.jellyfin.androidtv.databinding.FragmentServerBinding
 import org.jellyfin.androidtv.ui.ServerButtonView
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.util.MarkdownRenderer
+import org.jellyfin.androidtv.util.UnencryptedConnection
 import org.jellyfin.androidtv.util.showIfNotEmpty
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.koin.android.ext.android.inject
@@ -184,6 +187,16 @@ class ServerFragment : Fragment() {
 			binding.notification.text = getString(R.string.server_setup_incomplete)
 		} else {
 			binding.notification.isGone = true
+
+			// Point out plain HTTP connections to servers outside the local network, unless there is a notification about
+			// the server already
+			viewLifecycleOwner.lifecycleScope.launch {
+				val unencrypted = withContext(Dispatchers.IO) { UnencryptedConnection.isOverInternet(server.address) }
+				if (unencrypted && binding.notification.isGone) {
+					binding.notification.isVisible = true
+					binding.notification.text = getString(R.string.server_unencrypted_connection)
+				}
+			}
 		}
 	}
 
