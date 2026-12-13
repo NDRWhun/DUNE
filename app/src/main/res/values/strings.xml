@@ -333,6 +333,11 @@
         <item quantity="one">%1$d season</item>
         <item quantity="other">%1$d seasons</item>
     </plurals>
+    <string name="ember_menu_shows">Shows</string>
+    <string name="ember_menu_my">My Ember</string>
+    <string name="ember_badge_new_episodes">New episodes</string>
+    <string name="ember_badge_recently_added">Recently added</string>
+    <string name="ember_badge_top_ten">Top 10</string>
     <string name="pref_about_title">About</string>
     <string name="pref_external_player">Use external player</string>
     <string name="pref_next_up_timeout_summary">How long to wait before playing the next item</string>
