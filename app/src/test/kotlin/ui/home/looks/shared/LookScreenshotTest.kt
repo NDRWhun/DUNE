@@ -63,10 +63,10 @@ abstract class LookScreenshotTest {
 				content = content,
 			)
 		}
-		compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
+		advance(SETTLE_MILLIS)
 
 		prepare()
-		compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
+		advance(SETTLE_MILLIS)
 
 		compose.onRoot().captureRoboImage("build/outputs/screenshots/$name.png")
 	}
@@ -77,11 +77,21 @@ abstract class LookScreenshotTest {
 	@OptIn(ExperimentalTestApi::class)
 	protected fun press(key: Key, times: Int = 1) = repeat(times) {
 		compose.onRoot().performKeyInput { pressKey(key) }
-		compose.mainClock.advanceTimeBy(KEY_MILLIS)
+		advance(KEY_MILLIS)
 	}
 
 	/**
 	 * Lets [millis] pass, for example to show an auto-advancing hero on its next slide.
 	 */
-	protected fun waitFor(millis: Long) = compose.mainClock.advanceTimeBy(millis)
+	protected fun waitFor(millis: Long) = advance(millis)
+
+	/**
+	 * Moves the clock [millis] forward, after waiting for the UI to be idle (which doesn't move the clock).
+	 * Without the wait, a change made by the last key or Back that starts no animation can be missing from the
+	 * screenshot, for example focus going up to a menu: the frames that the clock runs don't pick it up.
+	 */
+	private fun advance(millis: Long) {
+		compose.waitForIdle()
+		compose.mainClock.advanceTimeBy(millis)
+	}
 }
