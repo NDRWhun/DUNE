@@ -1,16 +1,31 @@
 package org.jellyfin.androidtv.ui.home.looks.lumina
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntSize
 import io.kotest.matchers.shouldBe
+import org.jellyfin.androidtv.ui.home.looks.shared.LocalLookImageSource
+import org.jellyfin.androidtv.ui.home.looks.shared.LookImageSource
 import org.jellyfin.androidtv.ui.home.looks.shared.LookScreenshotTest
 import org.jellyfin.androidtv.ui.home.looks.shared.NoLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
+import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookImageSource
+import org.jellyfin.androidtv.util.apiclient.JellyfinImage
+import org.jellyfin.sdk.model.api.ImageType
 import org.junit.Test
 
 class LuminaScreenshotTests : LookScreenshotTest() {
@@ -122,6 +137,16 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
+	 * The hero over a bright, nearly white backdrop: the tab names stay readable on their dark pill.
+	 */
+	@Test
+	fun tabsOverBrightBackdrop() = capture("lumina_tabs_bright") {
+		CompositionLocalProvider(LocalLookImageSource provides BrightBackdrops) {
+			LuminaHome(SampleLookData.state, NoLookActions)
+		}
+	}
+
+	/**
 	 * Up from the hero focuses the selected tab.
 	 */
 	@Test
@@ -171,5 +196,34 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	@Test
 	fun failedState() = capture("lumina_failed") {
 		LuminaHome(SampleLookData.failedState, NoLookActions)
+	}
+}
+
+/**
+ * Draws every backdrop bright, nearly white at the top like a summer sky, and the other images like
+ * [SampleLookImageSource].
+ */
+private object BrightBackdrops : LookImageSource {
+	private val sky = Brush.verticalGradient(
+		0f to Color(0xFFFFFFFF),
+		0.6f to Color(0xFFEAF2F8),
+		1f to Color(0xFFD9C9A3),
+	)
+
+	@Composable
+	override fun Image(
+		image: JellyfinImage,
+		size: IntSize,
+		contentDescription: String?,
+		contentScale: ContentScale,
+		alignment: Alignment,
+		modifier: Modifier,
+		onError: () -> Unit,
+	) {
+		if (image.type == ImageType.BACKDROP) {
+			Box(modifier = modifier.background(sky))
+		} else {
+			SampleLookImageSource.Image(image, size, contentDescription, contentScale, alignment, modifier, onError)
+		}
 	}
 }

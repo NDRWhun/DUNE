@@ -41,8 +41,9 @@ import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 private val TabLabelMaxWidth = 160.dp
 
 /**
- * The tabs at the top: "For you" and the libraries ([tabs] holds null for "For you"), in a translucent pill.
- * The selected tab is a white pill. Focusing a tab selects it. Left from the first tab opens the rail.
+ * The tabs at the top: "For you" and the libraries ([tabs] holds null for "For you"), in a dark see-through pill
+ * that keeps their names readable over any backdrop. The selected tab is a white pill. Focusing a tab selects it.
+ * Left from the first tab opens the rail.
  *
  * @param focusBelow where Down goes from the tabs
  */
@@ -89,7 +90,7 @@ internal fun LuminaTabs(
 						},
 					colors = TabDefaults.pillIndicatorTabColors(
 						contentColor = LuminaColors.TextPrimary,
-						inactiveContentColor = LuminaColors.SmallLabel,
+						inactiveContentColor = LuminaColors.TextSecondary,
 						selectedContentColor = LuminaColors.Background,
 						focusedContentColor = LuminaColors.Background,
 						focusedSelectedContentColor = LuminaColors.Background,

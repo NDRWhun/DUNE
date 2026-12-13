@@ -5,8 +5,10 @@ package org.jellyfin.androidtv.ui.home.looks.lumina
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
@@ -21,7 +23,12 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookFonts
 internal object LuminaColors {
 	val Background = Color(0xFF0B0E1A)
 	val Surface = Color(0xFF151B2E)
-	val TabContainer = Color(0x1FFFFFFF)
+
+	/**
+	 * The see-through pill behind the tabs: dark enough to keep the tab names readable over any backdrop, even a
+	 * white one, and a little lighter than the background, so it still shows over a dark one.
+	 */
+	val TabContainer = Color(0xCC202536)
 	val TextPrimary = Color(0xFFFFFFFF)
 	val TextSecondary = Color(0xFFCAD2E6)
 	val SmallLabel = Color(0xFFAEBBE0)
@@ -151,7 +158,15 @@ internal object LuminaText {
 		fontSize = 14.sp,
 		color = LuminaColors.TextPrimary,
 	)
-	val Clock = TextStyle(fontFamily = Font, fontSize = 14.sp, color = LuminaColors.TextSecondary)
+	/**
+	 * The clock at the top right, with a soft shadow to stay readable over a bright backdrop.
+	 */
+	val Clock = TextStyle(
+		fontFamily = Font,
+		fontSize = 14.sp,
+		color = LuminaColors.TextSecondary,
+		shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 1f), blurRadius = 6f),
+	)
 	val Message = TextStyle(fontFamily = Font, fontSize = 16.sp, color = LuminaColors.TextSecondary)
 }
 
