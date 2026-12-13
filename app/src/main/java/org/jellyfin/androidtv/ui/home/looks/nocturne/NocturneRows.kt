@@ -31,7 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +48,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.episodeLabel
 import org.jellyfin.androidtv.ui.home.looks.shared.lookRowTitle
+import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 
 /**
  * How much a tile grows when it has focus.
@@ -74,20 +76,24 @@ internal class NocturneRowScrolling(private val startPx: Float) : BringIntoViewS
  * A row of the Nocturne look: its title and a row of 16:9 tiles. The tile with focus grows a little, gets a
  * purple bar under it and shows its title.
  *
- * Focus that comes back to the row returns to the tile that had it last.
+ * Focus that comes to the row goes to the tile that had it last, as kept in [focus].
  *
- * @param rowModifier modifier of the row of tiles, for example to move focus to it.
+ * @param entry put on the row of tiles, to move focus to it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun NocturneRow(
 	row: LookRow,
+	focus: NocturneFocus,
+	entry: FocusRequester,
 	onOpen: (LookItem) -> Unit,
 	modifier: Modifier = Modifier,
-	rowModifier: Modifier = Modifier,
 ) {
 	val density = LocalDensity.current
 	val scrolling = remember(density) { NocturneRowScrolling(with(density) { NocturneSizes.TileGap.toPx() }) }
+	val keys = remember(row.items) { row.items.map { it.id.toString() } }
+	// The tiles by key, to move focus to one of them
+	val tiles = remember { mutableMapOf<String, FocusRequester>() }
 
 	Column(modifier = modifier.fillMaxWidth()) {
 		Text(
@@ -105,21 +111,24 @@ internal fun NocturneRow(
 				// edge, and the menu rail stays clear of them
 				contentPadding = PaddingValues(start = NocturneSizes.TileGap, end = 48.dp),
 				horizontalArrangement = Arrangement.spacedBy(NocturneSizes.TileGap),
-				modifier = rowModifier
+				modifier = Modifier
 					.fillMaxWidth()
 					.padding(start = NocturneSizes.ContentStart - NocturneSizes.TileGap)
-					.focusRestorer(),
+					.focusRequester(entry)
+					.focusProperties {
+						onEnter = { focus.tileIndex(row.key, keys)?.let { tiles[keys[it]] }?.tryRequestFocus() }
+					},
 			) {
 				itemsIndexed(row.items, key = { _, item -> item.id.toString() }) { index, item ->
+					val key = item.id.toString()
 					NocturneTile(
 						item = item,
 						onClick = { onOpen(item) },
-						// Right on the last tile stays, instead of jumping to a tile of another row
-						modifier = if (index == row.items.lastIndex) {
-							Modifier.focusProperties { right = FocusRequester.Cancel }
-						} else {
-							Modifier
-						},
+						modifier = Modifier
+							.focusRequester(tiles.getOrPut(key) { FocusRequester() })
+							.onFocusChanged { if (it.isFocused) focus.onTileFocused(row.key, key, index) }
+							// Right on the last tile stays, instead of jumping to a tile of another row
+							.focusProperties { if (index == row.items.lastIndex) right = FocusRequester.Cancel },
 					)
 				}
 			}

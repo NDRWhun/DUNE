@@ -1,8 +1,15 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
@@ -18,6 +25,11 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		 */
 		private const val BACK_MILLIS = 600L
 
+		/**
+		 * How long another screen, like the details of a tile, takes the place of the home.
+		 */
+		private const val AWAY_MILLIS = 1_000L
+
 		// The buttons and menu items that should have focus
 		private const val PLAY = "Play"
 		private const val GO_TO_SERIES = "Go to series"
@@ -27,6 +39,13 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 
 	private fun assertFocused(text: String) {
 		compose.onNodeWithText(text).assertIsFocused()
+	}
+
+	/**
+	 * Titles show more than once (on the tile, under it, and in other rows), so a tile is found by its focus.
+	 */
+	private fun assertTileFocused(title: String) {
+		compose.onNode(isFocused() and hasText(title)).assertExists()
 	}
 
 	/**
@@ -151,6 +170,34 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		},
 	) {
 		Home()
+	}
+
+	/**
+	 * Back from another screen, like the details of a tile: the home left the screen and kept only its saved
+	 * state, and focus is on the same tile again, the third of the second row.
+	 */
+	@Test
+	fun backFromDetails() {
+		var shown by mutableStateOf(true)
+		capture(
+			name = "nocturne_back_from_details",
+			prepare = {
+				press(Key.DirectionDown, times = 2)
+				press(Key.DirectionRight, times = 2)
+				shown = false
+				Snapshot.sendApplyNotifications()
+				waitFor(AWAY_MILLIS)
+				shown = true
+				Snapshot.sendApplyNotifications()
+				waitFor(AWAY_MILLIS)
+				assertTileFocused("Whiteout")
+			},
+		) {
+			val savedStates = rememberSaveableStateHolder()
+			if (shown) {
+				savedStates.SaveableStateProvider("home") { Home() }
+			}
+		}
 	}
 
 	@Test

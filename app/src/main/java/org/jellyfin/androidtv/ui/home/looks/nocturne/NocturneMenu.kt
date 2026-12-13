@@ -66,7 +66,7 @@ private val MenuItemShape = RoundedCornerShape(3.dp)
  * Focus that comes to the menu lands on Home, and Right goes back to where it was on the page.
  *
  * @param home put on the Home item.
- * @param page the page next to the menu, with a focus restorer.
+ * @param page the page next to the menu. Focus that comes to it goes back to where it was.
  */
 @Composable
 internal fun NocturneMenu(

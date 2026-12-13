@@ -17,16 +17,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.Key
@@ -159,8 +159,8 @@ fun NocturneHome(
  * The hero and the rows in one list. The list shows the hero from the top of the screen and a row with focus
  * near the top, with the end of the section above it just out of view.
  *
- * Up from the top of the page goes to the menu. Back from a row goes to the top of the page, and from there to
- * the menu.
+ * Focus that comes to the page goes to the section and tile that had it last (see [NocturneFocus]). Up from the
+ * top of the page goes to the menu. Back from a row goes to the top of the page, and from there to the menu.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -173,32 +173,35 @@ private fun NocturneList(
 	actions: HomeLookActions,
 ) {
 	val hasHero = hero.isNotEmpty()
+	// The keys of the list items: the hero, when there is one, is the first
+	val sections = remember(hasHero, rows) { listOfNotNull(HERO_KEY.takeIf { hasHero }) + rows.map { it.key } }
+	val focus = rememberSaveable(saver = NocturneFocus.Saver) { NocturneFocus() }
 	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 	val rowTop = with(LocalDensity.current) { NocturneSizes.RowTop.roundToPx() }
 	val heroEntry = remember { FocusRequester() }
-	val firstRow = remember { FocusRequester() }
+	// The rows by key, to move focus to one of them
+	val rowEntries = remember { mutableMapOf<String, FocusRequester>() }
 	var hasFocus by remember { mutableStateOf(false) }
-	// The list item with focus: the hero, when there is one, is the first
-	var focusedIndex by remember { mutableIntStateOf(0) }
 
-	val showItem: (Int) -> Unit = { index ->
-		focusedIndex = index
-		scope.launch {
-			// Without a hero, the top padding of the list keeps the rows at the same height
-			val offset = if (index > 0 && hasHero) -rowTop else 0
-			listState.animateScrollToItem(index, offset)
-		}
+	fun entry(key: String) = if (key == HERO_KEY) heroEntry else rowEntries.getOrPut(key) { FocusRequester() }
+
+	// Without a hero, the top padding of the list keeps the rows at the same height
+	fun scrollOffset(index: Int) = if (index > 0 && hasHero) -rowTop else 0
+
+	val showSection: (String, Int) -> Unit = { key, index ->
+		focus.onSectionFocused(key, index)
+		scope.launch { listState.animateScrollToItem(index, scrollOffset(index)) }
 	}
 
 	InitialFocus(page, ready = !menuOpen && !hasFocus)
 	LookBackHandler(enabled = hasFocus) {
-		if (focusedIndex == 0) {
+		if (focus.sectionIndex(sections) == 0) {
 			menu.tryRequestFocus()
 		} else {
 			scope.launch {
 				listState.scrollToItem(0)
-				(if (hasHero) heroEntry else firstRow).awaitRequestFocus()
+				sections.firstOrNull()?.let { entry(it).awaitRequestFocus() }
 			}
 		}
 	}
@@ -212,11 +215,13 @@ private fun NocturneList(
 				.fillMaxSize()
 				.onFocusChanged { hasFocus = it.hasFocus }
 				.focusRequester(page)
-				.focusRestorer()
+				.focusProperties {
+					onEnter = { focus.sectionIndex(sections)?.let { entry(sections[it]) }?.tryRequestFocus() }
+				}
 				.onPreviewKeyEvent { event ->
 					event.type == KeyEventType.KeyDown &&
 						event.key == Key.DirectionUp &&
-						focusedIndex == 0 &&
+						focus.sectionIndex(sections) == 0 &&
 						menu.tryRequestFocus()
 				},
 		) {
@@ -226,7 +231,7 @@ private fun NocturneList(
 						items = hero,
 						entry = heroEntry,
 						actions = actions,
-						modifier = Modifier.onFocusChanged { if (it.hasFocus) showItem(0) },
+						modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(HERO_KEY, 0) },
 					)
 				}
 			}
@@ -235,9 +240,10 @@ private fun NocturneList(
 				val listIndex = if (hasHero) index + 1 else index
 				NocturneRow(
 					row = row,
+					focus = focus,
+					entry = entry(row.key),
 					onOpen = actions::openItem,
-					modifier = Modifier.onFocusChanged { if (it.hasFocus) showItem(listIndex) },
-					rowModifier = if (index == 0) Modifier.focusRequester(firstRow) else Modifier,
+					modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(row.key, listIndex) },
 				)
 			}
 		}
