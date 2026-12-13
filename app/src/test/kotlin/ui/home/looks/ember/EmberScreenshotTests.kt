@@ -1,12 +1,49 @@
 package org.jellyfin.androidtv.ui.home.looks.ember
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalView
+import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.LookScreenshotTest
 import org.jellyfin.androidtv.ui.home.looks.shared.NoLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
 import org.junit.Test
 
 class EmberScreenshotTests : LookScreenshotTest() {
+	private companion object {
+		/**
+		 * Time for Back or a reload to scroll and move focus.
+		 */
+		private const val STEP_MILLIS = 600L
+	}
+
+	/**
+	 * Where the look listens for Back: the activity's dispatcher, which the remote's Back button goes through.
+	 */
+	private var backDispatcher: OnBackPressedDispatcher? = null
+
+	private fun pressBack() {
+		checkNotNull(backDispatcher) { "No Back dispatcher" }.onBackPressed()
+		waitFor(STEP_MILLIS)
+	}
+
+	/**
+	 * The look with [state], which a test can change to show what a reload does.
+	 */
+	@Composable
+	private fun Ember(state: HomeLooksState = SampleLookData.state) {
+		val view = LocalView.current
+		SideEffect { backDispatcher = view.findViewTreeOnBackPressedDispatcherOwner()?.onBackPressedDispatcher }
+		EmberHome(state, NoLookActions)
+	}
+
 	/**
 	 * The first title of the first row is focused and expanded.
 	 */
@@ -106,5 +143,93 @@ class EmberScreenshotTests : LookScreenshotTest() {
 	@Test
 	fun failedState() = capture("ember_failed") {
 		EmberHome(SampleLookData.failedState, NoLookActions)
+	}
+
+	/**
+	 * Back from a lower row: the page scrolls to the top and its first title gets focus.
+	 */
+	@Test
+	fun backToTop() = capture(
+		name = "ember_back_to_top",
+		prepare = {
+			press(Key.DirectionDown, times = 2)
+			press(Key.DirectionRight, times = 2)
+			pressBack()
+		},
+	) {
+		Ember()
+	}
+
+	/**
+	 * A second Back goes to the menu.
+	 */
+	@Test
+	fun backToMenu() = capture(
+		name = "ember_back_to_menu",
+		prepare = {
+			press(Key.DirectionDown, times = 2)
+			pressBack()
+			pressBack()
+		},
+	) {
+		Ember()
+	}
+
+	/**
+	 * A reload takes away the focused title, as after watching it to the end: the title in its place gets focus.
+	 */
+	@Test
+	fun titleGone() {
+		var state by mutableStateOf(SampleLookData.state)
+		capture(
+			name = "ember_title_gone",
+			prepare = {
+				press(Key.DirectionRight, times = 2)
+				val watched = state.continueWatching[2]
+				state = state.copy(continueWatching = state.continueWatching - watched)
+				Snapshot.sendApplyNotifications()
+			},
+		) {
+			Ember(state)
+		}
+	}
+
+	/**
+	 * A reload takes away the focused row: the row in its place gets focus.
+	 */
+	@Test
+	fun rowGone() {
+		var state by mutableStateOf(SampleLookData.state)
+		capture(
+			name = "ember_row_gone",
+			prepare = {
+				press(Key.DirectionDown)
+				state = state.copy(nextUp = emptyList())
+				Snapshot.sendApplyNotifications()
+			},
+		) {
+			Ember(state)
+		}
+	}
+
+	/**
+	 * Try again on the error message: focus waits on the menu while the page loads, as there is nothing else to
+	 * focus, and stays there when the rows show up.
+	 */
+	@Test
+	fun retried() {
+		var state by mutableStateOf(SampleLookData.failedState)
+		capture(
+			name = "ember_retried",
+			prepare = {
+				state = SampleLookData.loadingState
+				Snapshot.sendApplyNotifications()
+				waitFor(STEP_MILLIS)
+				state = SampleLookData.state
+				Snapshot.sendApplyNotifications()
+			},
+		) {
+			Ember(state)
+		}
 	}
 }
