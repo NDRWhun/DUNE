@@ -50,6 +50,7 @@ import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.Text
 import androidx.tv.material3.rememberCarouselState
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.home.looks.preview.LookPreview
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.LOOK_META_SEPARATOR
 import org.jellyfin.androidtv.ui.home.looks.shared.LogoOrTitle
@@ -102,6 +103,8 @@ internal fun LuminaHero(
 	val carouselState = rememberCarouselState()
 	// After the remote changes the slide, the carousel itself has focus, which doesn't show
 	var carouselFocused by remember { mutableStateOf(false) }
+	// Focus is on the carousel or one of its buttons
+	var heroFocused by remember { mutableStateOf(false) }
 
 	if (autoAdvance) {
 		val upcoming = remember(items, carouselState.activeItemIndex) {
@@ -127,6 +130,7 @@ internal fun LuminaHero(
 		},
 		modifier = modifier.onFocusChanged {
 			carouselFocused = it.isFocused
+			heroFocused = it.hasFocus
 			if (it.hasFocus) focus.area = LuminaArea.HERO
 		},
 	) { index ->
@@ -137,6 +141,7 @@ internal fun LuminaHero(
 				label = label(item),
 				active = index == carouselState.activeItemIndex,
 				carouselFocused = carouselFocused,
+				preview = index == carouselState.activeItemIndex && heroFocused,
 				focus = focus,
 				actions = actions,
 				now = now,
@@ -145,12 +150,16 @@ internal fun LuminaHero(
 	}
 }
 
+/**
+ * A hero slide. While [preview], the video preview of the item plays over the backdrop, under its scrim.
+ */
 @Composable
 private fun LuminaSlide(
 	item: LookItem,
 	label: String?,
 	active: Boolean,
 	carouselFocused: Boolean,
+	preview: Boolean,
 	focus: LuminaFocus,
 	actions: HomeLookActions,
 	now: LocalDateTime,
@@ -174,6 +183,7 @@ private fun LuminaSlide(
 				contentScale = ContentScale.Crop,
 				alignment = Alignment.TopCenter,
 			)
+			LookPreview(item = item, active = preview, modifier = Modifier.fillMaxSize())
 			Box(
 				modifier = Modifier
 					.fillMaxSize()

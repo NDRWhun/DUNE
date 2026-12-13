@@ -12,11 +12,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.datasource.HttpDataSource
 import coil3.ImageLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -27,10 +36,15 @@ import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.ScreensaverViewModel
 import org.jellyfin.androidtv.ui.avatar.AvatarActivity
 import org.jellyfin.androidtv.ui.home.looks.ember.EmberHome
 import org.jellyfin.androidtv.ui.home.looks.lumina.LuminaHome
 import org.jellyfin.androidtv.ui.home.looks.nocturne.NocturneHome
+import org.jellyfin.androidtv.ui.home.looks.preview.ApiLookPreviewSource
+import org.jellyfin.androidtv.ui.home.looks.preview.ExoLookPreviewPlayer
+import org.jellyfin.androidtv.ui.home.looks.preview.LocalLookPreviews
+import org.jellyfin.androidtv.ui.home.looks.preview.LookPreviewController
 import org.jellyfin.androidtv.ui.home.looks.shared.CoilLookImageSource
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
@@ -43,6 +57,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.playsDirectly
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItemSelectAction
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
+import org.jellyfin.androidtv.ui.navigation.Destination
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
@@ -55,6 +70,7 @@ import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
 import kotlin.coroutines.resume
@@ -76,9 +92,16 @@ class HomeLooksFragment : Fragment() {
 	private val imageLoader: ImageLoader by inject()
 	private val playbackHelper: PlaybackHelper by inject()
 	private val playbackLauncher: PlaybackLauncher by inject()
+	private val dataSourceFactory: HttpDataSource.Factory by inject()
+	private val screensaverViewModel: ScreensaverViewModel by activityViewModel()
 
 	private val homeStyle = mutableStateOf(HomeStyle.EMBER)
 	private var playJob: Job? = null
+
+	/**
+	 * The video previews while the home screen is in front and they are on, see [UserPreferences.lookVideoPreviews].
+	 */
+	private val previews = mutableStateOf<LookPreviewController?>(null)
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
 		// Set before the first composition, so it doesn't start with the wrong look
@@ -91,8 +114,29 @@ class HomeLooksFragment : Fragment() {
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 			setContent {
 				val state by viewModel.state.collectAsStateWithLifecycle()
-				CompositionLocalProvider(LocalLookImageSource provides imageSource) {
-					HomeLook(style = homeStyle.value, state = state, actions = actions)
+				CompositionLocalProvider(
+					LocalLookImageSource provides imageSource,
+					LocalLookPreviews provides previews.value,
+				) {
+					HomeLook(
+						style = homeStyle.value,
+						state = state,
+						actions = actions,
+						modifier = Modifier.onPreviewKeyEvent(::onPreviewKey),
+					)
+				}
+			}
+		}
+	}
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+
+		// The in-app screensaver shows over the home screen without pausing it
+		viewLifecycleOwner.lifecycleScope.launch {
+			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+				screensaverViewModel.visible.collect { visible ->
+					if (visible) previews.value?.hold()
 				}
 			}
 		}
@@ -108,11 +152,40 @@ class HomeLooksFragment : Fragment() {
 		super.onResume()
 		// The looks draw their own backgrounds
 		backgroundService.blockAllBackgrounds()
+
+		if (userPreferences[UserPreferences.lookVideoPreviews]) {
+			val context = requireContext().applicationContext
+			previews.value = LookPreviewController(
+				scope = lifecycleScope,
+				source = ApiLookPreviewSource(api),
+				memory = viewModel.previewMemory,
+				createPlayer = { ExoLookPreviewPlayer(context, dataSourceFactory) },
+			)
+		}
 	}
 
 	override fun onPause() {
 		super.onPause()
 		backgroundService.unblockAllBackgrounds()
+
+		// Frees the player and its decoder for the screen that opens
+		previews.value?.close()
+		previews.value = null
+	}
+
+	/**
+	 * Every key press keeps the previews going, Back stops the one that plays.
+	 */
+	private fun onPreviewKey(event: KeyEvent): Boolean {
+		if (event.type == KeyEventType.KeyDown) previews.value?.onKey(back = event.key == Key.Back)
+		return false
+	}
+
+	/**
+	 * Stops the preview before another screen opens, so the player there gets the video decoder.
+	 */
+	private fun stopPreview() {
+		previews.value?.stopNow()
 	}
 
 	override fun onStop() {
@@ -128,6 +201,7 @@ class HomeLooksFragment : Fragment() {
 			if (!item.playsDirectly) return openItem(item)
 			// Ignore a second press while the first one is still getting the item
 			if (playJob?.isActive == true) return
+			stopPreview()
 			playJob = viewLifecycleOwner.lifecycleScope.launch { play(item) }
 		}
 
@@ -141,15 +215,17 @@ class HomeLooksFragment : Fragment() {
 		}
 
 		override fun openLibrary(library: LookLibrary) {
+			stopPreview()
 			viewModel.baseItem(library.id)?.let(itemLauncher::launchUserView)
 		}
 
 		override fun loadLibrary(library: LookLibrary) = viewModel.loadLibrary(library)
-		override fun openSearch() = navigationRepository.navigate(Destinations.search())
-		override fun openFavorites() = navigationRepository.navigate(Destinations.favorites)
-		override fun openLiveTv() = navigationRepository.navigate(Destinations.liveTvGuide)
+		override fun openSearch() = navigate(Destinations.search())
+		override fun openFavorites() = navigate(Destinations.favorites)
+		override fun openLiveTv() = navigate(Destinations.liveTvGuide)
 
 		override fun openSettings() {
+			stopPreview()
 			// Settings can change what the home screen shows, reload everything when coming back
 			viewModel.invalidate()
 			startActivity(
@@ -159,6 +235,7 @@ class HomeLooksFragment : Fragment() {
 		}
 
 		override fun switchUser() {
+			stopPreview()
 			mediaManager.clearAudioQueue()
 			sessionRepository.destroyCurrentSession()
 
@@ -171,12 +248,21 @@ class HomeLooksFragment : Fragment() {
 		}
 
 		// The picker updates the signed-in user, and the look takes the new picture from it when it shows again
-		override fun changeAvatar() = startActivity(Intent(requireContext(), AvatarActivity::class.java))
+		override fun changeAvatar() {
+			stopPreview()
+			startActivity(Intent(requireContext(), AvatarActivity::class.java))
+		}
 
 		override fun retry() = viewModel.retry()
 	}
 
+	private fun navigate(destination: Destination) {
+		stopPreview()
+		navigationRepository.navigate(destination)
+	}
+
 	private fun launch(item: LookItem, selectAction: BaseRowItemSelectAction) {
+		stopPreview()
 		val baseItem = viewModel.baseItem(item.id)
 		if (baseItem == null) {
 			navigationRepository.navigate(Destinations.itemDetails(item.id))

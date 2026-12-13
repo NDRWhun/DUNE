@@ -67,6 +67,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var homeStyle = enumPreference("home_style", HomeStyle.CLASSIC)
 
 		/**
+		 * Play a short muted clip of the title that focus rests on, in the Ember, Lumina and Nocturne home styles
+		 */
+		var lookVideoPreviews = booleanPreference("look_video_previews", false)
+
+		/**
 		 * Enable background images while browsing
 		 */
 		var backdropEnabled = booleanPreference("pref_show_backdrop", true)

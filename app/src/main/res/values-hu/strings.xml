@@ -607,6 +607,10 @@
     <string name="nocturne_movie">Film</string>
     <string name="look_profile_change_avatar">Avatar módosítása</string>
     <string name="look_profile_switch_user">Felhasználóváltás</string>
+    <string name="pref_look_video_previews">Videó-előnézetek</string>
+    <string name="pref_look_video_previews_description">Hang nélkül lejátszik egy rövid részletet abból a címből, amelyen megállsz</string>
+    <string name="pref_look_video_previews_off">Ki</string>
+    <string name="pref_look_video_previews_on">Be, hang nélkül</string>
     <string name="pref_avatar">Avatar</string>
     <string name="pref_avatar_description">Válaszd ki a profilod képét</string>
     <string name="avatar_title">Válassz avatart</string>
