@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ClippingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -140,8 +141,14 @@ class ExoLookPreviewPlayer(
 		stop()
 
 		val clip = stream.clip
-		val hls = HlsMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(stream.url))
-		val source = ClippingMediaSource.Builder(hls)
+		// A ready-made clip is one MP4 file, a transcode comes over HLS
+		val media = MediaItem.fromUri(stream.url)
+		val video = if (stream.file) {
+			ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(media)
+		} else {
+			HlsMediaSource.Factory(dataSourceFactory).createMediaSource(media)
+		}
+		val source = ClippingMediaSource.Builder(video)
 			.setStartPositionMs(clip.start.inWholeMilliseconds)
 			.setEndPositionMs(clip.end.inWholeMilliseconds)
 			.build()

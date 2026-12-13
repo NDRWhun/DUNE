@@ -162,6 +162,16 @@ private class FakeServer : LookPreviewServer {
 	override suspend fun stopEncoding(playSessionId: String) {
 		stoppedSessions += playSessionId
 	}
+
+	val themes = mutableMapOf<UUID, List<BaseItemDto>>()
+	var themeError: Exception? = null
+
+	override suspend fun themeVideos(itemId: UUID): List<BaseItemDto> {
+		themeError?.let { throw it }
+		return themes[itemId].orEmpty()
+	}
+
+	override fun fileUrl(itemId: UUID) = "https://server.test/Videos/$itemId/stream?static=true"
 }
 
 class LookPreviewSourceTests : FunSpec({
@@ -347,6 +357,69 @@ class LookPreviewSourceTests : FunSpec({
 		val item = LookItem(id = movie.id, kind = BaseItemKind.MOVIE, name = "Movie")
 
 		ApiLookPreviewSource(api, server).prepare(item, Random(1)) shouldBe LookPreviewResult.Refused
+	}
+
+	test("A title with a ready-made clip plays it as a file, without asking for a transcode") {
+		val server = FakeServer()
+		val movie = video()
+		server.items[movie.id] = movie
+		val made = BaseItemDto(
+			id = UUID.randomUUID(),
+			type = BaseItemKind.VIDEO,
+			name = "dune-preview",
+			runTimeTicks = 31 * 10_000_000L,
+		)
+		val other = BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.VIDEO, name = "theme")
+		server.themes[movie.id] = listOf(other, made)
+		val item = LookItem(id = movie.id, kind = BaseItemKind.MOVIE, name = "Movie")
+
+		val stream = ApiLookPreviewSource(api, server).prepare(item, Random(1))
+			.shouldBeInstanceOf<LookPreviewResult.Ready>().stream
+
+		stream.file shouldBe true
+		stream.url shouldContain made.id.toString()
+		stream.playSessionId.shouldBeNull()
+		stream.clip shouldBe LookPreviewClip(start = 0.seconds, end = 30.seconds)
+		server.playbackInfoRequests.shouldBeEmpty()
+	}
+
+	test("A short ready-made clip plays whole") {
+		val server = FakeServer()
+		val made = BaseItemDto(
+			id = UUID.randomUUID(),
+			type = BaseItemKind.VIDEO,
+			name = "dune-preview",
+			runTimeTicks = 12 * 10_000_000L,
+		)
+		val item = LookItem(id = UUID.randomUUID(), kind = BaseItemKind.SERIES, name = "Series")
+		server.themes[item.id] = listOf(made)
+
+		val stream = ApiLookPreviewSource(api, server).readyClip(item).shouldNotBeNull()
+
+		stream.clip shouldBe LookPreviewClip(start = 0.seconds, end = 12.seconds)
+	}
+
+	test("Without a ready-made clip, or when the server can't list theme videos, the preview is transcoded") {
+		val server = FakeServer()
+		val movie = video()
+		server.items[movie.id] = movie
+		server.themes[movie.id] = listOf(BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.VIDEO, name = "theme"))
+		val item = LookItem(id = movie.id, kind = BaseItemKind.MOVIE, name = "Movie")
+		val source = ApiLookPreviewSource(api, server)
+
+		source.prepare(item, Random(1)).shouldBeInstanceOf<LookPreviewResult.Ready>().stream.file shouldBe false
+		server.themeError = IllegalStateException("No theme videos")
+		source.prepare(item, Random(1)).shouldBeInstanceOf<LookPreviewResult.Ready>().stream.file shouldBe false
+		server.playbackInfoRequests shouldHaveSize 2
+	}
+
+	test("Stopping a ready-made clip asks the server for nothing") {
+		val server = FakeServer()
+		val stream = LookPreviewStream(url = "https://server.test/clip", playSessionId = null, clip = clip, file = true)
+
+		ApiLookPreviewSource(api, server).stop(stream)
+
+		server.stoppedSessions.shouldBeEmpty()
 	}
 
 	test("Stopping a preview stops the server's transcode of its play session") {

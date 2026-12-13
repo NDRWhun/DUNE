@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.unit.IntSize
@@ -69,10 +70,10 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
-	 * Down from the hero focuses the first row, which moves up to the top.
+	 * Down from the hero, past its dots, focuses the first row, which moves up to the top.
 	 */
 	@Test
-	fun rowFocused() = capture("lumina_row_focused", prepare = { press(Key.DirectionDown) }) {
+	fun rowFocused() = capture("lumina_row_focused", prepare = { press(Key.DirectionDown, times = 2) }) {
 		LuminaHome(SampleLookData.state, NoLookActions)
 	}
 
@@ -82,7 +83,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	 * logo and "S4:E1" on an episode still. The movie with a Thumb image shows its own title and stays as it is.
 	 */
 	@Test
-	fun tileTitles() = capture("lumina_tile_titles", prepare = { press(Key.DirectionDown) }) {
+	fun tileTitles() = capture("lumina_tile_titles", prepare = { press(Key.DirectionDown, times = 2) }) {
 		LuminaHome(tileTitlesState, NoLookActions)
 	}
 
@@ -93,7 +94,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	fun focusMoved() = capture(
 		name = "lumina_focus_moved",
 		prepare = {
-			press(Key.DirectionDown)
+			press(Key.DirectionDown, times = 2)
 			press(Key.DirectionRight, times = 3)
 		},
 	) {
@@ -109,7 +110,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		capture(
 			name = "lumina_row_down",
 			prepare = {
-				press(Key.DirectionDown)
+				press(Key.DirectionDown, times = 2)
 				press(Key.DirectionRight, times = 3)
 				press(Key.DirectionDown)
 			},
@@ -128,7 +129,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		capture(
 			name = "lumina_row_return",
 			prepare = {
-				press(Key.DirectionDown)
+				press(Key.DirectionDown, times = 2)
 				press(Key.DirectionRight, times = 3)
 				press(Key.DirectionDown)
 				press(Key.DirectionUp)
@@ -147,7 +148,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	fun rowUp() = capture(
 		name = "lumina_row_up",
 		prepare = {
-			press(Key.DirectionDown)
+			press(Key.DirectionDown, times = 2)
 			press(Key.DirectionUp)
 		},
 	) {
@@ -161,7 +162,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	fun railBackToRow() = capture(
 		name = "lumina_rail_back_to_row",
 		prepare = {
-			press(Key.DirectionDown, times = 2)
+			press(Key.DirectionDown, times = 3)
 			press(Key.DirectionLeft)
 			press(Key.DirectionRight)
 		},
@@ -180,7 +181,7 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		capture(
 			name = "lumina_back_from_details",
 			prepare = {
-				press(Key.DirectionDown, times = 2)
+				press(Key.DirectionDown, times = 3)
 				press(Key.DirectionRight, times = 2)
 				shown = false
 				Snapshot.sendApplyNotifications()
@@ -257,6 +258,25 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		prepare = { press(Key.DirectionRight, times = 2) },
 	) {
 		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Down from PLAY focuses the dots of the hero. Right there shows the next slide, the same as `lumina_hero_next`,
+	 * and focus stays on the dots instead of going back to PLAY.
+	 */
+	@Test
+	fun heroDots() {
+		capture(
+			name = "lumina_hero_dots",
+			prepare = {
+				press(Key.DirectionDown)
+				press(Key.DirectionRight)
+			},
+		) {
+			LuminaHome(SampleLookData.state, NoLookActions)
+		}
+
+		compose.onNode(isFocused()).assert(hasContentDescription("Slide 2 of", substring = true))
 	}
 
 	@Test

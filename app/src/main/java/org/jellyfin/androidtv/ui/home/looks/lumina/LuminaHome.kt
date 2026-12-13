@@ -111,11 +111,31 @@ internal class LuminaFocus(
 	 * PLAY in the slide the hero shows.
 	 */
 	val heroButton = FocusRequester()
+
+	/**
+	 * The dots of the hero, below its buttons: Left and Right there change the slide and focus stays on them.
+	 */
+	val heroDots = FocusRequester()
+
+	/**
+	 * True while the dots, not the buttons, had focus last: a new slide then gives focus back to them.
+	 */
+	var heroOnDots = false
+
+	/**
+	 * True while the hero shows dots, for more than one slide: Down from its buttons goes to them.
+	 */
+	var heroHasDots = false
 	val selectedTab = FocusRequester()
 	val railHome = FocusRequester()
 	val message = FocusRequester()
 
 	var firstTile: String? = null
+
+	/**
+	 * The key of the first row, for Down from the dots of the hero.
+	 */
+	var firstRow: String? = null
 	var hadFocus = false
 	private val tiles = mutableMapOf<String, FocusRequester>()
 
@@ -157,6 +177,15 @@ internal class LuminaFocus(
 	}
 
 	private fun focusTile(key: String?): Boolean = key?.let { tiles[it] }?.tryRequestFocus() == true
+
+	/**
+	 * Moves focus into the first row, to the tile that had focus last there. True when a tile took it.
+	 */
+	fun enterFirstRow(): Boolean {
+		val row = firstRow ?: return false
+		val tile = rowTile(row, firstTile)
+		return focusTile(tile) || (tile != firstTile && focusTile(firstTile))
+	}
 
 	/**
 	 * Moves focus to the top of the page: PLAY in the hero, or the tabs when there is no hero.
@@ -351,6 +380,7 @@ private fun LuminaPage(
 
 	SideEffect {
 		focus.firstTile = content.rows.firstOrNull()?.let { row -> tileKey(rowKey(shownKey, row), row.items.first()) }
+		focus.firstRow = content.rows.firstOrNull()?.let { row -> rowKey(shownKey, row) }
 	}
 
 	val message = when {

@@ -225,7 +225,8 @@ class ServerPreviewTests : FunSpec({
 		poll(20.seconds, "the end of the transcode") {
 			log.sinceMark().firstOrNull { line -> TRANSCODE_ENDED in line && playlist in line }
 		}
-		log.sinceMark().none { line -> TRANSCODE_ABANDONED in line && stream.playSessionId in line } shouldBe true
+		val session = requireNotNull(stream.playSessionId)
+		log.sinceMark().none { line -> TRANSCODE_ABANDONED in line && session in line } shouldBe true
 	}
 
 	test("Previews don't report playback") {

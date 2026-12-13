@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,12 +18,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,10 +36,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -84,7 +95,8 @@ private val LookItem.heroImage
 
 /**
  * The full-screen hero: a backdrop with the logo, status, meta line, overview and buttons of an item, moving on
- * to the next item every 8 seconds while it doesn't have focus. Right from the last button shows the next item.
+ * to the next item every 8 seconds while it doesn't have focus. Right from the last button shows the next item, and
+ * Left and Right on the dots below the buttons change the item while focus stays on the dots.
  *
  * @param label the library name shown above the title, if any
  * @param autoAdvance false while the hero is scrolled away
@@ -101,6 +113,7 @@ internal fun LuminaHero(
 	modifier: Modifier = Modifier,
 ) {
 	val carouselState = rememberCarouselState()
+	SideEffect { focus.heroHasDots = items.size > 1 }
 	// After the remote changes the slide, the carousel itself has focus, which doesn't show
 	var carouselFocused by remember { mutableStateOf(false) }
 	// Focus is on the carousel or one of its buttons
@@ -123,9 +136,11 @@ internal fun LuminaHero(
 			LuminaDots(
 				count = items.size,
 				active = carouselState.activeItemIndex,
+				focus = focus,
 				modifier = Modifier
 					.align(Alignment.TopCenter)
-					.padding(top = LuminaSizes.DotsCenter - LuminaSizes.Dot / 2),
+					// An offset, not padding: padding would leave the dots only the few dp below them in the hero
+					.offset(y = LuminaSizes.DotsCenter - LuminaSizes.Dot / 2),
 			)
 		},
 		modifier = modifier.onFocusChanged {
@@ -165,8 +180,10 @@ private fun LuminaSlide(
 	now: LocalDateTime,
 ) {
 	LaunchedEffect(active, carouselFocused) {
-		// Hand the focus of the carousel to PLAY of the new slide
-		if (active && carouselFocused) focus.heroButton.awaitRequestFocus()
+		// Hand the focus of the carousel to PLAY of the new slide, or back to the dots when they changed it
+		if (active && carouselFocused) {
+			if (focus.heroOnDots) focus.heroDots.awaitRequestFocus() else focus.heroButton.awaitRequestFocus()
+		}
 	}
 
 	Box(modifier = Modifier.fillMaxSize()) {
@@ -311,10 +328,17 @@ private fun LuminaHeroButtons(
 	actions: HomeLookActions,
 ) {
 	val locale = LocalContext.current.locale
+	// Up goes to the tabs, Down to the dots in the middle, not to the row tile below the buttons. Set here, not left
+	// to the search of the focus, which the dots in the middle can confuse
+	val toDots = Modifier.focusProperties {
+		up = focus.selectedTab
+		if (focus.heroHasDots) down = focus.heroDots
+	}
 
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically,
+		modifier = Modifier.onFocusChanged { if (it.hasFocus) focus.heroOnDots = false },
 	) {
 		Button(
 			onClick = { actions.playItem(item) },
@@ -322,6 +346,7 @@ private fun LuminaHeroButtons(
 			// Only the slide that is shown takes focus, not the one fading out
 			modifier = Modifier
 				.height(LuminaSizes.Button)
+				.then(toDots)
 				.then(if (active) Modifier.focusRequester(focus.heroButton) else Modifier),
 			scale = ButtonDefaults.scale(focusedScale = 1f),
 			shape = ButtonDefaults.shape(shape = LuminaShapes.Button),
@@ -347,7 +372,9 @@ private fun LuminaHeroButtons(
 		IconButton(
 			onClick = { actions.setFavorite(item, !item.favorite) },
 			// Right from the last button shows the next slide
-			modifier = Modifier.focusProperties { right = FocusRequester.Cancel },
+			modifier = Modifier
+				.then(toDots)
+				.focusProperties { right = FocusRequester.Cancel },
 			scale = IconButtonDefaults.scale(focusedScale = 1f),
 			colors = IconButtonDefaults.colors(
 				containerColor = LuminaColors.Button,
@@ -370,26 +397,58 @@ private fun LuminaHeroButtons(
 }
 
 /**
- * One dot per slide, the one shown in white.
+ * One dot per slide, the one shown in white. Down from the buttons focuses them: Left and Right then go to the
+ * previous and next slide (the carousel changes it), Up goes back to PLAY.
  */
 @Composable
 private fun LuminaDots(
 	count: Int,
 	active: Int,
+	focus: LuminaFocus,
 	modifier: Modifier = Modifier,
 ) {
 	if (count < 2) return
 
+	var focused by remember { mutableStateOf(false) }
+	val dot = if (focused) LuminaSizes.Dot + 2.dp else LuminaSizes.Dot
+	val description = stringResource(R.string.lumina_hero_slide, active + 1, count)
+
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		modifier = modifier,
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier
+			// Centred on the same line as the dots without focus. An offset, as it can be negative, unlike padding
+			.offset(y = (LuminaSizes.Dot - dot) / 2 - DotsPadding)
+			.background(if (focused) LuminaColors.Button else Color.Transparent, CircleShape)
+			.border(2.dp, if (focused) LuminaColors.TextPrimary else Color.Transparent, CircleShape)
+			.padding(horizontal = DotsPadding + 4.dp, vertical = DotsPadding)
+			.focusRequester(focus.heroDots)
+			.focusProperties {
+				up = focus.heroButton
+				// Left and Right stay here, so the carousel takes them as a change of slide
+				left = FocusRequester.Cancel
+				right = FocusRequester.Cancel
+			}
+			// Down goes into the first row, to the tile that had focus last there. The search of the focus doesn't
+			// find the rows from the dots in the middle of the hero, and ends up back on PLAY
+			.onPreviewKeyEvent { event ->
+				event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown && focus.enterFirstRow()
+			}
+			.onFocusChanged {
+				focused = it.isFocused
+				if (it.isFocused) focus.heroOnDots = true
+			}
+			.semantics { contentDescription = description }
+			.focusable(),
 	) {
 		repeat(count) { index ->
 			Box(
 				modifier = Modifier
-					.size(LuminaSizes.Dot)
+					.size(dot)
 					.background(if (index == active) LuminaColors.TextPrimary else LuminaColors.InactiveDot, CircleShape),
 			)
 		}
 	}
 }
+
+private val DotsPadding = 6.dp
