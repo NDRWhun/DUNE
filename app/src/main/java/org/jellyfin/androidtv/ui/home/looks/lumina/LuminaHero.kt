@@ -41,6 +41,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -399,6 +401,7 @@ private fun LuminaDots(
 
 	var focused by remember { mutableStateOf(false) }
 	val dot = if (focused) LuminaSizes.Dot + 2.dp else LuminaSizes.Dot
+	val description = stringResource(R.string.lumina_hero_slide, active + 1, count)
 
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -420,6 +423,7 @@ private fun LuminaDots(
 				focused = it.isFocused
 				if (it.isFocused) focus.heroOnDots = true
 			}
+			.semantics { contentDescription = description }
 			.focusable(),
 	) {
 		repeat(count) { index ->

@@ -347,6 +347,7 @@
     <string name="lumina_for_you">For you</string>
     <string name="lumina_watchlist">Watchlist</string>
     <string name="lumina_watchlist_add">Add to watchlist</string>
+    <string name="lumina_hero_slide">Slide %1$d of %2$d</string>
     <string name="lumina_watchlist_remove">Remove from watchlist</string>
     <string name="lumina_new_episode_every">New episode every %1$s</string>
     <string name="lumina_days_and">%1$s and %2$s</string>

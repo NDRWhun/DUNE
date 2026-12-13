@@ -595,6 +595,7 @@
     <string name="lumina_for_you">Neked</string>
     <string name="lumina_watchlist">Figyelőlista</string>
     <string name="lumina_watchlist_add">Hozzáadás a figyelőlistához</string>
+    <string name="lumina_hero_slide">%2$d dia közül a(z) %1$d.</string>
     <string name="lumina_watchlist_remove">Eltávolítás a figyelőlistáról</string>
     <string name="lumina_new_episode_every">Új epizód hetente: %1$s</string>
     <string name="lumina_days_and">%1$s és %2$s</string>
