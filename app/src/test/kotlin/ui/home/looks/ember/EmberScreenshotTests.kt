@@ -34,6 +34,36 @@ class EmberScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
+	 * Down from the menu goes back to the title that had focus.
+	 */
+	@Test
+	fun backFromMenu() = capture(
+		name = "ember_menu_down",
+		prepare = {
+			press(Key.DirectionRight)
+			press(Key.DirectionUp)
+			press(Key.DirectionDown)
+		},
+	) {
+		EmberHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Shows picked in the menu: its rows show and the menu keeps focus.
+	 */
+	@Test
+	fun pagePicked() = capture(
+		name = "ember_page_picked",
+		prepare = {
+			press(Key.DirectionUp)
+			press(Key.DirectionRight)
+			press(Key.DirectionCenter)
+		},
+	) {
+		EmberHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
 	 * The Shows page, opened from the menu, with focus back in its first row.
 	 */
 	@Test

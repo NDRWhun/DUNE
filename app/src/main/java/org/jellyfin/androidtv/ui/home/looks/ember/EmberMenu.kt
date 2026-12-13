@@ -21,6 +21,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,13 +42,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
+import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
-import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
+import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 
 /**
  * Focus targets the menu and the rows hand focus to, and where focus is.
@@ -82,6 +84,7 @@ internal fun EmberMenu(
 	onSelectPage: (EmberPage) -> Unit,
 ) {
 	val entries = remember(state.libraries) { emberMenuEntries(state.libraries) }
+	val scope = rememberCoroutineScope()
 
 	Box(
 		modifier = Modifier
@@ -89,9 +92,12 @@ internal fun EmberMenu(
 			.padding(top = EmberDimens.MenuTop)
 			.height(EmberDimens.MenuHeight)
 			.onFocusChanged { if (it.hasFocus) focus.area = EmberFocusArea.MENU }
-			// Down goes to the current title of the focused row, not to whichever tile is under the menu item
+			// Down goes to the current title of the focused row, not to whichever tile is under the menu item. Focus
+			// moves once the key press is handled, like the first focus of the screen.
 			.onPreviewKeyEvent { event ->
-				event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && focus.content.tryRequestFocus()
+				val down = event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown
+				if (down) scope.launch { focus.content.awaitRequestFocus() }
+				down
 			}
 			.focusGroup(),
 	) {

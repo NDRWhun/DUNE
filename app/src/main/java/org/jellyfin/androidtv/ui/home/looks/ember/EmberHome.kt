@@ -30,6 +30,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.InitialFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.LookBackHandler
+import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 
 /**
@@ -58,6 +59,10 @@ fun EmberHome(
 
 	// The first title gets focus once the page has something to focus, unless the user already moved
 	InitialFocus(focus.content, ready = status != EmberPageStatus.LOADING && focus.area == EmberFocusArea.NONE)
+	// A page picked in the menu keeps focus on its menu item while its rows replace the old ones
+	LaunchedEffect(page) {
+		if (focus.area == EmberFocusArea.MENU) focus.menu(page).awaitRequestFocus()
+	}
 	EmberBackHandler(page, shelves, shelvesState, focus, onHomePage = { selectedPage = EmberPage.HOME })
 
 	Box(
