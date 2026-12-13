@@ -60,8 +60,8 @@ This project uses the same translation system as the original Jellyfin Android T
 ## Building from Source
 
 ### Requirements
-- Android Studio Giraffe (2022.3.1+)
-- Android SDK (API 35)
+- Android Studio Rabbit 2 (2026.2.2) or newer, for Android Gradle Plugin 9.5
+- Android SDK Platform 37.2
 - OpenJDK 21+
 
 ### Build Instructions

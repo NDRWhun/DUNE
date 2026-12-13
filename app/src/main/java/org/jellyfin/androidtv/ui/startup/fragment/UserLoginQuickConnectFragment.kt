@@ -72,7 +72,7 @@ class UserLoginQuickConnectFragment : Fragment() {
 							getString(
 								R.string.server_issue_outdated_version,
 								state.server.version,
-								ServerRepository.recommendedServerVersion.toString()
+								ServerRepository.minimumServerVersion.toString()
 							)
 						)
 

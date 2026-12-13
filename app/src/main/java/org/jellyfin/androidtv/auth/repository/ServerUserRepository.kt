@@ -28,6 +28,7 @@ interface ServerUserRepository {
 class ServerUserRepositoryImpl(
 	private val jellyfin: Jellyfin,
 	private val authenticationStore: AuthenticationStore,
+	private val serverLogout: ServerLogout,
 ) : ServerUserRepository {
 	override fun getStoredServerUsers(server: Server) = authenticationStore.getUsers(server.id)
 		?.mapNotNull { (userId, userInfo) ->
@@ -61,7 +62,13 @@ class ServerUserRepositoryImpl(
 	}
 
 	override fun deleteStoredUser(user: PrivateUser) {
+		val server = authenticationStore.getServer(user.serverId)
+		val accessToken = server?.users?.get(user.id)?.accessToken
+
 		// Remove user info from store
-		authenticationStore.removeUser(user.serverId, user.id)
+		val removed = authenticationStore.removeUser(user.serverId, user.id)
+
+		// Sign out on the server too
+		if (removed && server != null) serverLogout.logout(server.address, user.id, accessToken)
 	}
 }

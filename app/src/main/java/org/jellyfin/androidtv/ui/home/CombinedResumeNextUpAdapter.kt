@@ -17,8 +17,8 @@ import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter
 import org.jellyfin.androidtv.ui.presentation.CardPresenter
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.extensions.itemsApi
-import org.jellyfin.sdk.api.client.extensions.tvShowsApi
+import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.request.GetNextUpRequest
@@ -91,7 +91,7 @@ class CombinedResumeNextUpAdapter(
     private suspend fun loadResumeItems(): List<BaseItemDto> {
         return try {
             val currentUserId = userRepository.currentUser.value?.id ?: return emptyList()
-            val response = apiClient.itemsApi.getResumeItems(
+            val response = apiClient.libraryApi.getResumeItems(
                 GetResumeItemsRequest(
                     userId = currentUserId,
                     limit = RESUME_LIMIT,
@@ -112,7 +112,7 @@ class CombinedResumeNextUpAdapter(
     private suspend fun loadNextUpItems(): List<BaseItemDto> {
         return try {
             val currentUserId = userRepository.currentUser.value?.id ?: return emptyList()
-            val response = apiClient.tvShowsApi.getNextUp(
+            val response = apiClient.showApi.getNextUp(
                 GetNextUpRequest(
                     userId = currentUserId,
                     limit = NEXT_UP_LIMIT,

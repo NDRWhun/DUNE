@@ -41,7 +41,6 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	companion object {
 		private const val FLEETING_DURATION = 2000L
 		private const val FLEETING_STEP = 50L
-		private const val BITRATE = 128000
 		@Volatile
 		private var isAnyFragmentActive = false
 		private var instance: ThemeSongs? = null
@@ -96,7 +95,7 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 
 					if (!tracks.isNullOrEmpty()) {
 						val selectedTrack = tracks.random()
-						val streamUrl = buildStreamUrl(selectedTrack.id)
+						val streamUrl = createThemeSongUrl(api, selectedTrack.id)
 
 						if (streamUrl != null) {
 							playIfStillWanted(item, streamUrl)
@@ -209,12 +208,6 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 
 	private fun getUserVolume(): Float =
 		userSettingPreferences[userSettingPreferences.themesongvolume] / 100f
-
-	private fun buildStreamUrl(trackId: UUID): String? {
-		val baseUrl = api.baseUrl ?: return null
-		val token = api.accessToken ?: return null
-		return "$baseUrl/Audio/$trackId/stream?static=true&audioCodec=mp3&audioBitrate=$BITRATE&api_key=$token"
-	}
 
 	private fun initializeAndPlay(url: String) {
 		// Never leave an older player running without a reference to stop it

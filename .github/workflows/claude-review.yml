@@ -42,11 +42,13 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # The review only comments, through the action's own token, so the checkout keeps no git credentials
       - name: Check out
         if: steps.auth.outputs.ok == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Review
         if: steps.auth.outputs.ok == 'true'

@@ -34,6 +34,7 @@ import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.exception.TimeoutException
 import org.jellyfin.sdk.api.client.extensions.authenticateUserByName
 import org.jellyfin.sdk.api.client.extensions.authenticateWithQuickConnect
+import org.jellyfin.sdk.api.client.extensions.authenticationApi
 import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.model.api.AuthenticationResult
@@ -58,12 +59,10 @@ class AuthenticationRepositoryImpl(
 	private val userApiClient: ApiClient,
 	private val authenticationPreferences: AuthenticationPreferences,
 	private val defaultDeviceInfo: DeviceInfo,
+	private val serverLogout: ServerLogout,
 	private val imageHelper: ImageHelper
 ) : AuthenticationRepository, KoinComponent {
 	override fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState> {
-		// Check server version first
-		if (!server.versionSupported) return flowOf(ServerVersionNotSupported(server))
-
 		return when (method) {
 			is AutomaticAuthenticateMethod -> authenticateAutomatic(server, method.user)
 			is CredentialAuthenticateMethod -> authenticateCredential(server, method.username, method.password)
@@ -87,7 +86,7 @@ class AuthenticationRepositoryImpl(
 	private fun authenticateCredential(server: Server, username: String, password: String) = flow {
 		val api = jellyfin.createApi(server.address, deviceInfo = defaultDeviceInfo.forUser(username))
 		val result = try {
-			val response = api.userApi.authenticateUserByName(username, password)
+			val response = api.authenticationApi.authenticateUserByName(username, password)
 			response.content
 		} catch (err: TimeoutException) {
 			Timber.e(err, "Failed to connect to server trying to sign in $username")
@@ -105,7 +104,7 @@ class AuthenticationRepositoryImpl(
 	private fun authenticateQuickConnect(server: Server, secret: String) = flow {
 		val api = jellyfin.createApi(server.address, deviceInfo = defaultDeviceInfo)
 		val result = try {
-			val response = api.userApi.authenticateWithQuickConnect(secret)
+			val response = api.authenticationApi.authenticateWithQuickConnect(secret)
 			response.content
 		} catch (err: TimeoutException) {
 			Timber.e(err, "Failed to connect to server")
@@ -138,7 +137,8 @@ class AuthenticationRepositoryImpl(
 			emit(AuthenticatedState)
 		} else {
 			Timber.w("Failed to set active session after authenticating")
-			emit(RequireSignInState)
+			if (!server.versionSupported) emit(ServerVersionNotSupported(server))
+			else emit(RequireSignInState)
 		}
 	}.flowOn(Dispatchers.IO)
 
@@ -147,7 +147,8 @@ class AuthenticationRepositoryImpl(
 
 		val success = setActiveSession(user, server)
 		if (!success) {
-			emit(RequireSignInState)
+			if (!server.versionSupported) emit(ServerVersionNotSupported(server))
+			else emit(RequireSignInState)
 		} else try {
 			// Update user info
 			val userInfo by userApiClient.userApi.getCurrentUser()
@@ -197,12 +198,15 @@ class AuthenticationRepositoryImpl(
 	}
 
 	override fun logout(user: User): Boolean {
-		val authStoreUser = authenticationStore
-			.getUser(user.serverId, user.id)
-			?.copy(accessToken = null)
+		val storedUser = authenticationStore.getUser(user.serverId, user.id) ?: return false
+		if (!authenticationStore.putUser(user.serverId, user.id, storedUser.copy(accessToken = null))) return false
 
-		return if (authStoreUser != null) authenticationStore.putUser(user.serverId, user.id, authStoreUser)
-		else false
+		// Sign out on the server too
+		authenticationStore.getServer(user.serverId)?.let { server ->
+			serverLogout.logout(server.address, user.id, storedUser.accessToken)
+		}
+
+		return true
 	}
 
 
