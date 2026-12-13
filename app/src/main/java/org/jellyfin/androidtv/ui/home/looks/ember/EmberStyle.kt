@@ -108,9 +108,11 @@ internal object EmberDimens {
 	val TileRadius = 6.dp
 
 	/**
-	 * Room after the last tile of a row, so the last tile can scroll to the left too.
+	 * Room after the last tile of a row, so the last tile can scroll to the left too. It is enough for a poster
+	 * that hasn't grown yet (more than the 960 dp screen less the margin and a poster): a row can't scroll past
+	 * its content, and would stop short of the margin while the focused tile grows.
 	 */
-	val RowEnd = 600.dp
+	val RowEnd = 800.dp
 
 	val PosterSize = DpSize(PosterWidth, TileHeight)
 	val ExpandedSize = DpSize(ExpandedWidth, TileHeight)
