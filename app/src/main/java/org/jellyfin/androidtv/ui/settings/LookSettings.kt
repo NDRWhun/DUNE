@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.home.looks.ember.EmberSettings
+import org.jellyfin.androidtv.ui.home.looks.nocturne.NocturneSettings
 
 /**
  * The settings in the look of [SettingsUiState.look]. Each look draws them in its own style from the same state.
@@ -18,9 +19,9 @@ internal fun LookSettings(
 ) {
 	when (state.look) {
 		HomeStyle.EMBER -> EmberSettings(state, actions, modifier)
-		// Lumina and Nocturne show the Ember settings until they have their own
+		// Lumina shows the Ember settings until it has its own
 		HomeStyle.LUMINA -> EmberSettings(state, actions, modifier)
-		HomeStyle.NOCTURNE -> EmberSettings(state, actions, modifier)
+		HomeStyle.NOCTURNE -> NocturneSettings(state, actions, modifier)
 		// The settings never show in Classic (it keeps the old screens), the look they were opened from shows instead
 		HomeStyle.CLASSIC -> EmberSettings(state, actions, modifier)
 	}
@@ -31,8 +32,9 @@ internal fun LookSettings(
  */
 @DrawableRes
 internal fun settingsIcon(look: HomeStyle, category: SettingsCategory): Int = when (look) {
-	// Lumina and Nocturne use the Ember icons until their own are added
-	HomeStyle.EMBER, HomeStyle.LUMINA, HomeStyle.NOCTURNE, HomeStyle.CLASSIC -> emberSettingsIcon(category)
+	// Lumina uses the Ember icons until its own are added
+	HomeStyle.EMBER, HomeStyle.LUMINA, HomeStyle.CLASSIC -> emberSettingsIcon(category)
+	HomeStyle.NOCTURNE -> nocturneSettingsIcon(category)
 }
 
 @DrawableRes
@@ -48,4 +50,19 @@ private fun emberSettingsIcon(category: SettingsCategory): Int = when (category)
 	SettingsCategory.ACCOUNT -> R.drawable.ember_settings_account
 	SettingsCategory.ADVANCED -> R.drawable.ember_settings_advanced
 	SettingsCategory.ABOUT -> R.drawable.ember_settings_about
+}
+
+@DrawableRes
+private fun nocturneSettingsIcon(category: SettingsCategory): Int = when (category) {
+	SettingsCategory.PROFILE -> R.drawable.nocturne_settings_profile
+	SettingsCategory.HOME -> R.drawable.nocturne_settings_home
+	SettingsCategory.PLAYBACK -> R.drawable.nocturne_settings_playback
+	SettingsCategory.SUBTITLES -> R.drawable.nocturne_settings_subtitles
+	SettingsCategory.AUDIO -> R.drawable.nocturne_settings_audio
+	SettingsCategory.APPEARANCE -> R.drawable.nocturne_settings_appearance
+	SettingsCategory.LIBRARIES -> R.drawable.nocturne_settings_libraries
+	SettingsCategory.SCREENSAVER -> R.drawable.nocturne_settings_screensaver
+	SettingsCategory.ACCOUNT -> R.drawable.nocturne_settings_account
+	SettingsCategory.ADVANCED -> R.drawable.nocturne_settings_advanced
+	SettingsCategory.ABOUT -> R.drawable.nocturne_settings_about
 }
