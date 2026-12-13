@@ -96,7 +96,7 @@ class ServerFragment : Fragment() {
 						getString(
 							R.string.server_issue_outdated_version,
 							state.server.version,
-							ServerRepository.recommendedServerVersion.toString()
+							ServerRepository.minimumServerVersion.toString()
 						),
 						Toast.LENGTH_LONG
 					).show()
@@ -135,7 +135,8 @@ class ServerFragment : Fragment() {
 
 		lifecycleScope.launch {
 			lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-				val updated = startupViewModel.updateServer(server)
+				// Don't wait for the next scheduled refresh when the server was too old, it may have been updated since
+				val updated = startupViewModel.updateServer(server, force = !server.versionSupported)
 				if (updated) startupViewModel.getServer(server.id)?.let(::onServerChange)
 			}
 		}
@@ -177,7 +178,7 @@ class ServerFragment : Fragment() {
 			binding.notification.text = getString(
 				R.string.server_unsupported_notification,
 				server.version,
-				ServerRepository.recommendedServerVersion.toString(),
+				ServerRepository.minimumServerVersion.toString(),
 			)
 		} else if (!server.setupCompleted) {
 			binding.notification.isVisible = true

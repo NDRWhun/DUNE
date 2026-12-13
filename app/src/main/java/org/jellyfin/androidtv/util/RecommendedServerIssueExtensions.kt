@@ -21,8 +21,9 @@ fun RecommendedServerIssue.getFriendlyMessage(context: Context): String = when (
 
 	// Versioning issues
 	is RecommendedServerIssue.UnsupportedServerVersion -> context.getString(
-		R.string.server_issue_unsupported_version,
+		R.string.server_issue_outdated_version,
 		version.toString(),
+		ServerRepository.minimumServerVersion.toString()
 	)
 
 	is RecommendedServerIssue.OutdatedServerVersion -> context.getString(

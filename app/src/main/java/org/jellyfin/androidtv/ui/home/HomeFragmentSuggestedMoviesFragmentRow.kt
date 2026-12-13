@@ -12,7 +12,7 @@ import org.jellyfin.androidtv.ui.browsing.BrowseRowDef
 import org.jellyfin.androidtv.ui.presentation.CardPresenter
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.extensions.itemsApi
+import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
@@ -60,7 +60,7 @@ class HomeFragmentSuggestedMoviesFragmentRow(
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val response = api.itemsApi.getItems(
+                val response = api.libraryApi.getItems(
                     userId = userId,
                     includeItemTypes = setOf(BaseItemKind.MOVIE),
                     sortOrder = setOf(SortOrder.DESCENDING,),

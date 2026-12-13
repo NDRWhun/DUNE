@@ -8,6 +8,9 @@ name: Build
 # The unit tests run next to the APK build, and a release is only published when they pass.
 # Lint and detekt run after the tests. They only report: their findings never fail the run, and
 # their reports are kept on the run's page with the test reports.
+#
+# The server tests run the app's sign-in, browsing and playback code against a new Jellyfin 12 server in
+# Docker, with test media made by the ffmpeg in the Jellyfin image (app/src/test/kotlin/servertest).
 
 on:
   push:
@@ -181,6 +184,98 @@ jobs:
         with:
           name: reports
           path: '**/build/reports/'
+          if-no-files-found: ignore
+          retention-days: 30
+
+  server-tests:
+    name: Test against a Jellyfin 12 server
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The official Jellyfin 12.4 image, pinned by its digest
+      JELLYFIN_IMAGE: jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Pull the Jellyfin image
+        run: docker pull "$JELLYFIN_IMAGE"
+
+      # Two movies, one with an embedded and an external subtitle, a theme song and a poster, and a series of three
+      # episodes. The second movie is MPEG-4 Part 2 video, which the app does not direct play, so the server transcodes it.
+      - name: Make the test media
+        run: |
+          media="$RUNNER_TEMP/media"
+          movie_a="$media/movies/Test Movie A (2001)"
+          movie_b="$media/movies/Test Movie B (2002)"
+          show="$media/shows/Test Show"
+          mkdir -p "$media/source" "$movie_a" "$movie_b" "$show/Season 01"
+          printf '1\n00:00:01,000 --> 00:00:05,000\nEmbedded subtitle\n' > "$media/source/embedded.srt"
+          printf '1\n00:00:01,000 --> 00:00:05,000\nExternal subtitle\n' > "$movie_a/Test Movie A (2001).en.srt"
+
+          ffmpeg() {
+            docker run --rm --user "$(id -u):$(id -g)" --volume "$media:/media" \
+              --entrypoint /usr/lib/jellyfin-ffmpeg/ffmpeg "$JELLYFIN_IMAGE" -hide_banner -loglevel error -nostdin "$@"
+          }
+          video() { echo "testsrc2=size=$1:rate=25"; }
+          audio() { echo "sine=frequency=$1:sample_rate=48000"; }
+
+          ffmpeg -f lavfi -i "$(video 640x360)" -f lavfi -i "$(audio 440)" -i /media/source/embedded.srt \
+            -map 0:v -map 1:a -map 2:s -t 20 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -ac 2 \
+            -c:s srt -metadata:s:s:0 language=fre "/media/movies/Test Movie A (2001)/Test Movie A (2001).mkv"
+          ffmpeg -f lavfi -i "$(audio 660)" -t 5 -c:a libmp3lame -b:a 128k "/media/movies/Test Movie A (2001)/theme.mp3"
+          ffmpeg -f lavfi -i "$(video 300x450)" -frames:v 1 "/media/movies/Test Movie A (2001)/poster.jpg"
+          ffmpeg -f lavfi -i "$(video 320x240)" -f lavfi -i "$(audio 550)" -t 10 -c:v mpeg4 -q:v 5 -c:a aac -ac 2 \
+            "/media/movies/Test Movie B (2002)/Test Movie B (2002).mkv"
+          ffmpeg -f lavfi -i "$(video 300x450)" -frames:v 1 "/media/shows/Test Show/poster.jpg"
+          for episode in 1 2 3; do
+            ffmpeg -f lavfi -i "$(video 320x180)" -f lavfi -i "$(audio 330)" -t 3 -c:v libx264 -preset ultrafast \
+              -pix_fmt yuv420p -c:a aac -ac 2 "/media/shows/Test Show/Season 01/Test Show S01E0$episode.mkv"
+          done
+
+          rm -r "$media/source"
+          find "$media" -type f -printf '%s\t%P\n'
+          echo "SERVERTEST_MEDIA=$media" >> "$GITHUB_ENV"
+
+      - name: Start Jellyfin
+        run: |
+          docker run --detach --name jellyfin --publish 127.0.0.1:8096:8096 \
+            --volume "$SERVERTEST_MEDIA:/media:ro" "$JELLYFIN_IMAGE"
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 5 -o /dev/null http://localhost:8096/System/Info/Public 2> /dev/null; then
+              echo "Jellyfin answers after about $((attempt * 2)) seconds"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Jellyfin did not start within 2 minutes"
+          exit 1
+
+      - name: Run the server tests
+        env:
+          DUNE_SERVERTESTS_URL: http://localhost:8096
+        run: ./gradlew :app:testEnhancedDebugUnitTest
+
+      - name: Show the end of the Jellyfin log
+        if: failure()
+        run: docker logs jellyfin 2>&1 | tail -n 200
+
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-test-reports
+          path: app/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 30
 

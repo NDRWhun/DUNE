@@ -90,6 +90,11 @@ class StartupViewModel(
 		return serverRepository.storedServers.value.maxByOrNull { it.dateLastAccessed }
 	}
 
-	suspend fun updateServer(server: Server): Boolean = serverRepository.updateServer(server)
+	suspend fun updateServer(server: Server, force: Boolean = false): Boolean {
+		val updated = serverRepository.updateServer(server, force)
+		// Reload the stored servers, so getServer() returns the new version, name and login disclaimer
+		if (updated) serverRepository.loadStoredServers()
+		return updated
+	}
 }
 

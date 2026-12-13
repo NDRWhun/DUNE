@@ -31,7 +31,7 @@ coil = "3.7.0"
 detekt = "1.23.8"
 java-jdk = "21"
 jellyfin-androidx-media = "1.9.0+1"
-jellyfin-sdk = "1.7.1"
+jellyfin-sdk = "1.9.4"
 koin = "4.2.2"
 koin-compose = "4.2.2"
 kotest = "6.2.7"
@@ -136,6 +136,7 @@ android-desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref =
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
 kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 
 [bundles]
 acra = [

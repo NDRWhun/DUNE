@@ -129,6 +129,16 @@ android {
 
 	testOptions.unitTests.all {
 		it.useJUnitPlatform()
+
+		// The tests in the servertest package need a new Jellyfin server and run on their own, when its address is
+		// given in DUNE_SERVERTESTS_URL or -Pdune.servertests.url (the server-tests job in .github/workflows/build.yml)
+		val serverTestsUrl = project.getProperty("dune.servertests.url")
+		if (serverTestsUrl == null) {
+			it.exclude("**/servertest/**")
+		} else {
+			it.include("**/servertest/**")
+			it.systemProperty("dune.servertests.url", serverTestsUrl)
+		}
 	}
 }
 
@@ -248,4 +258,5 @@ dependencies {
 	testImplementation(libs.kotest.runner.junit5)
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)
+	testImplementation(libs.kotlinx.coroutines.test)
 }
