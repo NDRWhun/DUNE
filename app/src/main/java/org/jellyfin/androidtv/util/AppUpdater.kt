@@ -63,7 +63,7 @@ class AppUpdater(private val context: Context) {
 					return@use UpdateResult.Error(context.getString(R.string.update_check_failed, "HTTP ${response.code}"))
 				}
 
-				val release = parseGitHubRelease(response.body?.string().orEmpty())
+				val release = parseGitHubRelease(response.body.string())
 					?: return@use UpdateResult.Error(context.getString(R.string.update_no_apk))
 
 				if (compareAppVersions(release.version, currentVersion) > 0) UpdateResult.UpdateAvailable(release)
@@ -108,7 +108,7 @@ class AppUpdater(private val context: Context) {
 
 			client.newCall(request).execute().use { response ->
 				if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-				val body = response.body ?: throw IOException("Empty response")
+				val body = response.body
 
 				body.byteStream().use { input ->
 					FileOutputStream(partFile).use { output ->

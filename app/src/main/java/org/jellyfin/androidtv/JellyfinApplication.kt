@@ -49,11 +49,6 @@ class JellyfinApplication : Application() {
 		// Don't run in ACRA service
 		if (ACRA.isACRASenderServiceProcess()) return
 
-		// Initialize Timber for logging in debug builds
-		if (BuildConfig.DEBUG) {
-			Timber.plant(Timber.DebugTree())
-		}
-
 		// Initialize Koin
 		try {
 			startKoin {

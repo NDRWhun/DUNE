@@ -18,6 +18,7 @@ import org.acra.sender.ReportSenderFactory
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.TelemetryPreferences
+import org.jellyfin.androidtv.util.LogRedaction
 import org.jellyfin.androidtv.util.appendCodeBlock
 import org.jellyfin.androidtv.util.appendItem
 import org.jellyfin.androidtv.util.appendSection
@@ -32,7 +33,8 @@ object TelemetryService {
 	 * Call in the attachBaseContext function of the application.
 	 */
 	fun init(context: Application) {
-		ACRA.DEV_LOGGING = true
+		// ACRA's own debug logging, in debug builds only
+		ACRA.DEV_LOGGING = BuildConfig.DEBUG
 		context.initAcra {
 			buildConfigClass = BuildConfig::class.java
 			sharedPreferencesName = TelemetryPreferences.SHARED_PREFERENCES_NAME
@@ -76,11 +78,12 @@ object TelemetryService {
 				accessToken = token,
 			)
 			connection.setRequestProperty("Authorization", authorization)
-			// Write POST body
+			// Write POST body, with sign-in tokens masked like in the app's own logs: the stack trace and the lines that
+			// libraries log directly to logcat don't go through the app's logging
 			connection.requestMethod = "POST"
 			connection.doOutput = true
 			connection.outputStream.apply {
-				write(errorContent.toReport().toByteArray())
+				write(LogRedaction.redact(errorContent.toReport()).toByteArray())
 				flush()
 				close()
 			}

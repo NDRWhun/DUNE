@@ -13,10 +13,8 @@ import org.jellyfin.androidtv.preference.constant.ClockBehavior
 import org.jellyfin.androidtv.ui.home.GenreManager
 import org.jellyfin.androidtv.ui.home.getNextUpDateCutoff
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
-import org.jellyfin.sdk.api.client.extensions.tvShowsApi
-import org.jellyfin.sdk.api.client.extensions.userLibraryApi
+import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFilter
@@ -89,7 +87,7 @@ class HomeLooksRepositoryImpl(
 			includeSeries = userPreferences[UserPreferences.carouselIncludeSeries],
 			parentId = parentId,
 		)
-		api.itemsApi.getItems(request).content.items.toLookItems("featured $parentId")
+		api.libraryApi.getItems(request).content.items.toLookItems("featured $parentId")
 	}
 
 	override suspend fun continueWatching(parentId: UUID?) = withContext(Dispatchers.IO) {
@@ -103,7 +101,7 @@ class HomeLooksRepositoryImpl(
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 			enableTotalRecordCount = false,
 		)
-		api.itemsApi.getResumeItems(request).content.items.toLookItems("continue watching $parentId")
+		api.libraryApi.getResumeItems(request).content.items.toLookItems("continue watching $parentId")
 	}
 
 	override suspend fun nextUp() = withContext(Dispatchers.IO) {
@@ -117,7 +115,7 @@ class HomeLooksRepositoryImpl(
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 			enableTotalRecordCount = false,
 		)
-		api.tvShowsApi.getNextUp(request).content.items.toLookItems("next up")
+		api.showApi.getNextUp(request).content.items.toLookItems("next up")
 	}
 
 	override suspend fun latest(parentId: UUID?) = latestItems(parentId).toLookItems("latest $parentId")
@@ -131,12 +129,12 @@ class HomeLooksRepositoryImpl(
 			enableImageTypes = LookQueries.imageTypes,
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 		)
-		api.userLibraryApi.getLatestMedia(request).content
+		api.libraryApi.getLatestMedia(request).content
 	}
 
 	override suspend fun topTen(kind: BaseItemKind) = withContext(Dispatchers.IO) {
 		val request = LookQueries.topTen(kind, LocalDateTime.now(clock))
-		api.itemsApi.getItems(request).content.items.toLookItems("top $kind")
+		api.libraryApi.getItems(request).content.items.toLookItems("top $kind")
 	}
 
 	override suspend fun genre(name: String, parentId: UUID?) = withContext(Dispatchers.IO) {
@@ -145,7 +143,7 @@ class HomeLooksRepositoryImpl(
 			sortBy = userPreferences[UserPreferences.genreSortBy].itemSortBy,
 			parentId = parentId,
 		)
-		api.itemsApi.getItems(request).content.items.toLookItems("genre $name $parentId")
+		api.libraryApi.getItems(request).content.items.toLookItems("genre $name $parentId")
 	}
 
 	override suspend fun recommended() = recommendedItems().toLookItems("recommended")
@@ -154,7 +152,7 @@ class HomeLooksRepositoryImpl(
 		// Without the suggestions row, or without a watch history, recommend the latest titles
 		if (!userSettingPreferences[userSettingPreferences.showSuggestedMoviesRow]) return@withContext latestItems(null)
 
-		val watched = api.itemsApi.getItems(
+		val watched = api.libraryApi.getItems(
 			GetItemsRequest(
 				includeItemTypes = setOf(BaseItemKind.MOVIE),
 				filters = setOf(ItemFilter.IS_PLAYED),
@@ -196,16 +194,16 @@ class HomeLooksRepositoryImpl(
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,
 			enableTotalRecordCount = false,
 		)
-		api.itemsApi.getItems(request).content.items.toLookItems("favorites")
+		api.libraryApi.getItems(request).content.items.toLookItems("favorites")
 	}
 
 	override fun baseItem(id: UUID) = items[id]
 
 	override suspend fun itemToPlay(id: UUID) = withContext(Dispatchers.IO) {
-		val item = api.userLibraryApi.getItem(id).content
+		val item = api.libraryApi.getItem(id).content
 		when (item.type) {
 			BaseItemKind.SERIES, BaseItemKind.SEASON ->
-				api.itemsApi.getItems(LookQueries.nextEpisode(item.id)).content.items.firstOrNull()
+				api.libraryApi.getItems(LookQueries.nextEpisode(item.id)).content.items.firstOrNull()
 
 			else -> item
 		}

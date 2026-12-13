@@ -12,7 +12,7 @@ import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.CarouselSortBy
 import org.jellyfin.androidtv.util.ImageHelper
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.extensions.itemsApi
+import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.model.api.ItemFilter
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
@@ -49,7 +49,7 @@ class CarouselViewModel(
 
                 Timber.d("Loading carousel items with sort: ${carouselSortBy.name}, item types: ${includeItemTypes.joinToString(", ")}")
 
-                val response = api.itemsApi.getItems(
+                val response = api.libraryApi.getItems(
                     request = GetItemsRequest(
                         parentId = null,
                         includeItemTypes = includeItemTypes,

@@ -21,9 +21,11 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.AsyncImageView
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
@@ -43,6 +45,7 @@ import org.jellyfin.androidtv.databinding.FragmentServerBinding
 import org.jellyfin.androidtv.ui.ServerButtonView
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.util.MarkdownRenderer
+import org.jellyfin.androidtv.util.UnencryptedConnection
 import org.jellyfin.androidtv.util.showIfNotEmpty
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import org.koin.android.ext.android.inject
@@ -96,7 +99,7 @@ class ServerFragment : Fragment() {
 						getString(
 							R.string.server_issue_outdated_version,
 							state.server.version,
-							ServerRepository.recommendedServerVersion.toString()
+							ServerRepository.minimumServerVersion.toString()
 						),
 						Toast.LENGTH_LONG
 					).show()
@@ -135,7 +138,8 @@ class ServerFragment : Fragment() {
 
 		lifecycleScope.launch {
 			lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-				val updated = startupViewModel.updateServer(server)
+				// Don't wait for the next scheduled refresh when the server was too old, it may have been updated since
+				val updated = startupViewModel.updateServer(server, force = !server.versionSupported)
 				if (updated) startupViewModel.getServer(server.id)?.let(::onServerChange)
 			}
 		}
@@ -177,13 +181,23 @@ class ServerFragment : Fragment() {
 			binding.notification.text = getString(
 				R.string.server_unsupported_notification,
 				server.version,
-				ServerRepository.recommendedServerVersion.toString(),
+				ServerRepository.minimumServerVersion.toString(),
 			)
 		} else if (!server.setupCompleted) {
 			binding.notification.isVisible = true
 			binding.notification.text = getString(R.string.server_setup_incomplete)
 		} else {
 			binding.notification.isGone = true
+
+			// Point out plain HTTP connections to servers outside the local network, unless there is a notification about
+			// the server already
+			viewLifecycleOwner.lifecycleScope.launch {
+				val unencrypted = withContext(Dispatchers.IO) { UnencryptedConnection.isOverInternet(server.address) }
+				if (unencrypted && binding.notification.isGone) {
+					binding.notification.isVisible = true
+					binding.notification.text = getString(R.string.server_unencrypted_connection)
+				}
+			}
 		}
 	}
 

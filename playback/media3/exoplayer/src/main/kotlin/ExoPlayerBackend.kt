@@ -24,6 +24,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.TsExtractor
 import androidx.media3.ui.SubtitleView
 import io.github.peerless2012.ass.media.AssHandler
+import io.github.peerless2012.ass.media.AssHandlerConfig
 import io.github.peerless2012.ass.media.factory.AssRenderersFactory
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
@@ -54,6 +55,12 @@ class ExoPlayerBackend(
 	companion object {
 		const val TS_SEARCH_BYTES_LM = TsExtractor.TS_PACKET_SIZE * 1800
 		const val TS_SEARCH_BYTES_HM = TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES
+
+		// libass-android 0.3.0 cached up to 1024 glyphs and a quarter of the heap limit (in MB) of rendered bitmaps.
+		// Later versions default to larger caches, so pass these limits to keep the memory use the same.
+		private const val ASS_GLYPH_CACHE_SIZE = 1024
+		private const val ASS_BITMAP_CACHE_HEAP_DIVISOR = 4
+		private const val BYTES_PER_MEGABYTE = 1024 * 1024
 	}
 
 	private var currentStream: PlayableMediaStream? = null
@@ -61,7 +68,11 @@ class ExoPlayerBackend(
 	private var audioPipeline = ExoPlayerAudioPipeline()
 
 	private val assHandler by lazy {
-		AssHandler(AssRenderType.OVERLAY)
+		val bitmapCacheSizeMb = Runtime.getRuntime().maxMemory() / BYTES_PER_MEGABYTE / ASS_BITMAP_CACHE_HEAP_DIVISOR
+		AssHandler(
+			AssRenderType.OVERLAY_CANVAS,
+			AssHandlerConfig(glyphSize = ASS_GLYPH_CACHE_SIZE, cacheSize = bitmapCacheSizeMb.toInt()),
+		)
 	}
 
 	private val exoPlayer by lazy {
