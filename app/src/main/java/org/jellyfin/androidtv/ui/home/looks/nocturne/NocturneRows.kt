@@ -159,8 +159,9 @@ internal fun NocturneRow(
 /**
  * A 16:9 tile. The tile with focus grows a little, and a purple bar and a line that names it show under it.
  *
- * The line doesn't name the tile a second time in text (see [NocturneTilePicture]): for an episode it gives the
- * episode's own name, and a title in text on the tile makes way for it while the tile has focus.
+ * The line never names the tile a second time (see [NocturneTilePicture]): for an episode it gives the episode's own
+ * name, and a title in text on the tile makes way for it while the tile has focus. When the tile keeps showing the
+ * name, in a Thumb picture or a logo, the line stays empty, so only the bar shows.
  */
 @Composable
 private fun NocturneTile(
@@ -176,8 +177,12 @@ private fun NocturneTile(
 		label = "NocturneTileFocus",
 	)
 	val label = item.episodeLabel()
+	var logoFailed by remember(item.images.logo) { mutableStateOf(false) }
 	// Unless it names the episode, the line under the tile repeats the name on the tile
 	val captionRepeatsName = item.nocturneEpisodeName == null
+	// A Thumb picture and a logo keep naming the tile while it has focus, unlike a title in text
+	val nameStaysOnTile = item.images.landscapeShowsTitle || (item.images.logo != null && !logoFailed)
+	val showCaption = !(captionRepeatsName && nameStaysOnTile)
 
 	Column(modifier = Modifier.width(NocturneSizes.Tile.width)) {
 		Card(
@@ -193,6 +198,8 @@ private fun NocturneTile(
 				item = item,
 				label = label,
 				textAlpha = { if (captionRepeatsName) 1f - focus else 1f },
+				logoFailed = logoFailed,
+				onLogoFailed = { logoFailed = true },
 			)
 		}
 
@@ -213,7 +220,8 @@ private fun NocturneTile(
 			style = NocturneText.TileCaption,
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,
-			modifier = Modifier.graphicsLayer { alpha = focus },
+			// Hidden rather than left out, so every tile keeps the same height
+			modifier = Modifier.graphicsLayer { alpha = if (showCaption) focus else 0f },
 		)
 	}
 }
@@ -225,12 +233,15 @@ private fun NocturneTile(
  * item itself (see [NocturneTileName]), with the season and episode [label] of an episode.
  *
  * @param textAlpha the alpha of the texts of that name.
+ * @param logoFailed whether the item's logo could not be loaded, so the tile names it in text instead.
  */
 @Composable
 private fun NocturneTilePicture(
 	item: LookItem,
 	label: String?,
 	textAlpha: () -> Float,
+	logoFailed: Boolean,
+	onLogoFailed: () -> Unit,
 ) {
 	val namesItself = !item.images.landscapeShowsTitle
 
@@ -258,6 +269,8 @@ private fun NocturneTilePicture(
 				item = item,
 				label = label,
 				textAlpha = textAlpha,
+				logoFailed = logoFailed,
+				onLogoFailed = onLogoFailed,
 				modifier = Modifier.fillMaxSize(),
 			)
 		}
@@ -279,10 +292,11 @@ private fun NocturneTileName(
 	item: LookItem,
 	label: String?,
 	textAlpha: () -> Float,
+	logoFailed: Boolean,
+	onLogoFailed: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val logo = item.images.logo
-	var logoFailed by remember(logo) { mutableStateOf(false) }
 	val textModifier = Modifier.graphicsLayer { alpha = textAlpha() }
 
 	Box(
@@ -300,7 +314,7 @@ private fun NocturneTileName(
 					contentDescription = item.title,
 					contentScale = ContentScale.Fit,
 					alignment = Alignment.BottomStart,
-					onError = { logoFailed = true },
+					onError = { onLogoFailed() },
 				)
 			} else {
 				Text(
