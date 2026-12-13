@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,10 +94,16 @@ internal fun EmberMenu(
 			.height(EmberDimens.MenuHeight)
 			.onFocusChanged { if (it.hasFocus) focus.area = EmberFocusArea.MENU }
 			// Down goes to the current title of the focused row, not to whichever tile is under the menu item. Focus
-			// moves once the key press is handled, like the first focus of the screen.
+			// moves on the next frame: a page picked with OK right before swaps in its rows then, and focus would be
+			// lost on the old ones.
 			.onPreviewKeyEvent { event ->
 				val down = event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown
-				if (down) scope.launch { focus.content.awaitRequestFocus() }
+				if (down) {
+					scope.launch {
+						withFrameNanos { }
+						focus.content.awaitRequestFocus()
+					}
+				}
 				down
 			}
 			.focusGroup(),

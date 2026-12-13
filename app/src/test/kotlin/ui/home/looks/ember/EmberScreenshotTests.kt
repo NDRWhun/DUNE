@@ -58,6 +58,9 @@ class EmberScreenshotTests : LookScreenshotTest() {
 			press(Key.DirectionUp)
 			press(Key.DirectionRight)
 			press(Key.DirectionCenter)
+			// A page is picked when OK is released. In these tests a key's release is only handled together with
+			// the next key, so one more key that goes nowhere: nothing is above the menu.
+			press(Key.DirectionUp)
 		},
 	) {
 		EmberHome(SampleLookData.state, NoLookActions)
