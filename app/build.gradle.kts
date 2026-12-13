@@ -169,33 +169,6 @@ androidComponents {
 	}
 }
 
-tasks.register("versionTxt") {
-	val path = layout.buildDirectory.asFile.get().resolve("version.txt")
-
-	doLast {
-		val versionString = "v${android.defaultConfig.versionName}=${android.defaultConfig.versionCode}"
-		logger.info("Writing [$versionString] to $path")
-		path.writeText("$versionString\n")
-	}
-}
-
-// Simple task to build the enhanced version
-tasks.register("buildEnhanced") {
-	group = "build"
-	description = "Builds the enhanced version with package ID: Dune.enhanced.tv"
-	dependsOn("assembleEnhancedRelease")
-	doLast {
-		println("\nBuilding Enhanced version with:")
-		println("Package ID: Dune.enhanced.tv")
-		println("Version: ${android.defaultConfig.versionName}")
-		println("App Name: DUNE")
-		println("Filename: Dune.androidtv-${android.defaultConfig.versionName}.apk")
-		println("The APK will be available in: app/build/outputs/apk/enhanced/release/")
-	}
-}
-
-
-
 dependencies {
 	// Jellyfin
 	implementation(projects.playback.core)

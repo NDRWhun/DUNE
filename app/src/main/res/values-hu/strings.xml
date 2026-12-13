@@ -739,4 +739,16 @@
     <string name="lbl_still_watching_default">3 epizód vagy 90 perc</string>
     <string name="lbl_still_watching_long">5 epizód vagy 150 perc</string>
     <string name="lbl_still_watching_very_long">8 epizód vagy 240 perc</string>
+    <string name="avatar_space_knight">Űrlovag</string>
+    <string name="avatar_time_traveler">Időutazó</string>
+    <string name="avatar_ghost_hunter">Szellemvadász</string>
+    <string name="avatar_dino_explorer">Dínófelfedező</string>
+    <string name="avatar_neon_detective">Neondetektív</string>
+    <string name="avatar_desert_racer">Sivatagi versenyző</string>
+    <string name="avatar_vampire">Vámpír</string>
+    <string name="avatar_kaiju">Óriásszörny</string>
+    <string name="avatar_alien">Űrlény</string>
+    <string name="avatar_wizard">Varázsló</string>
+    <string name="avatar_pirate">Kalóz</string>
+    <string name="avatar_hacker">Hekker</string>
 </resources>

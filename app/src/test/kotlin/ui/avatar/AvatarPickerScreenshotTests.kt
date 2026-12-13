@@ -34,10 +34,10 @@ class AvatarPickerScreenshotTests : LookScreenshotTest() {
 
 	/**
 	 * A user with a picture on the server: it shows at the top right, and the button under the avatars removes it.
-	 * Focus goes down to that button.
+	 * Focus goes down the three rows of avatars to that button.
 	 */
 	@Test
-	fun withPicture() = capture("avatar_picker_picture", prepare = { press(Key.DirectionDown, times = 2) }) {
+	fun withPicture() = capture("avatar_picker_picture", prepare = { press(Key.DirectionDown, times = 3) }) {
 		AvatarPicker(userWithPicture, AvatarStatus.READY, onPick = {}, onRemove = {})
 	}
 
