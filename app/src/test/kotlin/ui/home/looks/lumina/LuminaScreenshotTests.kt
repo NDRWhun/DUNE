@@ -7,11 +7,33 @@ import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
 import org.junit.Test
 
 class LuminaScreenshotTests : LookScreenshotTest() {
+	/**
+	 * The hero of "For you" with PLAY focused.
+	 */
 	@Test
 	fun defaultState() = capture("lumina_default") {
 		LuminaHome(SampleLookData.state, NoLookActions)
 	}
 
+	/**
+	 * Left from PLAY opens the rail with labels, focus on Home.
+	 */
+	@Test
+	fun railExpanded() = capture("lumina_rail_expanded", prepare = { press(Key.DirectionLeft) }) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Down from the hero focuses the first row, which moves up to the top.
+	 */
+	@Test
+	fun rowFocused() = capture("lumina_row_focused", prepare = { press(Key.DirectionDown) }) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Further along the first row, which scrolls to show the focused tile.
+	 */
 	@Test
 	fun focusMoved() = capture(
 		name = "lumina_focus_moved",
@@ -23,8 +45,36 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		LuminaHome(SampleLookData.state, NoLookActions)
 	}
 
+	/**
+	 * Up from the hero focuses the selected tab.
+	 */
 	@Test
 	fun menuFocused() = capture("lumina_menu_focused", prepare = { press(Key.DirectionUp) }) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * The Movies tab, with the hero and rows of that library.
+	 */
+	@Test
+	fun libraryTab() = capture(
+		name = "lumina_library_tab",
+		prepare = {
+			press(Key.DirectionUp)
+			press(Key.DirectionRight)
+		},
+	) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Right from the last hero button shows the next slide, a continuing series.
+	 */
+	@Test
+	fun heroNext() = capture(
+		name = "lumina_hero_next",
+		prepare = { press(Key.DirectionRight, times = 2) },
+	) {
 		LuminaHome(SampleLookData.state, NoLookActions)
 	}
 
