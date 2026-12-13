@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.IntSize
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.Scale
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.sdk.api.client.ApiClient
@@ -140,9 +142,13 @@ class CoilLookImageSource(
 	private val api: ApiClient,
 	private val imageLoader: ImageLoader,
 ) : LookImageSource {
+	// Scale and precision are set like AsyncImage sets them for the drawn image. A preloaded image is then
+	// decoded the same way and is taken from the memory cache, instead of being decoded once more.
 	private fun request(image: JellyfinImage, size: IntSize, cover: Boolean) = ImageRequest.Builder(context)
 		.data(image.getLookUrl(api, size, cover))
 		.size(size.width, size.height)
+		.scale(if (cover) Scale.FILL else Scale.FIT)
+		.precision(Precision.INEXACT)
 		.build()
 
 	override fun preload(image: JellyfinImage, size: IntSize, cover: Boolean) {
