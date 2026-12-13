@@ -37,6 +37,11 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -419,6 +424,11 @@ private fun LuminaDots(
 				// Left and Right stay here, so the carousel takes them as a change of slide
 				left = FocusRequester.Cancel
 				right = FocusRequester.Cancel
+			}
+			// Down goes into the first row, to the tile that had focus last there. The search of the focus doesn't
+			// find the rows from the dots in the middle of the hero, and ends up back on PLAY
+			.onPreviewKeyEvent { event ->
+				event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown && focus.enterFirstRow()
 			}
 			.onFocusChanged {
 				focused = it.isFocused
