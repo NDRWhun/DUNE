@@ -35,6 +35,11 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		 */
 		private const val CHANGE_MILLIS = 600L
 
+		/**
+		 * Longer than a hero slide shows before the next one, and shorter than two.
+		 */
+		private const val SLIDE_WAIT_MILLIS = 10_000L
+
 		// The buttons and menu items that should have focus
 		private const val PLAY = "Play"
 		private const val GO_TO_SERIES = "Go to series"
@@ -245,6 +250,23 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		) {
 			Home(state)
 		}
+	}
+
+	/**
+	 * The hero doesn't move on while a row has focus and the hero is out of view: back on it, it shows the same
+	 * slide.
+	 */
+	@Test
+	fun heroWaits() = capture(
+		name = "nocturne_hero_waits",
+		prepare = {
+			press(Key.DirectionDown)
+			waitFor(SLIDE_WAIT_MILLIS)
+			press(Key.DirectionUp)
+			assertFocused(PLAY)
+		},
+	) {
+		Home()
 	}
 
 	@Test

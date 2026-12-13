@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -197,6 +198,8 @@ private fun NocturneList(
 	// The rows by key, to move focus to one of them
 	val rowEntries = remember { mutableMapOf<String, FocusRequester>() }
 	var hasFocus by remember { mutableStateOf(false) }
+	// The slides only move on by themselves while the page shows the hero, not under a row
+	val heroShows by remember { derivedStateOf { focus.section.let { it == null || it == HERO_KEY } } }
 
 	fun entry(key: String) = if (key == HERO_KEY) heroEntry else rowEntries.getOrPut(key) { FocusRequester() }
 
@@ -255,6 +258,7 @@ private fun NocturneList(
 					NocturneHero(
 						items = hero,
 						entry = heroEntry,
+						autoAdvance = heroShows,
 						actions = actions,
 						modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(HERO_KEY, 0) },
 					)

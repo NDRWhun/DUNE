@@ -70,7 +70,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 import org.jellyfin.androidtv.util.locale
 
 /**
- * How long a hero slide shows before the next one, while the hero doesn't have focus.
+ * How long a hero slide shows before the next one, while the hero shows and doesn't have focus.
  */
 private const val SLIDE_MILLIS = 8_000L
 
@@ -109,17 +109,20 @@ private val TopScrim = Brush.verticalGradient(
 /**
  * The full-screen hero of the Nocturne look: the featured items as slides, one at a time, with a button and
  * dashes for the slides. Left and Right go to the previous and next slide; Left on the first slide goes on to
- * the menu. The slides move on by themselves while the hero doesn't have focus.
+ * the menu. While [autoAdvance] is true and the hero doesn't have focus, the slides move on by themselves.
  *
  * Focus that enters the hero lands on the button of the current slide.
  *
  * @param entry put on the hero, to move focus to it.
+ * @param autoAdvance false while the hero is (mostly) out of view, so it doesn't change slides and load
+ * backdrops that nobody sees.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun NocturneHero(
 	items: List<LookItem>,
 	entry: FocusRequester,
+	autoAdvance: Boolean,
 	actions: HomeLookActions,
 	modifier: Modifier = Modifier,
 ) {
@@ -164,7 +167,8 @@ internal fun NocturneHero(
 		Carousel(
 			itemCount = items.size,
 			carouselState = carouselState,
-			autoScrollDurationMillis = SLIDE_MILLIS,
+			// The carousel doesn't move on by itself with the longest duration
+			autoScrollDurationMillis = if (autoAdvance) SLIDE_MILLIS else Long.MAX_VALUE,
 			contentTransformStartToEnd = fadeIn(tween(SLIDE_FADE_MILLIS)) togetherWith fadeOut(tween(SLIDE_FADE_MILLIS)),
 			contentTransformEndToStart = fadeIn(tween(SLIDE_FADE_MILLIS)) togetherWith fadeOut(tween(SLIDE_FADE_MILLIS)),
 			carouselIndicator = {
