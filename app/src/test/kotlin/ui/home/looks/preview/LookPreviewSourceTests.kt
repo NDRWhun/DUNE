@@ -61,23 +61,22 @@ private fun createTestApi(): ApiClient = createJellyfin {
 	socketConnectionFactory = factory
 }.createApi(baseUrl = "https://server.test/jellyfin", accessToken = "access-token")
 
+/**
+ * A file of a video with a transcode over HLS, as the server describes it. Tests change it with copy().
+ */
 private fun mediaSource(
-	protocol: MediaProtocol = MediaProtocol.FILE,
-	isRemote: Boolean = false,
-	supportsTranscoding: Boolean = true,
 	transcodingUrl: String? = "/videos/1234/master.m3u8?MediaSourceId=1234&VideoCodec=h264&AudioCodec=aac" +
 		"&MaxWidth=1280&MaxHeight=720&PlaySessionId=$PLAY_SESSION_ID&ApiKey=access-token&allowVideoStreamCopy=false",
-	transcodingSubProtocol: MediaStreamProtocol = MediaStreamProtocol.HLS,
 	streams: List<MediaStreamType> = listOf(MediaStreamType.VIDEO, MediaStreamType.AUDIO),
 ) = MediaSourceInfo(
-	protocol = protocol,
+	protocol = MediaProtocol.FILE,
 	type = MediaSourceType.DEFAULT,
-	isRemote = isRemote,
+	isRemote = false,
 	readAtNativeFramerate = false,
 	ignoreDts = false,
 	ignoreIndex = false,
 	genPtsInput = false,
-	supportsTranscoding = supportsTranscoding,
+	supportsTranscoding = true,
 	supportsDirectStream = false,
 	supportsDirectPlay = false,
 	isInfiniteStream = false,
@@ -86,7 +85,7 @@ private fun mediaSource(
 	requiresLooping = false,
 	supportsProbing = true,
 	transcodingUrl = transcodingUrl,
-	transcodingSubProtocol = transcodingSubProtocol,
+	transcodingSubProtocol = MediaStreamProtocol.HLS,
 	hasSegments = false,
 	mediaStreams = streams.mapIndexed { index, type ->
 		MediaStream(
@@ -222,7 +221,7 @@ class LookPreviewSourceTests : FunSpec({
 	}
 
 	test("The stream comes from the first file of the video") {
-		val remote = mediaSource(isRemote = true, transcodingUrl = "/remote/master.m3u8")
+		val remote = mediaSource(transcodingUrl = "/remote/master.m3u8").copy(isRemote = true)
 		val result = lookPreviewResult(api, response(remote, mediaSource()), clip)
 
 		result.shouldBeInstanceOf<LookPreviewResult.Ready>().stream.url shouldContain "/videos/1234/"
@@ -230,14 +229,14 @@ class LookPreviewSourceTests : FunSpec({
 
 	test("Without a file with a video and a transcode over HLS, the title has no preview") {
 		lookPreviewResult(api, response(), clip) shouldBe LookPreviewResult.Unavailable
-		lookPreviewResult(api, response(mediaSource(isRemote = true)), clip) shouldBe LookPreviewResult.Unavailable
-		lookPreviewResult(api, response(mediaSource(protocol = MediaProtocol.HTTP)), clip) shouldBe
+		lookPreviewResult(api, response(mediaSource().copy(isRemote = true)), clip) shouldBe LookPreviewResult.Unavailable
+		lookPreviewResult(api, response(mediaSource().copy(protocol = MediaProtocol.HTTP)), clip) shouldBe
 			LookPreviewResult.Unavailable
 		lookPreviewResult(api, response(mediaSource(streams = listOf(MediaStreamType.AUDIO))), clip) shouldBe
 			LookPreviewResult.Unavailable
 		lookPreviewResult(api, response(mediaSource(transcodingUrl = null)), clip) shouldBe
 			LookPreviewResult.Unavailable
-		val progressive = mediaSource(transcodingSubProtocol = MediaStreamProtocol.HTTP)
+		val progressive = mediaSource().copy(transcodingSubProtocol = MediaStreamProtocol.HTTP)
 		lookPreviewResult(api, response(progressive), clip) shouldBe LookPreviewResult.Unavailable
 		lookPreviewResult(api, response(errorCode = PlaybackErrorCode.NO_COMPATIBLE_STREAM), clip) shouldBe
 			LookPreviewResult.Unavailable
@@ -246,7 +245,7 @@ class LookPreviewSourceTests : FunSpec({
 	test("When the user may not transcode, the server refuses every preview") {
 		lookPreviewResult(api, response(mediaSource(), errorCode = PlaybackErrorCode.NOT_ALLOWED), clip) shouldBe
 			LookPreviewResult.Refused
-		val withoutTranscoding = mediaSource(supportsTranscoding = false, transcodingUrl = null)
+		val withoutTranscoding = mediaSource(transcodingUrl = null).copy(supportsTranscoding = false)
 		lookPreviewResult(api, response(withoutTranscoding), clip) shouldBe LookPreviewResult.Refused
 	}
 

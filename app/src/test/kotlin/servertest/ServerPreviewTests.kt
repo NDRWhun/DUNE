@@ -91,7 +91,7 @@ private fun segments(playlistUrl: HttpUrl, playlist: String): List<Segment> {
  * The first address in an HLS master playlist, resolved against the playlist's own address.
  */
 private fun firstVariant(playlistUrl: HttpUrl, playlist: String): HttpUrl {
-	val line = playlist.lines().map(String::trim).first { line -> line.isNotEmpty() && !line.startsWith("#") }
+	val line = playlist.lines().map(String::trim).first { candidate -> candidate.isNotEmpty() && !candidate.startsWith("#") }
 	return requireNotNull(playlistUrl.resolve(line)) { "Invalid address in playlist: $line" }
 }
 

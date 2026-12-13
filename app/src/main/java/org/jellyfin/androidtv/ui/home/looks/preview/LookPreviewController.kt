@@ -218,13 +218,19 @@ class LookPreviewController(
 		end(fade = true)
 
 		val target = target ?: return
-		if (closed || held || memory.refused || memory.isSkipped(target.item.id) || target.item.previewPick == null) return
+		if (!mayStart(target.item)) return
 
 		startJob = scope.launch {
 			delay(START_DELAY)
 			begin(target)
 		}
 	}
+
+	/**
+	 * Whether the preview of [item] may start: previews are on and not held, and the title has a preview.
+	 */
+	private fun mayStart(item: LookItem): Boolean = !closed && !held && !memory.refused &&
+		!memory.isSkipped(item.id) && item.previewPick != null
 
 	private suspend fun begin(target: Target) {
 		val session = Session(target)
