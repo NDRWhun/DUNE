@@ -30,7 +30,8 @@ import org.jellyfin.sdk.model.api.ImageType
 /**
  * Draws stand-ins for server images in screenshot tests, with text only where the images of a real server have it:
  * posters, Thumb images and logos show the title (the image tag, see [SampleLookData.image]), while backdrops and
- * episode stills are gradients without any text. A primary image wider than tall is an episode still.
+ * episode stills are gradients without any text. A primary image wider than tall ([isWide]) is a still, like the
+ * looks take it.
  */
 object SampleLookImageSource : LookImageSource {
 	private val palettes = listOf(
@@ -68,14 +69,11 @@ object SampleLookImageSource : LookImageSource {
 		when {
 			image.type == ImageType.LOGO -> Logo(image.tag, drawnSize, alignment, modifier)
 			image.type == ImageType.THUMB -> Landscape(image.tag, drawnSize, dark, light, modifier)
-			image.type == ImageType.PRIMARY && !image.isStill -> Poster(image.tag, drawnSize, dark, light, modifier)
+			image.type == ImageType.PRIMARY && !image.isWide -> Poster(image.tag, drawnSize, dark, light, modifier)
 			// Backdrops and episode stills never show the title
 			else -> Landscape(null, drawnSize, dark, light, modifier)
 		}
 	}
-
-	private val JellyfinImage.isStill
-		get() = (aspectRatio ?: 0f) > 1f
 
 	@Composable
 	private fun Poster(title: String, drawn: DpSize, dark: Color, light: Color, modifier: Modifier) = Box(

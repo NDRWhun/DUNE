@@ -92,8 +92,10 @@ object LookQueries {
 	const val TOP_TEN_YEARS = 2L
 
 	/**
-	 * Overview, genres and child count (seasons) for the details lines, the dates for the "new" badges.
-	 * Year, runtime, official rating, community rating, series status and air days are always included.
+	 * Overview, genres and child count (seasons) for the details lines, the dates for the "new" badges, and the
+	 * aspect ratio of the primary image, which tells a wide picture (an episode still or a frame of a video) from a
+	 * poster (see [isWide]), like the Classic rows do. Year, runtime, official rating, community rating, series
+	 * status and air days are always included.
 	 */
 	val fields = setOf(
 		ItemFields.OVERVIEW,
@@ -101,6 +103,7 @@ object LookQueries {
 		ItemFields.CHILD_COUNT,
 		ItemFields.DATE_CREATED,
 		ItemFields.DATE_LAST_MEDIA_ADDED,
+		ItemFields.PRIMARY_IMAGE_ASPECT_RATIO,
 	)
 
 	val imageTypes = setOf(
