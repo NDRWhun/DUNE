@@ -243,14 +243,20 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     }
 
     private void initializeSortOptions() {
+        boolean isTvShows = mFolder.getCollectionType() == CollectionType.TVSHOWS;
+
         sortOptions = new HashMap<>();
         sortOptions.put(0, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
-        sortOptions.put(1, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
+        if (isTvShows) {
+            sortOptions.put(1, new SortOption(getString(R.string.lbl_date_show_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
+        } else {
+            sortOptions.put(1, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
+        }
         sortOptions.put(2, new SortOption(getString(R.string.lbl_premier_date), ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING));
         sortOptions.put(3, new SortOption(getString(R.string.lbl_rating), ItemSortBy.OFFICIAL_RATING, SortOrder.ASCENDING));
         sortOptions.put(4, new SortOption(getString(R.string.lbl_community_rating), ItemSortBy.COMMUNITY_RATING, SortOrder.DESCENDING));
         sortOptions.put(5, new SortOption(getString(R.string.lbl_critic_rating), ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING));
-        if (mFolder.getCollectionType() == CollectionType.TVSHOWS) {
+        if (isTvShows) {
             sortOptions.put(6, new SortOption(getString(R.string.lbl_last_played), ItemSortBy.SERIES_DATE_PLAYED, SortOrder.DESCENDING));
         } else {
             sortOptions.put(6, new SortOption(getString(R.string.lbl_last_played), ItemSortBy.DATE_PLAYED, SortOrder.DESCENDING));
@@ -261,6 +267,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             sortOptions.put(8, new SortOption(getString(R.string.lbl_runtime), ItemSortBy.RUNTIME, SortOrder.ASCENDING));
         }
         sortOptions.put(9, new SortOption(getString(R.string.lbl_production_year), ItemSortBy.PRODUCTION_YEAR, SortOrder.DESCENDING));
+        if (isTvShows) {
+            // Shows with the newest episodes first, the server keeps this date for each show
+            sortOptions.put(10, new SortOption(getString(R.string.lbl_date_episode_added), ItemSortBy.DATE_LAST_CONTENT_ADDED, SortOrder.DESCENDING));
+        }
         sortOptions.put(100, new SortOption("Sort Order", null, null));
         sortOptions.put(101, new SortOption("Ascending", null, SortOrder.ASCENDING));
         sortOptions.put(102, new SortOption("Descending", null, SortOrder.DESCENDING));

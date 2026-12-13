@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Lumina: deep blue, focus is always white -->
     <color name="lumina_background">#0B0E1A</color>
     <color name="lumina_surface">#151B2E</color>
@@ -25,7 +25,7 @@
         <item name="android:windowBackground">@color/lumina_background</item>
         <item name="android:statusBarColor">@color/lumina_background</item>
         <item name="android:navigationBarColor">@color/lumina_background</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
         <item name="android:windowAnimationStyle">@style/WindowAnimation</item>
         <item name="android:windowDisablePreview">true</item>
         <item name="android:windowContentOverlay">@null</item>

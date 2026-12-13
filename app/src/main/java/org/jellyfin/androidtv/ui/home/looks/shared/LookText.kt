@@ -72,15 +72,13 @@ fun LookItem.seasonsText(): String? {
 fun LookItem.runtimeOrSeasons(): String? = if (kind == BaseItemKind.SERIES) seasonsText() else runtimeText()
 
 /**
- * "S1:E4" for an episode, or null for other items.
+ * "S1:E4" for an episode, written with the app's strings, or null for other items.
  */
 @Composable
-fun LookItem.episodeLabel(): String? {
-	if (kind != BaseItemKind.EPISODE) return null
-	val season = seasonNumber?.let { stringResource(R.string.lbl_season_number, it) }
-	val episode = episodeNumber?.let { stringResource(R.string.lbl_episode_number, it) }
-	return listOfNotNull(season, episode).joinToString(":").ifEmpty { null }
-}
+fun LookItem.episodeLabel(): String? = episodeLabel(
+	season = { stringResource(R.string.lbl_season_number, it) },
+	episode = { stringResource(R.string.lbl_episode_number, it) },
+)
 
 /**
  * The title of a row.
