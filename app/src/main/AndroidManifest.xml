@@ -177,6 +177,11 @@
             android:name=".ui.avatar.AvatarActivity"
             android:exported="false" />
 
+        <!-- The settings of the home looks, opened from the Ember, Lumina and Nocturne home screens -->
+        <activity
+            android:name=".ui.settings.LookSettingsActivity"
+            android:exported="false" />
+
         <meta-data
             android:name="preloaded_fonts"
             android:resource="@array/preloaded_fonts" />

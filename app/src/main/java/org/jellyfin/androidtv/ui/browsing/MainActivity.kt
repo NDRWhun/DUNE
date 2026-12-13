@@ -41,6 +41,7 @@ import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.playback.ExternalPlayerActivity
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingTracker
 import org.jellyfin.androidtv.ui.screensaver.InAppScreensaver
+import org.jellyfin.androidtv.ui.settings.LookSettingsActivity
 import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
 import org.jellyfin.androidtv.util.applyTheme
@@ -318,11 +319,13 @@ class MainActivity : FragmentActivity() {
 	override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
 		super.startActivityForResult(intent, requestCode, options)
 
-		// Only reached when the activity was started. Remember whether it is DUNE's external player or
+		// Only reached when the activity was started. Remember whether it is DUNE's external player, the
+		// settings of the home looks (they end the session themselves when DUNE is left from there) or
 		// another app, for example a trailer, so that onStop keeps the session while it is shown.
 		val component = intent.component
 		openedOtherActivity = component == null || component.packageName != packageName ||
-			component.className == ExternalPlayerActivity::class.java.name
+			component.className == ExternalPlayerActivity::class.java.name ||
+			component.className == LookSettingsActivity::class.java.name
 	}
 
 	/**

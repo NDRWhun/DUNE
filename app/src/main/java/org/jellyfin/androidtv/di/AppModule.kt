@@ -45,6 +45,10 @@ import org.jellyfin.androidtv.ui.search.SearchFragmentDelegate
 import org.jellyfin.androidtv.ui.search.SearchRepository
 import org.jellyfin.androidtv.ui.search.SearchRepositoryImpl
 import org.jellyfin.androidtv.ui.search.SearchViewModel
+import org.jellyfin.androidtv.ui.settings.SettingsSession
+import org.jellyfin.androidtv.ui.settings.SettingsStores
+import org.jellyfin.androidtv.ui.settings.SettingsSystem
+import org.jellyfin.androidtv.ui.settings.SettingsViewModel
 import org.jellyfin.androidtv.ui.startup.ServerAddViewModel
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.ui.startup.UserLoginViewModel
@@ -191,6 +195,10 @@ val appModule = module {
 	viewModel { HomeLooksViewModel(get()) }
 	factory { AvatarRepository(androidContext(), get(), get()) }
 	viewModel { AvatarViewModel(get(), get()) }
+	factory { SettingsStores(get(), get(), get(), get(), get(), get(), get()) }
+	factory { SettingsSession(get(), get(), get(), get(), get()) }
+	factory { SettingsSystem(androidContext(), get(), get(), get(), get(), get()) }
+	viewModel { SettingsViewModel(get(), get(), get()) }
 
 	single {
 		BackgroundService(
