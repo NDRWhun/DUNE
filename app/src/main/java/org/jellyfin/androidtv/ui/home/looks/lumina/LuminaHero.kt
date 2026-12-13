@@ -134,7 +134,8 @@ internal fun LuminaHero(
 				focus = focus,
 				modifier = Modifier
 					.align(Alignment.TopCenter)
-					.padding(top = LuminaSizes.DotsCenter - LuminaSizes.Dot / 2),
+					// An offset, not padding: padding would leave the dots only the few dp below them in the hero
+					.offset(y = LuminaSizes.DotsCenter - LuminaSizes.Dot / 2),
 			)
 		},
 		modifier = modifier.onFocusChanged {
@@ -436,4 +437,4 @@ private fun LuminaDots(
 	}
 }
 
-private val DotsPadding = 8.dp
+private val DotsPadding = 6.dp
