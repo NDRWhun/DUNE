@@ -114,11 +114,13 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Search suggestions for the TV's system search, which holds GLOBAL_SEARCH -->
         <provider
             android:name=".integration.MediaContentProvider"
             android:authorities="${applicationId}.content"
             android:exported="true"
-            android:initOrder="10" />
+            android:initOrder="10"
+            android:permission="android.permission.GLOBAL_SEARCH" />
 
         <provider
             android:name=".integration.provider.ImageProvider"
