@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +106,7 @@ internal fun LuminaHero(
 	modifier: Modifier = Modifier,
 ) {
 	val carouselState = rememberCarouselState()
+	SideEffect { focus.heroHasDots = items.size > 1 }
 	// After the remote changes the slide, the carousel itself has focus, which doesn't show
 	var carouselFocused by remember { mutableStateOf(false) }
 	// Focus is on the carousel or one of its buttons
@@ -318,6 +320,8 @@ private fun LuminaHeroButtons(
 	actions: HomeLookActions,
 ) {
 	val locale = LocalContext.current.locale
+	// Down goes to the dots in the middle, not to the row tile below the buttons
+	val toDots = Modifier.focusProperties { if (focus.heroHasDots) down = focus.heroDots }
 
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -330,6 +334,7 @@ private fun LuminaHeroButtons(
 			// Only the slide that is shown takes focus, not the one fading out
 			modifier = Modifier
 				.height(LuminaSizes.Button)
+				.then(toDots)
 				.then(if (active) Modifier.focusRequester(focus.heroButton) else Modifier),
 			scale = ButtonDefaults.scale(focusedScale = 1f),
 			shape = ButtonDefaults.shape(shape = LuminaShapes.Button),
@@ -355,7 +360,9 @@ private fun LuminaHeroButtons(
 		IconButton(
 			onClick = { actions.setFavorite(item, !item.favorite) },
 			// Right from the last button shows the next slide
-			modifier = Modifier.focusProperties { right = FocusRequester.Cancel },
+			modifier = Modifier
+				.then(toDots)
+				.focusProperties { right = FocusRequester.Cancel },
 			scale = IconButtonDefaults.scale(focusedScale = 1f),
 			colors = IconButtonDefaults.colors(
 				containerColor = LuminaColors.Button,
