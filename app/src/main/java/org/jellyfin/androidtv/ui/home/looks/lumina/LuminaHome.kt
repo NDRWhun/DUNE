@@ -86,15 +86,17 @@ internal enum class LuminaArea {
 
 /**
  * The focus targets of the Lumina home and where focus was last. Focus comes back into the page where it left
- * it, and goes back into the page when content that reloads takes the focused element away.
+ * it, and goes back into the page when content that reloads takes the focused element away. Up and Down between
+ * the rows come back to the tile that had focus last in a row.
  *
- * Where focus was ([area] and [lastTile]) is kept in the saved state, so focus also comes back to the same
- * tile when the home screen returns from another screen, like the details of that tile.
+ * Where focus was ([area], [lastTile] and the last tile of each row) is kept in the saved state, so focus also
+ * comes back to the same tile when the home screen returns from another screen, like the details of that tile.
  */
 @Stable
 internal class LuminaFocus(
 	var area: LuminaArea = LuminaArea.HERO,
 	var lastTile: String? = null,
+	rowTiles: Map<String, String> = emptyMap(),
 ) {
 	/**
 	 * The page: tabs, hero and rows. Focus that enters it goes through [enterPage].
@@ -113,12 +115,41 @@ internal class LuminaFocus(
 	var hadFocus = false
 	private val tiles = mutableMapOf<String, FocusRequester>()
 
+	/**
+	 * The tile that had focus last in each row, by the key of the row.
+	 */
+	private val rowTiles = rowTiles.toMutableMap()
+
 	fun addTile(key: String, requester: FocusRequester) {
 		tiles[key] = requester
 	}
 
 	fun removeTile(key: String, requester: FocusRequester) {
 		if (tiles[key] === requester) tiles.remove(key)
+	}
+
+	/**
+	 * Remembers that the tile [tileKey] of the row [rowKey] has focus.
+	 */
+	fun onTileFocused(rowKey: String, tileKey: String) {
+		area = LuminaArea.ROWS
+		lastTile = tileKey
+		rowTiles[rowKey] = tileKey
+	}
+
+	/**
+	 * The tile that focus goes to when it comes into the row [rowKey] from another row or from the hero: the one
+	 * that had focus last in the row, or the [first] tile of the row on the first visit.
+	 */
+	fun rowTile(rowKey: String, first: String?): String? = rowTiles[rowKey] ?: first
+
+	/**
+	 * Moves focus that comes into the row [rowKey] to its [rowTile]. When that tile left the row, focus goes to the
+	 * [first] tile of the row, and when that isn't on screen either, it stays on the nearest tile.
+	 */
+	fun enterRow(rowKey: String, first: String?) {
+		val tile = rowTile(rowKey, first)
+		if (!focusTile(tile) && tile != first) focusTile(first)
 	}
 
 	private fun focusTile(key: String?): Boolean = key?.let { tiles[it] }?.tryRequestFocus() == true
@@ -150,12 +181,22 @@ internal class LuminaFocus(
 		selectedTab.tryRequestFocus()
 
 	companion object {
+		/**
+		 * Saves the area and the last tile, then the key of each row and of its last tile, one after the other.
+		 */
 		val Saver = listSaver<LuminaFocus, String?>(
-			save = { listOf(it.area.name, it.lastTile) },
+			save = { focus ->
+				listOf(focus.area.name, focus.lastTile) + focus.rowTiles.flatMap { (row, tile) -> listOf(row, tile) }
+			},
 			restore = { saved ->
 				LuminaFocus(
 					area = saved[0]?.let { name -> LuminaArea.entries.firstOrNull { it.name == name } } ?: LuminaArea.HERO,
 					lastTile = saved[1],
+					rowTiles = saved.drop(2).chunked(2).mapNotNull { pair ->
+						val row = pair.getOrNull(0)
+						val tile = pair.getOrNull(1)
+						if (row != null && tile != null) row to tile else null
+					}.toMap(),
 				)
 			},
 		)

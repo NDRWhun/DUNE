@@ -5,6 +5,7 @@ package org.jellyfin.androidtv.ui.home.looks.lumina
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.AlignmentLine
@@ -77,7 +79,8 @@ private const val TILE_FADE_FRACTION = 0.5f
 private val RowStartPadding = LuminaSizes.ContentStart - LuminaSizes.Rail
 
 /**
- * A row below the hero: its title and a row of 16:9 tiles.
+ * A row below the hero: its title and a row of 16:9 tiles. Focus that comes into the row from another row or
+ * from the hero goes to the tile that had focus last in it, or to its first tile on the first visit.
  *
  * @param onFocused called when focus moves into the row, to scroll the page to it
  */
@@ -94,6 +97,7 @@ internal fun LuminaRow(
 	val scrollSpec = remember(density) {
 		with(density) { LuminaRowScrollSpec(RowStartPadding.toPx(), LuminaSizes.ContentEnd.toPx()) }
 	}
+	val firstTile = row.items.firstOrNull()?.let { tileKey(rowKey, it) }
 
 	Column(
 		modifier = Modifier
@@ -119,12 +123,15 @@ internal fun LuminaRow(
 				modifier = Modifier
 					.padding(start = LuminaSizes.Rail)
 					.fillMaxWidth()
-					.height(LuminaSizes.Tile.height),
+					.height(LuminaSizes.Tile.height)
+					// Up and Down go back to the tile that had focus last in the row, not the nearest one
+					.focusProperties { onEnter = { focus.enterRow(rowKey, firstTile) } }
+					.focusGroup(),
 			) {
 				items(row.items, key = { it.id.toString() }, contentType = { TILE_TYPE }) { item ->
 					LuminaTile(
 						item = item,
-						tileKey = tileKey(rowKey, item),
+						rowKey = rowKey,
 						focus = focus,
 						actions = actions,
 						now = now,
@@ -141,12 +148,13 @@ internal fun LuminaRow(
 @Composable
 private fun LuminaTile(
 	item: LookItem,
-	tileKey: String,
+	rowKey: String,
 	focus: LuminaFocus,
 	actions: HomeLookActions,
 	now: LocalDateTime,
 ) {
-	// Each tile can take focus back when focus returns from the rail
+	// Each tile can take focus back when focus returns from the rail or from another row
+	val tileKey = tileKey(rowKey, item)
 	val requester = remember { FocusRequester() }
 	DisposableEffect(tileKey, requester) {
 		focus.addTile(tileKey, requester)
@@ -158,12 +166,7 @@ private fun LuminaTile(
 		modifier = Modifier
 			.size(LuminaSizes.Tile)
 			.focusRequester(requester)
-			.onFocusChanged {
-				if (it.isFocused) {
-					focus.area = LuminaArea.ROWS
-					focus.lastTile = tileKey
-				}
-			},
+			.onFocusChanged { if (it.isFocused) focus.onTileFocused(rowKey, tileKey) },
 		shape = CardDefaults.shape(shape = LuminaShapes.Tile),
 		colors = CardDefaults.colors(
 			containerColor = LuminaColors.Surface,

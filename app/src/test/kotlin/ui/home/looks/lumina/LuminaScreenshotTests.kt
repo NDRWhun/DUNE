@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.unit.IntSize
 import io.kotest.matchers.shouldBe
 import org.jellyfin.androidtv.ui.home.looks.shared.LocalLookImageSource
@@ -95,6 +98,46 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		},
 	) {
 		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Down from the fourth tile of the first row: the second row, seen for the first time, starts at its first tile
+	 * instead of the nearest one.
+	 */
+	@Test
+	fun rowDown() {
+		capture(
+			name = "lumina_row_down",
+			prepare = {
+				press(Key.DirectionDown)
+				press(Key.DirectionRight, times = 3)
+				press(Key.DirectionDown)
+			},
+		) {
+			LuminaHome(SampleLookData.state, NoLookActions)
+		}
+
+		assertFocusedTile("Sundown Protocol")
+	}
+
+	/**
+	 * Then Up goes back to the fourth tile of the first row, where focus left it: the same as `lumina_focus_moved`.
+	 */
+	@Test
+	fun rowReturn() {
+		capture(
+			name = "lumina_row_return",
+			prepare = {
+				press(Key.DirectionDown)
+				press(Key.DirectionRight, times = 3)
+				press(Key.DirectionDown)
+				press(Key.DirectionUp)
+			},
+		) {
+			LuminaHome(SampleLookData.state, NoLookActions)
+		}
+
+		assertFocusedTile("Velvet Static")
 	}
 
 	/**
@@ -219,6 +262,13 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	@Test
 	fun failedState() = capture("lumina_failed") {
 		LuminaHome(SampleLookData.failedState, NoLookActions)
+	}
+
+	/**
+	 * Checks that focus is on the tile of [title]. The sample pictures and the look write the title on the tile.
+	 */
+	private fun assertFocusedTile(title: String) {
+		compose.onNode(isFocused()).assert(hasText(title, substring = true, ignoreCase = true))
 	}
 }
 
