@@ -7,6 +7,7 @@
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue?labelColor=555555&style=for-the-badge)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 [![Latest Release](https://img.shields.io/github/v/release/NDRWhun/DUNE?label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/releases/latest)
 [![GitHub Stars](https://img.shields.io/github/stars/NDRWhun/DUNE?label=Stars&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/stargazers)
+[![Support Me](https://img.shields.io/badge/Support_Me-Ko--fi-FF5E5B?labelColor=555555&style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/ndrw871375)
 
 > [!NOTE]
 > **This is a maintained fork.** The original [Sam42a/DUNE](https://github.com/Sam42a/DUNE) has been archived. Here, GitHub Actions builds every change, and each version tag is published as a signed APK under [Releases](https://github.com/NDRWhun/DUNE/releases), which the app's "Check for updates" button installs.
