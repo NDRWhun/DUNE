@@ -21,22 +21,33 @@ data class JellyfinImage(
 	val index: Int?,
 )
 
+/**
+ * The address of the image. A user's picture has its own address, which takes no size: the server sends it as it
+ * was uploaded.
+ */
 fun JellyfinImage.getUrl(
 	api: ApiClient,
 	maxWidth: Int? = null,
 	maxHeight: Int? = null,
 	fillWidth: Int? = null,
 	fillHeight: Int? = null,
-): String = api.imageApi.getItemImageUrl(
-	itemId = item,
-	imageType = type,
-	tag = tag,
-	imageIndex = index,
-	maxWidth = maxWidth,
-	maxHeight = maxHeight,
-	fillWidth = fillWidth,
-	fillHeight = fillHeight,
-)
+): String = when (source) {
+	JellyfinImageSource.USER -> api.imageApi.getUserImageUrl(
+		userId = item,
+		tag = tag,
+	)
+
+	else -> api.imageApi.getItemImageUrl(
+		itemId = item,
+		imageType = type,
+		tag = tag,
+		imageIndex = index,
+		maxWidth = maxWidth,
+		maxHeight = maxHeight,
+		fillWidth = fillWidth,
+		fillHeight = fillHeight,
+	)
+}
 
 enum class JellyfinImageSource {
 	ITEM,
@@ -44,6 +55,12 @@ enum class JellyfinImageSource {
 	ALBUM,
 	SERIES,
 	CHANNEL,
+
+	/**
+	 * A user's profile picture. The server keeps users apart from the library items: [JellyfinImage.item] is the
+	 * user's id.
+	 */
+	USER,
 }
 
 // UserDto
@@ -51,7 +68,7 @@ val UserDto.primaryImage
 	get() = primaryImageTag?.let { primaryImageTag ->
 		JellyfinImage(
 			item = id,
-			source = JellyfinImageSource.ITEM,
+			source = JellyfinImageSource.USER,
 			type = ImageType.PRIMARY,
 			tag = primaryImageTag,
 			blurHash = null,

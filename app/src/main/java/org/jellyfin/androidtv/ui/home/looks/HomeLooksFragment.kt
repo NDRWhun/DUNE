@@ -27,6 +27,7 @@ import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.avatar.AvatarActivity
 import org.jellyfin.androidtv.ui.home.looks.ember.EmberHome
 import org.jellyfin.androidtv.ui.home.looks.lumina.LuminaHome
 import org.jellyfin.androidtv.ui.home.looks.nocturne.NocturneHome
@@ -165,6 +166,9 @@ class HomeLooksFragment : Fragment() {
 			activity?.startActivity(selectUserIntent)
 			activity?.finishAfterTransition()
 		}
+
+		// The picker updates the signed-in user, and the look takes the new picture from it when it shows again
+		override fun changeAvatar() = startActivity(Intent(requireContext(), AvatarActivity::class.java))
 
 		override fun retry() = viewModel.retry()
 	}

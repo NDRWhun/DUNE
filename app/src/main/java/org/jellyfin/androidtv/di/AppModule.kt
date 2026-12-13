@@ -48,6 +48,8 @@ import org.jellyfin.androidtv.ui.search.SearchViewModel
 import org.jellyfin.androidtv.ui.startup.ServerAddViewModel
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.ui.startup.UserLoginViewModel
+import org.jellyfin.androidtv.ui.avatar.AvatarRepository
+import org.jellyfin.androidtv.ui.avatar.AvatarViewModel
 import org.jellyfin.androidtv.ui.home.carousel.CarouselViewModel
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksRepository
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksRepositoryImpl
@@ -187,6 +189,8 @@ val appModule = module {
 	viewModel { CarouselViewModel(get(), get(), get()) }
 	factory<HomeLooksRepository> { HomeLooksRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get()) }
 	viewModel { HomeLooksViewModel(get()) }
+	factory { AvatarRepository(androidContext(), get(), get()) }
+	viewModel { AvatarViewModel(get(), get()) }
 
 	single {
 		BackgroundService(

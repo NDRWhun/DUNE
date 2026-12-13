@@ -165,6 +165,23 @@ class EmberScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
+	 * The last item of the menu, then down to the top of its page: the avatar, the user's name and the buttons,
+	 * with the favorites under them.
+	 */
+	@Test
+	fun myProfile() = capture(
+		name = "ember_my_profile",
+		prepare = {
+			press(Key.DirectionUp)
+			press(Key.DirectionRight, times = 4)
+			press(Key.DirectionCenter)
+			press(Key.DirectionDown)
+		},
+	) {
+		EmberHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
 	 * The last item of the menu, then down to its last row: the libraries.
 	 */
 	@Test

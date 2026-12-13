@@ -50,6 +50,7 @@ class HomeLooksViewModel(
 	 * that change by watching something.
 	 */
 	fun start() {
+		loader.refreshUser()
 		resumeLibrary()
 		if (homeJob?.isActive == true) return
 

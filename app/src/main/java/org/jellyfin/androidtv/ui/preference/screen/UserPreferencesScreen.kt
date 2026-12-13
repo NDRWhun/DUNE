@@ -1,8 +1,11 @@
 package org.jellyfin.androidtv.ui.preference.screen
 
+import android.content.Intent
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.avatar.AvatarActivity
 import org.jellyfin.androidtv.ui.preference.category.aboutCategory
 import org.jellyfin.androidtv.ui.preference.dsl.OptionsFragment
+import org.jellyfin.androidtv.ui.preference.dsl.action
 import org.jellyfin.androidtv.ui.preference.dsl.link
 import org.jellyfin.androidtv.ui.preference.dsl.optionsScreen
 
@@ -11,6 +14,13 @@ class UserPreferencesScreen : OptionsFragment() {
 		setTitle(R.string.settings_title)
 
 		category {
+
+			action {
+				setTitle(R.string.pref_avatar)
+				setContent(R.string.pref_avatar_description)
+				icon = R.drawable.ic_user
+				onActivate = { startActivity(Intent(requireContext(), AvatarActivity::class.java)) }
+			}
 
 			link {
 				setTitle(R.string.pref_login)

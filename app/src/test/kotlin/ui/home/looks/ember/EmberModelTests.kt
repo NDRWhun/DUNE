@@ -10,6 +10,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibraryContent
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRowKind
+import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
 import org.jellyfin.androidtv.util.apiclient.JellyfinImageSource
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -156,8 +157,10 @@ class EmberModelTests : FunSpec({
 		HomeLooksState(loading = false).emberPageStatus(EmberPage.HOME, emptyList()) shouldBe EmberPageStatus.EMPTY
 	}
 
-	test("My page has continue watching, favorites, next up and the libraries") {
+	test("My page has the profile, favorites, continue watching and the libraries") {
+		val user = LookUser(UUID.nameUUIDFromBytes("user".toByteArray()), "Robin")
 		val state = HomeLooksState(
+			user = user,
 			libraries = listOf(movies, shows),
 			continueWatching = listOf(item("Resumed")),
 			nextUp = listOf(item("Next", BaseItemKind.EPISODE)),
@@ -165,8 +168,24 @@ class EmberModelTests : FunSpec({
 		)
 
 		val shelves = state.emberShelves(EmberPage.MY)
-		shelves.keys() shouldBe listOf("CONTINUE_WATCHING", "FAVORITES", "NEXT_UP", EmberLibraryShelf.KEY)
+		shelves.keys() shouldBe listOf(EmberProfileShelf.KEY, "FAVORITES", "CONTINUE_WATCHING", EmberLibraryShelf.KEY)
+		(shelves.first() as EmberProfileShelf).user shouldBe user
+		shelves.first().itemKeys shouldBe listOf("CHANGE_AVATAR", "SWITCH_USER")
 		(shelves.last() as EmberLibraryShelf).libraries shouldBe listOf(movies, shows)
+	}
+
+	test("My page shows the profile before anything else has loaded") {
+		val loading = HomeLooksState(loading = true)
+		val shelves = loading.emberShelves(EmberPage.MY)
+
+		shelves.keys() shouldBe listOf(EmberProfileShelf.KEY)
+		loading.emberPageStatus(EmberPage.MY, shelves) shouldBe EmberPageStatus.READY
+	}
+
+	test("Only My page has the profile") {
+		val state = HomeLooksState(libraries = listOf(movies, shows), continueWatching = listOf(item("Resumed")))
+
+		state.emberShelves(EmberPage.HOME).keys() shouldBe listOf("CONTINUE_WATCHING")
 	}
 
 	test("Badges show new episodes or recently added, and the Top 10") {

@@ -59,6 +59,12 @@ interface HomeLookActions {
 	fun switchUser()
 
 	/**
+	 * Opens the avatar picker, where users pick the picture of their profile. It is saved on the server, and the
+	 * look shows it when the home screen shows again.
+	 */
+	fun changeAvatar()
+
+	/**
 	 * Loads everything again, for example after an error.
 	 */
 	fun retry()
@@ -79,5 +85,6 @@ object NoLookActions : HomeLookActions {
 	override fun openLiveTv() = Unit
 	override fun openSettings() = Unit
 	override fun switchUser() = Unit
+	override fun changeAvatar() = Unit
 	override fun retry() = Unit
 }

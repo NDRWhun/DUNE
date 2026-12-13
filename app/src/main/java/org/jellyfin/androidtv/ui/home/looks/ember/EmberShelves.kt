@@ -1,14 +1,17 @@
 package org.jellyfin.androidtv.ui.home.looks.ember
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -16,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -32,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -50,6 +55,7 @@ import kotlinx.coroutines.flow.first
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.LOOK_META_SEPARATOR
+import org.jellyfin.androidtv.ui.home.looks.shared.LookAvatar
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.PreloadLookImages
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
@@ -298,7 +304,7 @@ internal fun EmberShelves(
 			itemsIndexed(
 				items = shelves,
 				key = { _, shelf -> shelf.key },
-				contentType = { _, shelf -> shelf is EmberLibraryShelf },
+				contentType = { _, shelf -> shelf::class },
 			) { index, shelf ->
 				EmberShelfRow(shelf, index, rows)
 			}
@@ -308,27 +314,34 @@ internal fun EmberShelves(
 
 @Composable
 private fun EmberShelfRow(shelf: EmberShelf, index: Int, rows: EmberRows) {
+	val title = when (shelf) {
+		is EmberItemShelf -> lookRowTitle(shelf.row)
+		is EmberLibraryShelf -> stringResource(R.string.lbl_my_media)
+		// The user's name stands in its place
+		is EmberProfileShelf -> null
+	}
+
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
-			.height(EmberDimens.RowHeight),
+			.height(if (shelf is EmberProfileShelf) EmberDimens.ProfileHeight else EmberDimens.RowHeight),
 	) {
-		Text(
-			text = when (shelf) {
-				is EmberItemShelf -> lookRowTitle(shelf.row)
-				is EmberLibraryShelf -> stringResource(R.string.lbl_my_media)
-			},
-			style = EmberText.RowTitle,
-			maxLines = 1,
-			overflow = TextOverflow.Ellipsis,
-			modifier = Modifier
-				.padding(horizontal = EmberDimens.Margin)
-				.height(EmberDimens.RowTitleHeight),
-		)
+		if (title != null) {
+			Text(
+				text = title,
+				style = EmberText.RowTitle,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+				modifier = Modifier
+					.padding(horizontal = EmberDimens.Margin)
+					.height(EmberDimens.RowTitleHeight),
+			)
+		}
 
 		when (shelf) {
 			is EmberItemShelf -> EmberItemRow(shelf, index, rows)
 			is EmberLibraryShelf -> EmberLibraryRow(shelf, index, rows)
+			is EmberProfileShelf -> EmberProfileRow(shelf, index, rows)
 		}
 	}
 }
@@ -385,6 +398,56 @@ private fun EmberLibraryRow(shelf: EmberLibraryShelf, index: Int, rows: EmberRow
 				onClick = { rows.actions.openLibrary(library) },
 				modifier = Modifier.emberTileFocus(rows, focus, itemIndex),
 			)
+		}
+	}
+}
+
+/**
+ * The top of the My page: the user's avatar, and their name over the buttons. The name takes the place of a row
+ * title, so the buttons sit where the tiles of a row start: the page doesn't scroll when they take focus (see
+ * [EmberPivot]), and the avatar stays in view.
+ */
+@Composable
+private fun EmberProfileRow(shelf: EmberProfileShelf, index: Int, rows: EmberRows) {
+	val focus = EmberRowFocus(shelf, index, rows.state.index(shelf))
+
+	Row(
+		horizontalArrangement = Arrangement.spacedBy(EmberDimens.ProfileGap),
+		modifier = Modifier.padding(start = EmberDimens.Margin),
+	) {
+		LookAvatar(
+			user = shelf.user,
+			size = EmberDimens.ProfileAvatarSize,
+			modifier = Modifier
+				.size(EmberDimens.ProfileAvatarSize)
+				.clip(RoundedCornerShape(EmberDimens.ProfileAvatarRadius))
+				.background(EmberColors.Accent),
+		)
+
+		Column {
+			Text(
+				text = shelf.user?.name.orEmpty(),
+				style = EmberText.ProfileName,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+				modifier = Modifier.height(EmberDimens.RowTitleHeight),
+			)
+
+			Row(horizontalArrangement = Arrangement.spacedBy(EmberDimens.ProfileButtonGap)) {
+				EmberProfileButton.entries.forEachIndexed { buttonIndex, button ->
+					EmberPill(
+						text = stringResource(button.label),
+						selected = true,
+						onClick = {
+							when (button) {
+								EmberProfileButton.CHANGE_AVATAR -> rows.actions.changeAvatar()
+								EmberProfileButton.SWITCH_USER -> rows.actions.switchUser()
+							}
+						},
+						modifier = Modifier.emberTileFocus(rows, focus, buttonIndex),
+					)
+				}
+			}
 		}
 	}
 }
