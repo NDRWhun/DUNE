@@ -5,9 +5,13 @@ name: Build
 # publishes it as a GitHub release, which is what the app's "Check for updates" button installs.
 #
 # Before anything runs Gradle, gradle/wrapper/gradle-wrapper.jar is checked against the jars Gradle published.
-# The unit tests run next to the APK build, and a release is only published when they pass.
-# Lint and detekt run after the tests. They only report: their findings never fail the run, and
-# their reports are kept on the run's page with the test reports.
+# The unit tests run next to the APK build, and a release is only published when they pass. Detekt runs
+# after the tests. It only reports: its findings never fail the run, and its reports are kept on the run's
+# page with the test reports.
+#
+# These checks fail the run when they find something, and a release is only published when they pass too:
+# - lint: issues in lint's Security category, which android-lint.xml makes errors. Its other findings only
+#   report, and its reports are kept on the run's page.
 #
 # The APK is built unsigned, so test APKs can't be installed as they are. Only the release job, which runs for
 # v* tags in the "release" environment, gets the signing key: it signs the APK the build job made with
@@ -146,7 +150,7 @@ jobs:
           retention-days: 30
 
   checks:
-    name: Run the unit tests, lint and detekt
+    name: Run the unit tests and detekt
     needs: wrapper
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -167,13 +171,8 @@ jobs:
       - name: Run the unit tests
         run: ./gradlew testEnhancedDebugUnitTest testDebugUnitTest
 
-      # Lint and detekt only report. Their findings never fail the run (abortOnError = false and
-      # ignoreFailures = true in the Gradle files), and continue-on-error keeps a crash in either tool
-      # from holding up a release. Lint also covers the library modules (checkDependencies = true).
-      - name: Run lint
-        continue-on-error: true
-        run: ./gradlew lintEnhancedDebug
-
+      # Detekt only reports. Its findings never fail the run (ignoreFailures = true in build.gradle.kts), and
+      # continue-on-error keeps a crash in it from holding up a release.
       - name: Run detekt
         continue-on-error: true
         run: ./gradlew detekt
@@ -187,10 +186,67 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  lint:
+    name: Run lint (security issues fail the run)
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Lint itself only reports (abortOnError = false in app/build.gradle.kts), and also covers the library
+      # modules (checkDependencies = true)
+      - name: Run lint
+        run: ./gradlew lintEnhancedDebug
+
+      - name: Upload the lint reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-reports
+          path: '**/build/reports/lint-results-*'
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Fix an issue where possible. Where the flagged code is intended, suppress the issue where it occurs, with
+      # tools:ignore or @SuppressLint and a comment saying why.
+      - name: Check for issues in lint's Security category
+        run: |
+          python3 - app/build/reports/lint-results-enhancedDebug.xml <<'EOF'
+          import os
+          import sys
+          import xml.etree.ElementTree as ElementTree
+
+          workspace = os.environ["GITHUB_WORKSPACE"] + "/"
+          issues = [
+              issue for issue in ElementTree.parse(sys.argv[1]).getroot().iter("issue")
+              if issue.get("category", "").startswith("Security")
+          ]
+          for issue in issues:
+              location = issue.find("location")
+              path = location.get("file", "").removeprefix(workspace) if location is not None else ""
+              line = location.get("line", "1") if location is not None else "1"
+              print(f"::error file={path},line={line}::Lint {issue.get('id')}")
+          if issues:
+              print(f"Lint found {len(issues)} issue(s) in its Security category. The lint report has the details.")
+              sys.exit(1)
+          print("Lint found no issues in its Security category")
+          EOF
+
   release:
     name: Sign and publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, checks]
+    needs: [build, checks, lint]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The signing key's secrets are this environment's secrets (Settings > Environments > release)
