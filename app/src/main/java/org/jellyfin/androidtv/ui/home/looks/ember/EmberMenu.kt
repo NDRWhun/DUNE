@@ -90,12 +90,17 @@ internal fun EmberMenu(
 			}
 			.focusGroup(),
 	) {
+		// Every item remembers its click in the focus state, so focus comes back to it after the screen it opens
 		EmberAvatar(
 			user = state.user,
-			onClick = actions::switchUser,
+			onClick = {
+				focus.picked = EmberMenuItem.AVATAR
+				actions.switchUser()
+			},
 			modifier = Modifier
 				.align(Alignment.CenterStart)
-				.padding(start = EmberDimens.Margin),
+				.padding(start = EmberDimens.Margin)
+				.focusRequester(focus.menu(EmberMenuItem.AVATAR)),
 		)
 
 		Row(
@@ -103,7 +108,15 @@ internal fun EmberMenu(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier.align(Alignment.Center),
 		) {
-			EmberMenuIcon(R.drawable.ember_ic_search, stringResource(R.string.lbl_search), actions::openSearch)
+			EmberMenuIcon(
+				icon = R.drawable.ember_ic_search,
+				description = stringResource(R.string.lbl_search),
+				onClick = {
+					focus.picked = EmberMenuItem.SEARCH
+					actions.openSearch()
+				},
+				modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.SEARCH)),
+			)
 
 			// Keyed, so an item keeps focus when the items before it change (the libraries finished loading)
 			entries.forEach { entry ->
@@ -112,8 +125,11 @@ internal fun EmberMenu(
 					EmberPill(
 						text = stringResource(entry.label),
 						selected = target == page,
-						onClick = { if (target == null) actions.openLiveTv() else onSelectPage(target) },
-						modifier = if (target == null) Modifier else Modifier.focusRequester(focus.menu(target)),
+						onClick = {
+							focus.picked = entry.item
+							if (target == null) actions.openLiveTv() else onSelectPage(target)
+						},
+						modifier = Modifier.focusRequester(focus.menu(entry.item)),
 					)
 				}
 			}
@@ -126,7 +142,15 @@ internal fun EmberMenu(
 				.align(Alignment.CenterEnd)
 				.padding(end = EmberDimens.Margin),
 		) {
-			EmberMenuIcon(R.drawable.ic_settings, stringResource(R.string.lbl_settings), actions::openSettings)
+			EmberMenuIcon(
+				icon = R.drawable.ic_settings,
+				description = stringResource(R.string.lbl_settings),
+				onClick = {
+					focus.picked = EmberMenuItem.SETTINGS
+					actions.openSettings()
+				},
+				modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.SETTINGS)),
+			)
 			if (state.showClock) LookClock(style = EmberText.Clock)
 		}
 	}
@@ -200,12 +224,13 @@ private fun EmberMenuIcon(
 	@DrawableRes icon: Int,
 	description: String,
 	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	var focused by remember { mutableStateOf(false) }
 
 	Box(
 		contentAlignment = Alignment.Center,
-		modifier = Modifier
+		modifier = modifier
 			.size(EmberDimens.MenuPillHeight)
 			.onFocusChanged { focused = it.isFocused }
 			.emberClickable(onClick)

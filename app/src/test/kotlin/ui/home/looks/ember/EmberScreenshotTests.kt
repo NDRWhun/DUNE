@@ -1,11 +1,16 @@
 package org.jellyfin.androidtv.ui.home.looks.ember
 
+import android.view.View
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
@@ -43,6 +48,45 @@ class EmberScreenshotTests : LookScreenshotTest() {
 		val view = LocalView.current
 		SideEffect { backDispatcher = view.findViewTreeOnBackPressedDispatcherOwner()?.onBackPressedDispatcher }
 		EmberHome(state, NoLookActions)
+	}
+
+	/**
+	 * Like [capture], but after [prepare] the look goes away and comes back from its saved state, like the home
+	 * screen when another screen opened over it (details, search) and then closed. The app clears focus before it
+	 * opens the other screen, and the system can then put focus on the first menu item by itself.
+	 */
+	private fun captureComingBack(name: String, prepare: () -> Unit) {
+		var shown by mutableStateOf(true)
+		var view: View? = null
+		var registry: SaveableStateRegistry? = null
+		var saved: Map<String, List<Any?>>? = null
+
+		capture(
+			name = name,
+			prepare = {
+				prepare()
+				compose.runOnUiThread { checkNotNull(view) { "No view" }.clearFocus() }
+				waitFor(STEP_MILLIS)
+				compose.runOnUiThread { saved = checkNotNull(registry) { "No saved state" }.performSave() }
+				shown = false
+				Snapshot.sendApplyNotifications()
+				waitFor(STEP_MILLIS)
+				shown = true
+				Snapshot.sendApplyNotifications()
+			},
+		) {
+			if (shown) {
+				// Only what the app can save in a Bundle
+				val parent = LocalSaveableStateRegistry.current
+				val current = remember { SaveableStateRegistry(saved) { parent?.canBeSaved(it) ?: true } }
+				val composeView = LocalView.current
+				SideEffect {
+					registry = current
+					view = composeView
+				}
+				CompositionLocalProvider(LocalSaveableStateRegistry provides current) { Ember() }
+			}
+		}
 	}
 
 	/**
@@ -245,6 +289,27 @@ class EmberScreenshotTests : LookScreenshotTest() {
 		) {
 			Ember(state)
 		}
+	}
+
+	/**
+	 * Back from the details of the third title of Next up: the title has focus again, in its row at the top.
+	 */
+	@Test
+	fun backFromTitle() = captureComingBack("ember_back_from_title") {
+		press(Key.DirectionDown)
+		press(Key.DirectionRight, times = 2)
+	}
+
+	/**
+	 * Back from search, opened with the search icon: the icon has focus again, the rows stay where they were.
+	 */
+	@Test
+	fun backFromSearch() = captureComingBack("ember_back_from_search") {
+		press(Key.DirectionUp)
+		press(Key.DirectionLeft)
+		press(Key.DirectionCenter)
+		// Search opens when OK is released, which these tests only handle with the next key: nothing is above it
+		press(Key.DirectionUp)
 	}
 
 	/**

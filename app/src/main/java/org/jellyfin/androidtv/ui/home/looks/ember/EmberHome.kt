@@ -65,11 +65,17 @@ fun EmberHome(
 	val shelves = remember(state, page) { state.emberShelves(page) }
 	val status = remember(state, page, shelves) { state.emberPageStatus(page, shelves) }
 	val badges = remember(state) { state.emberBadgeSource() }
-	val focus = remember { EmberFocus() }
+	val focus = rememberSaveable(saver = EmberFocus.saver) { EmberFocus() }
 	val shelvesState = key(page) { rememberEmberShelvesState() }
 
-	// The first title gets focus once the page has something to focus, unless the user already moved
-	InitialFocus(focus.content, ready = status != EmberPageStatus.LOADING && focus.area == EmberFocusArea.NONE)
+	// The first focus goes back to the menu item that opened another screen (search, the Live TV guide), or else to
+	// the current title once the page has something to focus. Not when the user moved focus already: focus the
+	// system put on the menu by itself doesn't count.
+	val returnTo = focus.returnTo?.takeIf { it in emberMenuItems(entries) }
+	InitialFocus(
+		requester = returnTo?.let { focus.menu(it) } ?: focus.content,
+		ready = !focus.userMoved && (returnTo != null || status != EmberPageStatus.LOADING),
+	)
 	KeepContentFocus(shelves, status, page, focus)
 	KeepFirstTitle(shelves, shelvesState, focus)
 	EmberBackHandler(page, shelves, shelvesState, focus, onHomePage = { selectedPage = EmberPage.HOME })
@@ -79,7 +85,7 @@ fun EmberHome(
 			.fillMaxSize()
 			.background(EmberColors.Background)
 			.onPreviewKeyEvent { event ->
-				if (event.type == KeyEventType.KeyDown) focus.keyPressed = true
+				if (event.type == KeyEventType.KeyDown && !focus.keyPressed) focus.keyPressed = true
 				false
 			},
 	) {
@@ -89,7 +95,10 @@ fun EmberHome(
 				.padding(top = EmberDimens.ContentTop)
 				.onFocusChanged {
 					focus.contentFocused = it.hasFocus
-					if (it.hasFocus) focus.area = EmberFocusArea.CONTENT
+					if (it.hasFocus) {
+						focus.area = EmberFocusArea.CONTENT
+						focus.picked = null
+					}
 				}
 				.focusGroup(),
 		) {
@@ -158,7 +167,8 @@ private fun KeepContentFocus(
  * Keeps focus on the first title of the page while its rows load, until the user presses a key. The rows show up
  * one by one as they load, and the first title gets focus as soon as there is one. A row that loads later can
  * come before it, for example Next up after the Top 10: it would stay hidden above the focused row, and the page
- * would seem to start with the Top 10.
+ * would seem to start with the Top 10. Before the rows have focus, the page just stays at its top, where the first
+ * focus goes.
  *
  * Not on a page that had focus in its rows before (after coming back to the screen): focus goes back to the title
  * that had it.
@@ -173,8 +183,11 @@ private fun KeepFirstTitle(
 	val first = shelves.firstOrNull()?.key
 
 	LaunchedEffect(first) {
-		val untouched = fresh && !focus.keyPressed && focus.contentFocused
-		if (first != null && untouched && shelvesState.activeKey != first) shelvesState.goToTop(shelves)
+		if (first == null || !fresh || focus.keyPressed) return@LaunchedEffect
+		when {
+			!focus.contentFocused -> shelvesState.list.scrollToItem(0)
+			shelvesState.activeKey != first -> shelvesState.goToTop(shelves)
+		}
 	}
 }
 

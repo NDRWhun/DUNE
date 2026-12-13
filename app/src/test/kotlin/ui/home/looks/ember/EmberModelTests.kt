@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.home.looks.ember
 
+import androidx.compose.runtime.saveable.SaverScope
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
@@ -40,6 +41,37 @@ class EmberModelTests : FunSpec({
 			EmberMenuEntry.LIVE_TV,
 			EmberMenuEntry.MY,
 		)
+	}
+
+	test("Focus can go to every menu item that shows") {
+		emberMenuItems(emberMenuEntries(listOf(movies))) shouldBe listOf(
+			EmberMenuItem.AVATAR,
+			EmberMenuItem.SEARCH,
+			EmberMenuItem.HOME,
+			EmberMenuItem.MOVIES,
+			EmberMenuItem.MY,
+			EmberMenuItem.SETTINGS,
+		)
+		EmberPage.entries.map { it.menuItem } shouldBe listOf(
+			EmberMenuItem.HOME,
+			EmberMenuItem.SHOWS,
+			EmberMenuItem.MOVIES,
+			EmberMenuItem.MY,
+		)
+	}
+
+	test("Coming back to the screen focuses the menu item that opened another screen") {
+		val scope = SaverScope { true }
+		fun save(focus: EmberFocus) = with(EmberFocus.saver) { scope.save(focus) }
+
+		val fromSearch = EmberFocus().apply { picked = EmberMenuItem.SEARCH }
+		val restored = EmberFocus.saver.restore(checkNotNull(save(fromSearch)))
+		restored?.returnTo shouldBe EmberMenuItem.SEARCH
+		// Still the one to come back to, until focus goes to the rows
+		restored?.picked shouldBe EmberMenuItem.SEARCH
+
+		save(EmberFocus()) shouldBe null
+		EmberFocus.saver.restore("GONE")?.returnTo shouldBe null
 	}
 
 	test("A page the menu doesn't offer falls back to the home page") {
