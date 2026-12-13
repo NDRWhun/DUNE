@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,10 @@ fun NocturneHome(
 	val drawerState = remember { DrawerState(DrawerValue.Closed) }
 	val menu = remember { FocusRequester() }
 	val page = remember { FocusRequester() }
+	// Once the page showed, it stays while everything reloads (a reload keeps what was loaded before), instead
+	// of leaving the screen empty until the reload ends. Saved, for a reload that starts when the home screen
+	// comes back from another screen.
+	var pageShown by rememberSaveable { mutableStateOf(false) }
 	// Behind the open menu: a dark panel that fades into the dimmed page
 	val density = LocalDensity.current
 	val scrim = remember(density) {
@@ -121,15 +126,19 @@ fun NocturneHome(
 
 		Box(modifier = Modifier.fillMaxSize()) {
 			when {
-				// Wait for the hero, so the page doesn't start with the rows and move them down when it comes
-				hero.isNotEmpty() || (!state.loading && rows.isNotEmpty()) -> NocturneList(
-					hero = hero,
-					rows = rows,
-					page = page,
-					menu = menu,
-					menuOpen = menuOpen,
-					actions = actions,
-				)
+				// On the first load, wait for the hero, so the page doesn't start with the rows and move them down
+				// when it comes
+				hero.isNotEmpty() || (rows.isNotEmpty() && (!state.loading || pageShown)) -> {
+					SideEffect { pageShown = true }
+					NocturneList(
+						hero = hero,
+						rows = rows,
+						page = page,
+						menu = menu,
+						menuOpen = menuOpen,
+						actions = actions,
+					)
+				}
 
 				state.failed -> NocturneMessage(
 					message = stringResource(R.string.home_looks_error),

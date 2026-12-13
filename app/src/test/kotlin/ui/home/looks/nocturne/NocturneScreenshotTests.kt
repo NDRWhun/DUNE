@@ -268,6 +268,28 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		Home(SampleLookData.state.copy(featured = emptyList()))
 	}
 
+	/**
+	 * Everything reloads on a server without hero titles: the page stays while it loads, with focus on the same
+	 * tile, instead of leaving the screen empty.
+	 */
+	@Test
+	fun reloadWithoutHero() {
+		var state by mutableStateOf(SampleLookData.state.copy(featured = emptyList()))
+		capture(
+			name = "nocturne_no_hero_reload",
+			prepare = {
+				press(Key.DirectionDown)
+				press(Key.DirectionRight)
+				state = state.copy(loading = true)
+				Snapshot.sendApplyNotifications()
+				waitFor(CHANGE_MILLIS)
+				assertTileFocused("Quiet Engines")
+			},
+		) {
+			Home(state)
+		}
+	}
+
 	@Test
 	fun loadingState() = capture("nocturne_loading") {
 		Home(SampleLookData.loadingState)
