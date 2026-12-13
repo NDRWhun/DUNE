@@ -46,7 +46,7 @@ Ember, Lumina and Nocturne each have their own settings screen in their style, g
 Users without a profile picture get an illustrated avatar, and any of the 21 avatars can be picked under **Settings → Profile → Change avatar**.
 
 ### Video previews
-Optional, off by default (**Settings → Home → Video previews**). When a card stays focused, a muted 30-second clip from a random point of the title plays in place of its artwork. The server transcodes it to 720p; the clip is kept in memory only and nothing is stored on the TV.
+Optional, off by default (**Settings → Home → Video previews**). When the featured carousel at the top of the home screen stays on a title, a 30-second clip of it plays over its backdrop and loops: from a random point, or from just before where you stopped watching. Previews are muted unless **Preview sound** is on, with its own volume. The server transcodes the clip to 720p H.264; it is kept in memory only and nothing is stored on the TV.
 
 ### From the Jellyfin client
 Playback of movies, series, music and Live TV with the program guide, subtitle and audio track selection, media segment skipping (intros, outros, recaps), theme music, and the in-app screensaver.
