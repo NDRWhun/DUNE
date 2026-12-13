@@ -14,6 +14,8 @@ name: Build
 #   report, and its reports are kept on the run's page.
 # - dependencies: OSV-Scanner on every resolved library and Gradle plugin, from lock files written for the scan
 # - secrets: gitleaks on the history of every branch and tag, with what it finds redacted in the log
+# - codeql: CodeQL's security-extended queries on the Java and Kotlin code. The results are only checked
+#   here, and not uploaded to GitHub code scanning.
 #
 # The APK is built unsigned, so test APKs can't be installed as they are. Only the release job, which runs for
 # v* tags in the "release" environment, gets the signing key: it signs the APK the build job made with
@@ -351,10 +353,80 @@ jobs:
         run: |
           "$RUNNER_TEMP/gitleaks/gitleaks" git --redact --verbose --no-banner --no-color --log-opts="--all" .
 
+  codeql:
+    name: Analyze the code with CodeQL
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The job has no access to GitHub code scanning, so the CodeQL Action warns that it can't reach its API.
+      # It then uses the CodeQL version that comes with this version of the action.
+      - name: Set up CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          config-file: ./.github/codeql/codeql-config.yml
+
+      # CodeQL supports Kotlin versions below 2.4.30, so this build uses the newest of those. The APK and the other
+      # jobs keep the project's Kotlin version. Remove this step once CodeQL supports the project's version.
+      - name: Use a Kotlin version CodeQL supports
+        run: |
+          sed -i -E 's/^kotlin = "[^"]+"/kotlin = "2.4.21"/' gradle/libs.versions.toml
+          grep '^kotlin = ' gradle/libs.versions.toml
+
+      # CodeQL reads the code while the build compiles it, so Kotlin must compile in Gradle's own process
+      - name: Build
+        run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.incremental=false assembleEnhancedDebug
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:java-kotlin
+          output: ${{ runner.temp }}/codeql-results
+          upload: never
+          upload-database: false
+
+      # Fix a result where possible. Where the flagged code is intended, exclude its query in
+      # .github/codeql/codeql-config.yml with a comment saying why.
+      - name: Check for error-level results
+        env:
+          RESULTS: ${{ runner.temp }}/codeql-results
+        run: |
+          # A result's level is its own, or else the default level of its query
+          errors=$(jq -r '
+            .runs[] |
+            ([.tool.driver.rules[]?, .tool.extensions[]?.rules[]?]
+              | map({key: .id, value: (.defaultConfiguration.level // "warning")}) | from_entries) as $levels |
+            .results[]? |
+            select((.suppressions // []) | length == 0) |
+            select((.level // $levels[.ruleId] // "warning") == "error") |
+            .locations[0].physicalLocation as $where |
+            "::error file=\($where.artifactLocation.uri // ""),line=\($where.region.startLine // 1)::CodeQL \(.ruleId)"
+          ' "$RESULTS"/*.sarif)
+          if [ -n "$errors" ]; then
+            echo "$errors"
+            echo "CodeQL found $(echo "$errors" | wc -l) error-level result(s)."
+            exit 1
+          fi
+          echo "CodeQL found no error-level results"
+
   release:
     name: Sign and publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, checks, lint, dependencies, secrets]
+    needs: [build, checks, lint, dependencies, secrets, codeql]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The signing key's secrets are this environment's secrets (Settings > Environments > release)
