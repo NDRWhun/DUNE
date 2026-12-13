@@ -463,7 +463,7 @@ private val DetailsSpacing = 4.dp
 private const val SYNOPSIS_LINES = 3
 
 /**
- * Loads the backdrops of the next titles of the focused row, so they show right away when focus moves on.
+ * Loads the wide pictures of the next titles of the focused row, so they show right away when focus moves on.
  */
 @Composable
 private fun PreloadAhead(items: List<LookItem>, current: Int) {
@@ -472,7 +472,7 @@ private fun PreloadAhead(items: List<LookItem>, current: Int) {
 		items
 			.drop(settled + 1)
 			.take(PRELOAD_AHEAD)
-			.mapNotNull { it.images.backdrop ?: it.images.landscape }
+			.mapNotNull { it.emberWideImage }
 	}
 	PreloadLookImages(ahead, EmberDimens.ExpandedSize)
 }

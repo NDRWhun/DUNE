@@ -186,8 +186,9 @@ private val PosterTitlePadding = 8.dp
 private const val POSTER_TITLE_LINES = 3
 
 /**
- * The wide picture of an expanded tile: the backdrop (or another wide image), with the logo at the bottom left
- * and the badges at the bottom right. Without a wide image the poster shows through.
+ * The wide picture of an expanded tile (see [emberWideImage]), with the logo at the bottom left and the badges at
+ * the bottom right. A title without any picture gets the placeholder color, which covers the title of its poster
+ * stand-in: the title shows at the bottom left instead.
  */
 @Composable
 private fun EmberExpandedArt(
@@ -196,12 +197,18 @@ private fun EmberExpandedArt(
 	modifier: Modifier,
 ) {
 	Box(modifier = modifier) {
-		val wide = item.images.backdrop ?: item.images.landscape
+		val wide = item.emberWideImage
 		if (wide != null) {
 			LookImage(
 				image = wide,
 				size = EmberDimens.ExpandedSize,
 				modifier = Modifier.fillMaxSize(),
+			)
+		} else {
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.background(EmberColors.Placeholder),
 			)
 		}
 

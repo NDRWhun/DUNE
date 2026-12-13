@@ -11,6 +11,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.hasNewEpisodes
 import org.jellyfin.androidtv.ui.home.looks.shared.isRecentlyAdded
 import org.jellyfin.androidtv.ui.home.looks.shared.standardRows
 import org.jellyfin.androidtv.ui.home.looks.shared.topTenIds
+import org.jellyfin.androidtv.util.apiclient.JellyfinImage
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import java.time.LocalDateTime
@@ -274,6 +275,13 @@ internal fun emberMetaParts(item: LookItem, length: String?, episode: String?): 
 	} else {
 		listOfNotNull(item.genres.firstOrNull(), item.year?.toString(), length, item.officialRating)
 	}
+
+/**
+ * The wide picture of an expanded tile: the backdrop, another wide image, or else the poster, which is then
+ * cropped to the tile. It is requested at the size of the tile, so even the poster shows sharp.
+ */
+internal val LookItem.emberWideImage: JellyfinImage?
+	get() = images.backdrop ?: images.landscape ?: images.poster
 
 /**
  * What a tile shows besides its title: the Top 10 rank before it, and the badges while it is expanded.

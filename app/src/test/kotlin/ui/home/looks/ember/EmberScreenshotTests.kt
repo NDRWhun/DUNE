@@ -11,6 +11,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
+import org.jellyfin.androidtv.ui.home.looks.shared.LookImages
 import org.jellyfin.androidtv.ui.home.looks.shared.LookScreenshotTest
 import org.jellyfin.androidtv.ui.home.looks.shared.NoLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
@@ -133,6 +134,20 @@ class EmberScreenshotTests : LookScreenshotTest() {
 		},
 	) {
 		EmberHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * The first two titles have no pictures at all: the expanded one shows its title once, at the bottom left, and
+	 * the next one its title in the middle of the poster's place.
+	 */
+	@Test
+	fun noArtwork() {
+		val bare = SampleLookData.continueWatching.mapIndexed { index, item ->
+			if (index < 2) item.copy(images = LookImages()) else item
+		}
+		capture("ember_no_artwork") {
+			EmberHome(SampleLookData.state.copy(continueWatching = bare), NoLookActions)
+		}
 	}
 
 	@Test

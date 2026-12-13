@@ -3,13 +3,17 @@ package org.jellyfin.androidtv.ui.home.looks.ember
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
+import org.jellyfin.androidtv.ui.home.looks.shared.LookImages
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibraryContent
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRowKind
+import org.jellyfin.androidtv.util.apiclient.JellyfinImage
+import org.jellyfin.androidtv.util.apiclient.JellyfinImageSource
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ImageType
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -176,6 +180,19 @@ class EmberModelTests : FunSpec({
 		emberBackAction(EmberFocusArea.MENU, atTop = true, page = EmberPage.MOVIES) shouldBe EmberBackAction.TO_HOME_PAGE
 		emberBackAction(EmberFocusArea.MENU, atTop = false, page = EmberPage.HOME) shouldBe EmberBackAction.EXIT
 		emberBackAction(EmberFocusArea.NONE, atTop = true, page = EmberPage.HOME) shouldBe EmberBackAction.TO_MENU
+	}
+
+	test("An expanded tile shows the backdrop, else another wide image, else the poster") {
+		fun image(type: ImageType) = JellyfinImage(id("Movie"), JellyfinImageSource.ITEM, type, type.name, null, null, null)
+		val poster = image(ImageType.PRIMARY)
+		val thumb = image(ImageType.THUMB)
+		val backdrop = image(ImageType.BACKDROP)
+		val movie = item("Movie")
+
+		movie.copy(images = LookImages(poster = poster, landscape = thumb, backdrop = backdrop)).emberWideImage shouldBe backdrop
+		movie.copy(images = LookImages(poster = poster, landscape = thumb)).emberWideImage shouldBe thumb
+		movie.copy(images = LookImages(poster = poster)).emberWideImage shouldBe poster
+		movie.emberWideImage shouldBe null
 	}
 
 	test("The rank 10 gets a wider box than the single digits") {
