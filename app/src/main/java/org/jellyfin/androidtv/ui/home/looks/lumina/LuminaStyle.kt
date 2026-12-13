@@ -174,11 +174,11 @@ internal object LuminaBrushes {
 	)
 
 	/**
-	 * Behind the opened rail.
+	 * Behind the opened rail: nearly solid under its labels (240 dp is 25% of the screen), then fading out.
 	 */
 	val RailScrim = Brush.horizontalGradient(
-		0f to LuminaColors.Background.copy(alpha = 0.97f),
-		0.28f to LuminaColors.Background.copy(alpha = 0.88f),
+		0f to LuminaColors.Background,
+		0.26f to LuminaColors.Background.copy(alpha = 0.95f),
 		0.62f to Color.Transparent,
 	)
 }
