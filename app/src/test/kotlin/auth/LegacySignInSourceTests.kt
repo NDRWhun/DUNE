@@ -14,7 +14,8 @@ private val legacySignInPatterns = mapOf(
 	"api_key query parameter" to Regex("""api_key""", RegexOption.IGNORE_CASE),
 	"X-Emby header" to Regex("""X-Emby-""", RegexOption.IGNORE_CASE),
 	"X-MediaBrowser header" to Regex("""X-MediaBrowser-""", RegexOption.IGNORE_CASE),
-	"Emby authorization scheme" to Regex("""\bEmby\s+(UserId|Client|Device|DeviceId|Version|Token)\b"""),
+	// Also a string that starts with "Emby ", for a header put together in parts
+	"Emby authorization scheme" to Regex("""\bEmby\s+(UserId|Client|Device|DeviceId|Version|Token)\b|"Emby\s"""),
 	"/emby/ address prefix" to Regex("""/emby/""", RegexOption.IGNORE_CASE),
 	"/mediabrowser/ address prefix" to Regex("""/mediabrowser/""", RegexOption.IGNORE_CASE),
 )
@@ -23,6 +24,16 @@ private fun findLegacySignIn(text: String) = legacySignInPatterns.filterValues {
 
 private val sourceExtensions = setOf("kt", "java", "xml")
 private val skippedDirectories = setOf("build", "buildSrc", ".git", ".gradle", ".idea")
+
+// The tests send the legacy forms on purpose. Every other source set (main, debug, a flavor) is checked.
+private val testSourceSets = setOf("test", "androidTest", "testFixtures")
+
+// The source set of a file is the folder after src, as in app/src/main/... or app/src/debug/...
+private fun File.sourceSet(projectDir: File): String? {
+	val segments = relativeTo(projectDir).invariantSeparatorsPath.split('/')
+	val srcIndex = segments.indexOf("src")
+	return if (srcIndex < 0) null else segments.getOrNull(srcIndex + 1)
+}
 
 class LegacySignInSourceTests : FunSpec({
 	test("Each legacy way of signing in is recognized") {
@@ -34,6 +45,9 @@ class LegacySignInSourceTests : FunSpec({
 			setOf("X-MediaBrowser header")
 		findLegacySignIn("""val header = "Emby UserId=\"${'$'}userId\", Client=\"Dune\""""") shouldContainExactly
 			setOf("Emby authorization scheme")
+		findLegacySignIn("""val header = "Emby " + parameters.joinToString(", ")""") shouldContainExactly
+			setOf("Emby authorization scheme")
+		findLegacySignIn("""append("Emby ")""") shouldContainExactly setOf("Emby authorization scheme")
 		findLegacySignIn(""""${'$'}baseUrl/emby/Users/Me"""") shouldContainExactly setOf("/emby/ address prefix")
 		findLegacySignIn(""""${'$'}baseUrl/mediabrowser/Users/Me"""") shouldContainExactly
 			setOf("/mediabrowser/ address prefix")
@@ -51,10 +65,10 @@ class LegacySignInSourceTests : FunSpec({
 		val projectDir = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
 			.first { File(it, "settings.gradle.kts").isFile && File(it, "app").isDirectory }
 
-		val mainSourceSegment = "${File.separator}src${File.separator}main${File.separator}"
 		val sourceFiles = projectDir.walkTopDown()
 			.onEnter { it.name !in skippedDirectories }
-			.filter { it.isFile && it.extension in sourceExtensions && mainSourceSegment in it.path }
+			.filter { it.isFile && it.extension in sourceExtensions }
+			.filter { file -> file.sourceSet(projectDir).let { it != null && it !in testSourceSets } }
 			.toList()
 
 		// Make sure the search really looked at the app, so the test can't pass by finding no files
