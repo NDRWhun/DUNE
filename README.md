@@ -6,8 +6,7 @@
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue?labelColor=555555&style=for-the-badge)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 [![Latest Release](https://img.shields.io/github/v/release/NDRWhun/DUNE?label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/releases/latest)
-[![GitHub Stars](https://img.shields.io/github/stars/Sam42a/DUNE?label=Stars&labelColor=555555&style=for-the-badge)](https://github.com/Sam42a/DUNE/stargazers)
-[![Support Me](https://img.shields.io/badge/Support_Me-Buy_a_Coffee-orange?labelColor=555555&style=for-the-badge)](https://coff.ee/sam42)
+[![GitHub Stars](https://img.shields.io/github/stars/NDRWhun/DUNE?label=Stars&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/stargazers)
 
 > [!NOTE]
 > **This is a maintained fork.** The original [Sam42a/DUNE](https://github.com/Sam42a/DUNE) has been archived. Here, GitHub Actions builds every change, and each version tag is published as a signed APK under [Releases](https://github.com/NDRWhun/DUNE/releases), which the app's "Check for updates" button installs.
@@ -27,7 +26,7 @@
 
 ## Translating
 
-This project uses the same translation system as the original Jellyfin Android TV client. If you'd like to help, please contribute to the [official Jellyfin Weblate instance](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv).
+Most of the app's text comes from the official Jellyfin Android TV client, together with its translations, which are made on [Jellyfin's Weblate](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv). Translations made there go to the Jellyfin client, not to DUNE. The text that DUNE adds is only in English for now.
 
 ## Key Features
 
@@ -105,7 +104,7 @@ This project uses the following third-party libraries:
 
 ## Acknowledgments
 
-This project is based on the work of the Jellyfin Contributors. Special thanks to all the developers and community members who have contributed to the Jellyfin Android TV project.
+DUNE was created by [Sam42a](https://github.com/Sam42a), and this fork carries on from their work. It is based on the work of the Jellyfin Contributors. Special thanks to all the developers and community members who have contributed to the Jellyfin Android TV project.
 
 ## License
 
