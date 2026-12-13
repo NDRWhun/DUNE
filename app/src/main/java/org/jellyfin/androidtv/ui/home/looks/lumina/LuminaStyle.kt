@@ -222,14 +222,16 @@ internal object LuminaBrushes {
 	)
 
 	/**
-	 * Behind the opened rail: solid under its labels and a little beyond (the open rail is 240 dp, 25% of the
-	 * screen), so the hero texts don't show through between them, then fading out over the rest of the hero.
+	 * Behind the opened rail: solid under its labels (the open rail is 240 dp, 25% of the screen) and over almost
+	 * all of the hero texts, which end at about half the screen, so they don't show through next to the rail. It
+	 * then fades out over the rest of the page.
 	 */
 	val RailScrim = Brush.horizontalGradient(
 		0f to LuminaColors.Background,
-		0.3f to LuminaColors.Background,
-		0.55f to LuminaColors.Background.copy(alpha = 0.8f),
-		0.85f to Color.Transparent,
+		0.45f to LuminaColors.Background,
+		0.6f to LuminaColors.Background.copy(alpha = 0.9f),
+		0.8f to LuminaColors.Background.copy(alpha = 0.5f),
+		1f to Color.Transparent,
 	)
 
 	/**
