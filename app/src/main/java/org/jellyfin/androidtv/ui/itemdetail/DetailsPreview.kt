@@ -68,7 +68,7 @@ class DetailsPreview(
 
 	// A title that has no preview isn't tried again while the screen is open
 	private val memory = LookPreviewMemory()
-	private var soundJob: Job? = null
+	private var stateJob: Job? = null
 
 	/**
 	 * The view that shows the preview, for the empty frame under the rows of the details screen.
@@ -102,9 +102,12 @@ class DetailsPreview(
 		)
 		controller.value = previews
 
-		if (sound) {
-			soundJob = fragment.lifecycleScope.launch {
-				previews.state.collect { state -> if (state.visible) onSound.run() }
+		// While the video shows, the backdrop behind it fades out: it would show through the faded edges of the video.
+		// With sound, the theme song stops then.
+		stateJob = fragment.lifecycleScope.launch {
+			previews.state.collect { state ->
+				backgroundService.hideBackdrop(state.visible)
+				if (sound && state.visible) onSound.run()
 			}
 		}
 	}
@@ -113,8 +116,9 @@ class DetailsPreview(
 	 * Stops the preview and frees the player and its decoder, for the screen that opens.
 	 */
 	fun stop() {
-		soundJob?.cancel()
-		soundJob = null
+		stateJob?.cancel()
+		stateJob = null
+		backgroundService.hideBackdrop(false)
 		controller.value?.close()
 		controller.value = null
 	}
