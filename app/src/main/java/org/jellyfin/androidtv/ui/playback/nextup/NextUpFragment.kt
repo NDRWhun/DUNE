@@ -42,6 +42,7 @@ import androidx.fragment.compose.content
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.preference.constant.NEXTUP_TIMER_DISABLED
 import org.jellyfin.androidtv.ui.background.AppBackground
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
@@ -53,6 +54,7 @@ import org.jellyfin.androidtv.ui.composable.AsyncImage
 import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
+import org.jellyfin.androidtv.ui.playback.overlay.look.LookNextUpScreen
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -66,6 +68,7 @@ fun NextUpScreen(
 ) {
 	val api = koinInject<ApiClient>()
 	val navigationRepository = koinInject<NavigationRepository>()
+	val userPreferences = koinInject<UserPreferences>()
 	val viewModel = koinViewModel<NextUpViewModel>()
 
 	val state by viewModel.state.collectAsState()
@@ -90,6 +93,21 @@ fun NextUpScreen(
 			else -> Unit
 		}
 	}
+
+	// The looks have their own screen
+	val homeStyle = userPreferences[UserPreferences.homeStyle]
+	if (homeStyle != HomeStyle.CLASSIC) {
+		val nextUp = requireNotNull(item)
+		LookNextUpScreen(
+			style = homeStyle,
+			title = nextUp.title,
+			thumbnail = nextUp.thumbnail,
+			onConfirm = { viewModel.playNext() },
+			onCancel = { viewModel.close() },
+		)
+		return
+	}
+
 	val focusRequester = remember { FocusRequester() }
 
 	Box {

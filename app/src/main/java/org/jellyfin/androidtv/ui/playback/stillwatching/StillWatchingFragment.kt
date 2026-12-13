@@ -40,6 +40,8 @@ import androidx.fragment.compose.content
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.background.AppBackground
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
@@ -52,6 +54,7 @@ import org.jellyfin.androidtv.ui.composable.FixedMotionDurationScale
 import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
+import org.jellyfin.androidtv.ui.playback.overlay.look.LookStillWatchingScreen
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -68,6 +71,7 @@ fun StillWatchingScreen(
 ) {
 	val api = koinInject<ApiClient>()
 	val navigationRepository = koinInject<NavigationRepository>()
+	val userPreferences = koinInject<UserPreferences>()
 	val viewModel = koinViewModel<StillWatchingViewModel>()
 
 	val state by viewModel.state.collectAsState()
@@ -89,6 +93,21 @@ fun StillWatchingScreen(
 
 	val item by viewModel.item.collectAsState()
 	if (item == null) return
+
+	// The looks have their own screen
+	val homeStyle = userPreferences[UserPreferences.homeStyle]
+	if (homeStyle != HomeStyle.CLASSIC) {
+		val stillWatching = requireNotNull(item)
+		LookStillWatchingScreen(
+			style = homeStyle,
+			title = stillWatching.title,
+			thumbnail = stillWatching.thumbnail,
+			timeoutMillis = TIMEOUT_IN_MS,
+			onConfirm = { viewModel.stillWatching() },
+			onCancel = { viewModel.close() },
+		)
+		return
+	}
 
 	val focusRequester = remember { FocusRequester() }
 
