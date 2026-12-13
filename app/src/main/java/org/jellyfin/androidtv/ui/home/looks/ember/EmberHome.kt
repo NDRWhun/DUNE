@@ -27,9 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -68,14 +66,7 @@ fun EmberHome(
 	val focus = rememberSaveable(saver = EmberFocus.saver) { EmberFocus() }
 	val shelvesState = key(page) { rememberEmberShelvesState() }
 
-	// The first focus goes back to the menu item that opened another screen (search, the Live TV guide), or else to
-	// the current title once the page has something to focus. Not when the user moved focus already: focus the
-	// system put on the menu by itself doesn't count.
-	val returnTo = focus.returnTo?.takeIf { it in emberMenuItems(entries) }
-	InitialFocus(
-		requester = returnTo?.let { focus.menu(it) } ?: focus.content,
-		ready = !focus.userMoved && (returnTo != null || status != EmberPageStatus.LOADING),
-	)
+	FirstFocus(entries, status, focus)
 	KeepContentFocus(shelves, status, page, focus)
 	KeepFirstTitle(shelves, shelvesState, focus)
 	EmberBackHandler(page, shelves, shelvesState, focus, onHomePage = { selectedPage = EmberPage.HOME })
@@ -84,10 +75,7 @@ fun EmberHome(
 		modifier = modifier
 			.fillMaxSize()
 			.background(EmberColors.Background)
-			.onPreviewKeyEvent { event ->
-				if (event.type == KeyEventType.KeyDown && !focus.keyPressed) focus.keyPressed = true
-				false
-			},
+			.onPreviewKeyEvent(focus::watchKey),
 	) {
 		Box(
 			modifier = Modifier
@@ -127,6 +115,24 @@ fun EmberHome(
 			onSelectPage = { selectedPage = it },
 		)
 	}
+}
+
+/**
+ * The first focus goes back to the menu item that opened another screen (search, the Live TV guide), or else to
+ * the current title once the page has something to focus. Not when the user moved focus already: focus that the
+ * system put on the menu by itself doesn't count.
+ */
+@Composable
+private fun FirstFocus(
+	entries: List<EmberMenuEntry>,
+	status: EmberPageStatus,
+	focus: EmberFocus,
+) {
+	val returnTo = focus.returnTo?.takeIf { it in emberMenuItems(entries) }
+	InitialFocus(
+		requester = returnTo?.let { focus.menu(it) } ?: focus.content,
+		ready = !focus.userMoved && (returnTo != null || status != EmberPageStatus.LOADING),
+	)
 }
 
 /**

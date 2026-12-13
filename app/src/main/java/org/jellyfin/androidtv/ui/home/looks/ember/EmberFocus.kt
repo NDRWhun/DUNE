@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 
 /**
  * Focus targets the menu and the rows hand focus to, and where focus is. It is saved with the screen (see
@@ -64,6 +67,22 @@ internal class EmberFocus(val returnTo: EmberMenuItem? = null) {
 	 */
 	fun menu(page: EmberPage): FocusRequester = menu(page.menuItem)
 
+	/**
+	 * A click on a menu [item]: it becomes the [picked] one, and then [action] runs.
+	 */
+	fun pick(item: EmberMenuItem, action: () -> Unit) {
+		picked = item
+		action()
+	}
+
+	/**
+	 * Sees the keys pressed on the look, for [keyPressed], and lets them through.
+	 */
+	fun watchKey(event: KeyEvent): Boolean {
+		if (event.type == KeyEventType.KeyDown && !keyPressed) keyPressed = true
+		return false
+	}
+
 	companion object {
 		/**
 		 * Saves the [picked] menu item, which focus goes back to.
@@ -74,6 +93,33 @@ internal class EmberFocus(val returnTo: EmberMenuItem? = null) {
 		)
 	}
 }
+
+/**
+ * The items of the top menu that take focus, from left to right.
+ */
+internal enum class EmberMenuItem {
+	AVATAR,
+	SEARCH,
+	HOME,
+	SHOWS,
+	MOVIES,
+	LIVE_TV,
+	MY,
+	SETTINGS,
+}
+
+/**
+ * The menu item that picks a page.
+ */
+internal val EmberPage.menuItem: EmberMenuItem
+	get() = EmberMenuEntry.entries.first { it.page == this }.item
+
+/**
+ * Every menu item that shows with these [entries], from left to right: the avatar, search, the text items and
+ * settings.
+ */
+internal fun emberMenuItems(entries: List<EmberMenuEntry>): List<EmberMenuItem> =
+	listOf(EmberMenuItem.AVATAR, EmberMenuItem.SEARCH) + entries.map { it.item } + EmberMenuItem.SETTINGS
 
 /**
  * Where focus is in the look.

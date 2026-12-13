@@ -90,50 +90,24 @@ internal fun EmberMenu(
 			}
 			.focusGroup(),
 	) {
-		// Every item remembers its click in the focus state, so focus comes back to it after the screen it opens
+		// Each item is picked in the focus state when it's clicked, so focus comes back to it after the screen it opens
 		EmberAvatar(
 			user = state.user,
-			onClick = {
-				focus.picked = EmberMenuItem.AVATAR
-				actions.switchUser()
-			},
+			onClick = { focus.pick(EmberMenuItem.AVATAR, actions::switchUser) },
 			modifier = Modifier
 				.align(Alignment.CenterStart)
 				.padding(start = EmberDimens.Margin)
 				.focusRequester(focus.menu(EmberMenuItem.AVATAR)),
 		)
 
-		Row(
-			horizontalArrangement = Arrangement.spacedBy(EmberDimens.MenuSpacing),
-			verticalAlignment = Alignment.CenterVertically,
+		EmberMenuMiddle(
+			entries = entries,
+			page = page,
+			focus = focus,
+			actions = actions,
+			onSelectPage = onSelectPage,
 			modifier = Modifier.align(Alignment.Center),
-		) {
-			EmberMenuIcon(
-				icon = R.drawable.ember_ic_search,
-				description = stringResource(R.string.lbl_search),
-				onClick = {
-					focus.picked = EmberMenuItem.SEARCH
-					actions.openSearch()
-				},
-				modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.SEARCH)),
-			)
-
-			// Keyed, so an item keeps focus when the items before it change (the libraries finished loading)
-			entries.forEach { entry ->
-				key(entry) {
-					val target = entry.page
-					EmberPill(
-						text = stringResource(entry.label),
-						selected = target == page,
-						onClick = {
-							focus.picked = entry.item
-							if (target == null) actions.openLiveTv() else onSelectPage(target)
-						},
-						modifier = Modifier.focusRequester(focus.menu(entry.item)),
-					)
-				}
-			}
-		}
+		)
 
 		Row(
 			horizontalArrangement = Arrangement.spacedBy(ClockGap),
@@ -145,13 +119,51 @@ internal fun EmberMenu(
 			EmberMenuIcon(
 				icon = R.drawable.ic_settings,
 				description = stringResource(R.string.lbl_settings),
-				onClick = {
-					focus.picked = EmberMenuItem.SETTINGS
-					actions.openSettings()
-				},
+				onClick = { focus.pick(EmberMenuItem.SETTINGS, actions::openSettings) },
 				modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.SETTINGS)),
 			)
 			if (state.showClock) LookClock(style = EmberText.Clock)
+		}
+	}
+}
+
+/**
+ * The middle of the menu: the search icon, then the pages and Live TV.
+ */
+@Composable
+private fun EmberMenuMiddle(
+	entries: List<EmberMenuEntry>,
+	page: EmberPage,
+	focus: EmberFocus,
+	actions: HomeLookActions,
+	onSelectPage: (EmberPage) -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	Row(
+		horizontalArrangement = Arrangement.spacedBy(EmberDimens.MenuSpacing),
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier,
+	) {
+		EmberMenuIcon(
+			icon = R.drawable.ember_ic_search,
+			description = stringResource(R.string.lbl_search),
+			onClick = { focus.pick(EmberMenuItem.SEARCH, actions::openSearch) },
+			modifier = Modifier.focusRequester(focus.menu(EmberMenuItem.SEARCH)),
+		)
+
+		// Keyed, so an item keeps focus when the items before it change (the libraries finished loading)
+		entries.forEach { entry ->
+			key(entry) {
+				val target = entry.page
+				EmberPill(
+					text = stringResource(entry.label),
+					selected = target == page,
+					onClick = {
+						focus.pick(entry.item) { if (target == null) actions.openLiveTv() else onSelectPage(target) }
+					},
+					modifier = Modifier.focusRequester(focus.menu(entry.item)),
+				)
+			}
 		}
 	}
 }

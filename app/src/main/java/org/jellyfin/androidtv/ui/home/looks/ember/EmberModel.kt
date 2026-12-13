@@ -40,20 +40,6 @@ internal enum class EmberPage {
 }
 
 /**
- * The items of the top menu that take focus, from left to right.
- */
-internal enum class EmberMenuItem {
-	AVATAR,
-	SEARCH,
-	HOME,
-	SHOWS,
-	MOVIES,
-	LIVE_TV,
-	MY,
-	SETTINGS,
-}
-
-/**
  * The text items of the top menu, in menu order. Live TV opens the guide instead of a page.
  */
 internal enum class EmberMenuEntry(val page: EmberPage?, val item: EmberMenuItem) {
@@ -65,12 +51,6 @@ internal enum class EmberMenuEntry(val page: EmberPage?, val item: EmberMenuItem
 }
 
 /**
- * The menu item that picks a page.
- */
-internal val EmberPage.menuItem: EmberMenuItem
-	get() = EmberMenuEntry.entries.first { it.page == this }.item
-
-/**
  * The menu items for the user's libraries: Shows, Movies and Live TV only show when the server has them.
  */
 internal fun emberMenuEntries(libraries: List<LookLibrary>): List<EmberMenuEntry> = buildList {
@@ -80,13 +60,6 @@ internal fun emberMenuEntries(libraries: List<LookLibrary>): List<EmberMenuEntry
 	if (libraries.any { it.collectionType == CollectionType.LIVETV }) add(EmberMenuEntry.LIVE_TV)
 	add(EmberMenuEntry.MY)
 }
-
-/**
- * Every menu item that shows with these [entries], from left to right: the avatar, search, the text items and
- * settings.
- */
-internal fun emberMenuItems(entries: List<EmberMenuEntry>): List<EmberMenuItem> =
-	listOf(EmberMenuItem.AVATAR, EmberMenuItem.SEARCH) + entries.map { it.item } + EmberMenuItem.SETTINGS
 
 /**
  * The page to show: the selected one, or the home page when the menu doesn't offer it (anymore).
