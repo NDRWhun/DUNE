@@ -404,7 +404,7 @@
     <string name="lbl_playback_speed">Vitesse de lecture</string>
     <string name="server_issue_ssl_handshake">La négociation SSL a échoué</string>
     <string name="server_issue_timeout">Délais de connexion dépassé</string>
-    <string name="server_issue_outdated_version">Le serveur utilise une version %2$s non supportée. Veuillez faire une mise à jour vers une version %1$s ou supérieure</string>
+    <string name="server_issue_outdated_version">Le serveur utilise une version %1$s non supportée. Veuillez faire une mise à jour vers une version %2$s ou supérieure</string>
     <string name="server_issue_unsupported_version">La version du serveur : %1$s n\'est pas compatible</string>
     <string name="server_issue_missing_version">Impossible de déterminer la version du serveur</string>
     <string name="pref_direct_stream_live_on">Le transcodage est désactivé</string>

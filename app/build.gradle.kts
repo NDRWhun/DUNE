@@ -1,9 +1,8 @@
 plugins {
-	id("com.android.application")
-	kotlin("android")
-	alias(libs.plugins.kotlin.serialization)
-	alias(libs.plugins.kotlin.compose)
 	alias(libs.plugins.aboutlibraries)
+	alias(libs.plugins.android.application)
+	alias(libs.plugins.kotlin.compose)
+	alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -12,9 +11,22 @@ java {
 	}
 }
 
+// Kotlin compiler options (Kotlin support is built into the Android Gradle Plugin)
+kotlin {
+	jvmToolchain(21)
+
+	compilerOptions {
+		jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+		jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
+	}
+}
+
 android {
 	namespace = "org.jellyfin.androidtv"
-	compileSdk = libs.versions.android.compileSdk.get().toInt()
+
+	compileSdk {
+		fromVersionCatalog(libs.versions.android.compileSdk)
+	}
 
 	defaultConfig {
 		minSdk = libs.versions.android.minSdk.get().toInt()
@@ -30,6 +42,7 @@ android {
 		buildConfig = true
 		viewBinding = true
 		compose = true
+		resValues = true
 	}
 
 	compileOptions {
@@ -38,20 +51,9 @@ android {
 		targetCompatibility = JavaVersion.VERSION_21
 	}
 
-	// Configure Kotlin compiler options
-	kotlin {
-		jvmToolchain(21)
-	}
-
-	tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-		compilerOptions {
-			jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-			freeCompilerArgs.add("-Xjvm-default=all")
-		}
-	}
-
-	// Release signing key. CI passes it in through environment variables (see .github/workflows/build.yml):
-	// DUNE_KEYSTORE_FILE, DUNE_KEYSTORE_PASSWORD and optionally DUNE_KEY_ALIAS. Without them, release builds stay unsigned.
+	// Release signing key, for local builds: the environment variables DUNE_KEYSTORE_FILE, DUNE_KEYSTORE_PASSWORD and
+	// optionally DUNE_KEY_ALIAS. Without them, release builds stay unsigned. CI builds unsigned APKs, and its release
+	// job signs them outside Gradle with the same settings (.github/scripts/sign-apk.sh).
 	signingConfigs {
 		val keystoreFile = project.getProperty("dune.keystore.file")
 		if (keystoreFile != null) {
@@ -65,7 +67,7 @@ android {
 	}
 
 	buildTypes {
-		val release by getting {
+		release {
 			isMinifyEnabled = false
 
 			signingConfig = signingConfigs.findByName("release")
@@ -76,7 +78,7 @@ android {
 			buildConfigField("boolean", "DEVELOPMENT", "false")
 		}
 
-		val debug by getting {
+		debug {
 			// Use different application id to run release and debug at the same time
 			applicationIdSuffix = ".debug"
 
@@ -111,20 +113,19 @@ android {
 		}
 	}
 
+	packaging {
+		jniLibs {
+			// Keep the native libraries compressed in the APK and unpacked on install, as with minSdk 21. With
+			// minSdk 23 or higher AGP stores them uncompressed by default, which makes this APK, with the libraries
+			// for four ABIs, about 12 MB larger.
+			useLegacyPackaging = true
+		}
+	}
+
 	lint {
 		lintConfig = file("$rootDir/android-lint.xml")
 		abortOnError = false
-		sarifReport = true
 		checkDependencies = true
-	}
-
-	// Configure output file names for APKs, e.g. Dune.androidtv-0.1.2.apk
-	applicationVariants.all {
-		val variant = this
-		variant.outputs.all {
-			val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-			output.outputFileName = "Dune.androidtv-${variant.versionName}.apk"
-		}
 	}
 
 	// The screenshot tests of the home looks only run with -Pscreenshots (the screenshots job in CI), and then
@@ -144,11 +145,31 @@ android {
 		} else {
 			it.useJUnitPlatform()
 			it.exclude("**/*ScreenshotTest*")
+
+			// The tests in the servertest package need a new Jellyfin server and run on their own, when its address
+			// is given in DUNE_SERVERTESTS_URL or -Pdune.servertests.url (the server-tests job in
+			// .github/workflows/build.yml)
+			val serverTestsUrl = project.getProperty("dune.servertests.url")
+			if (serverTestsUrl == null) {
+				it.exclude("**/servertest/**")
+			} else {
+				it.include("**/servertest/**")
+				it.systemProperty("dune.servertests.url", serverTestsUrl)
+			}
 		}
 	}
 }
 
-val versionTxt by tasks.registering {
+androidComponents {
+	// Configure output file names for APKs, e.g. Dune.androidtv-0.1.2.apk
+	onVariants { variant ->
+		variant.outputs.forEach { output ->
+			output.outputFileName.set(output.versionName.map { versionName -> "Dune.androidtv-$versionName.apk" })
+		}
+	}
+}
+
+tasks.register("versionTxt") {
 	val path = layout.buildDirectory.asFile.get().resolve("version.txt")
 
 	doLast {
@@ -176,7 +197,6 @@ tasks.register("buildEnhanced") {
 
 
 dependencies {
-	implementation("androidx.compose.material:material:1.5.0")
 	// Jellyfin
 	implementation(projects.playback.core)
 	implementation(projects.playback.jellyfin)
@@ -214,9 +234,13 @@ dependencies {
 	implementation(libs.androidx.cardview)
 	implementation(libs.androidx.startup)
 	implementation(libs.bundles.androidx.compose)
-	implementation("androidx.tv:tv-material:1.0.0")
-	implementation("androidx.palette:palette:1.0.0")
-	implementation("androidx.compose.material3:material3:1.2.1")
+	// Compose's tooling, with the activity Android Studio uses to run previews, only in debug builds
+	debugImplementation(libs.androidx.compose.ui.tooling)
+	implementation(libs.androidx.compose.material)
+	implementation(libs.androidx.compose.material.icons.core)
+	implementation(libs.androidx.compose.material3)
+	implementation(libs.androidx.tv.material)
+	implementation(libs.androidx.palette)
 
 	// Dependency Injection
 	implementation(libs.bundles.koin)
@@ -246,8 +270,7 @@ dependencies {
 	implementation(libs.slf4j.timber)
 
 	// Network
-	implementation("com.squareup.okhttp3:okhttp:4.11.0")
-    implementation(libs.androidx.foundation.android)
+	implementation(libs.okhttp)
 
 	coreLibraryDesugaring(libs.android.desugar)
 
@@ -255,12 +278,13 @@ dependencies {
 	testImplementation(libs.kotest.runner.junit5)
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)
+	testImplementation(libs.kotlinx.coroutines.test)
 
 	// Screenshot tests (Roborazzi on Robolectric, JUnit 4 tests run by the JUnit Platform)
-	testImplementation("io.github.takahirom.roborazzi:roborazzi:1.52.0")
-	testImplementation("org.robolectric:robolectric:4.16")
-	testImplementation("androidx.compose.ui:ui-test-junit4:1.8.0")
-	testImplementation("junit:junit:4.13.2")
-	testRuntimeOnly("org.junit.vintage:junit-vintage-engine:5.13.4")
-	debugImplementation("androidx.compose.ui:ui-test-manifest:1.8.0")
+	testImplementation(libs.roborazzi)
+	testImplementation(libs.robolectric)
+	testImplementation(libs.androidx.compose.ui.test.junit4)
+	testImplementation(libs.junit4)
+	testRuntimeOnly(libs.junit.vintage.engine)
+	debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

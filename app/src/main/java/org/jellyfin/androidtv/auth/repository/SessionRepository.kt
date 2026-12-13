@@ -18,7 +18,6 @@ import org.jellyfin.androidtv.preference.constant.UserSelectBehavior.SPECIFIC_US
 import org.jellyfin.androidtv.util.sdk.forUser
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
-import org.jellyfin.sdk.api.client.extensions.clientLogApi
 import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -161,7 +160,7 @@ class SessionRepositoryImpl(
 			authenticationPreferences[AuthenticationPreferences.lastUserId] = session.userId.toString()
 
 			// Check if server version is supported
-			val server = serverRepository.getServer(session.serverId)
+			val server = serverRepository.getServer(session.serverId, true)
 			if (server == null || !server.versionSupported) {
 				Timber.w("Server ${session.serverId} not found or version not supported")
 				return false
@@ -182,7 +181,8 @@ class SessionRepositoryImpl(
 				userRepository.updateCurrentUser(user)
 
 				// Update crash reporting URL
-				val crashReportUrl = userApiClient.clientLogApi.logFileUrl()
+				// TODO: Use systemApi.logFileUrl() in next SDK release
+				val crashReportUrl = userApiClient.createUrl("/ClientLog/Document")
 				telemetryPreferences[TelemetryPreferences.crashReportUrl] = crashReportUrl
 				telemetryPreferences[TelemetryPreferences.crashReportToken] = session.accessToken
 

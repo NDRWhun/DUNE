@@ -1,0 +1,8 @@
+# CodeQL setup of the codeql job in .github/workflows/build.yml
+queries:
+  - uses: security-extended
+
+query-filters:
+  # DUNE installs its own updates from its GitHub releases ("Check for updates", util/AppUpdater.kt)
+  - exclude:
+      id: java/android/arbitrary-apk-installation
