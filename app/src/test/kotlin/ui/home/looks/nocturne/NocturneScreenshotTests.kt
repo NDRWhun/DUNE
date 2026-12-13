@@ -30,6 +30,11 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		 */
 		private const val AWAY_MILLIS = 1_000L
 
+		/**
+		 * Time for a change of the content, like a reload, to show.
+		 */
+		private const val CHANGE_MILLIS = 600L
+
 		// The buttons and menu items that should have focus
 		private const val PLAY = "Play"
 		private const val GO_TO_SERIES = "Go to series"
@@ -197,6 +202,48 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 			if (shown) {
 				savedStates.SaveableStateProvider("home") { Home() }
 			}
+		}
+	}
+
+	/**
+	 * A reload takes away the focused tile, as after watching it to the end: the tile in its place gets focus.
+	 */
+	@Test
+	fun tileGone() {
+		var state by mutableStateOf(SampleLookData.state)
+		capture(
+			name = "nocturne_tile_gone",
+			prepare = {
+				press(Key.DirectionDown, times = 2)
+				press(Key.DirectionRight, times = 2)
+				val watched = state.continueWatching[2]
+				state = state.copy(continueWatching = state.continueWatching - watched)
+				Snapshot.sendApplyNotifications()
+				waitFor(CHANGE_MILLIS)
+				assertTileFocused("Velvet Static")
+			},
+		) {
+			Home(state)
+		}
+	}
+
+	/**
+	 * A reload takes away the focused row: the row in its place gets focus.
+	 */
+	@Test
+	fun rowGone() {
+		var state by mutableStateOf(SampleLookData.state)
+		capture(
+			name = "nocturne_row_gone",
+			prepare = {
+				press(Key.DirectionDown, times = 2)
+				state = state.copy(continueWatching = emptyList())
+				Snapshot.sendApplyNotifications()
+				waitFor(CHANGE_MILLIS)
+				assertTileFocused("Dead Drop")
+			},
+		) {
+			Home(state)
 		}
 	}
 

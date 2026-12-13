@@ -129,12 +129,14 @@ internal fun NocturneHero(
 	val buttons = remember(items.size) { List(items.size) { FocusRequester() } }
 	val carouselBox = remember { FocusRequester() }
 	var carouselBoxFocused by remember { mutableStateOf(false) }
+	var heroFocused by remember { mutableStateOf(false) }
 	val active = carouselState.activeItemIndex.coerceIn(items.indices)
 	val backdropSize = DpSize(LocalConfiguration.current.screenWidthDp.dp, NocturneSizes.BackdropHeight)
 
-	// The carousel focuses its own box to change slides; then focus goes on to the button of the new slide
+	// The carousel focuses its own box to change slides, and a reload with fewer slides can take away the slide
+	// with focus: then focus goes on to the button of the slide that shows
 	LaunchedEffect(carouselBoxFocused, active) {
-		if (carouselBoxFocused) {
+		if (carouselBoxFocused || heroFocused) {
 			withFrameNanos { }
 			buttons[active].awaitRequestFocus()
 		}
@@ -151,6 +153,7 @@ internal fun NocturneHero(
 		modifier = modifier
 			.fillMaxWidth()
 			.height(NocturneSizes.HeroHeight)
+			.onFocusChanged { heroFocused = it.hasFocus }
 			.focusRequester(entry)
 			.focusProperties {
 				onEnter = { buttons[carouselState.activeItemIndex.coerceIn(buttons.indices)].tryRequestFocus() }

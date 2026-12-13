@@ -28,6 +28,18 @@ internal class NocturneFocus(
 	var section by mutableStateOf(section)
 		private set
 
+	/**
+	 * Whether the page has focus right now. It isn't state: it is read while the page changes, to know whether
+	 * the page had focus before that change.
+	 */
+	var pageFocused = false
+
+	/**
+	 * How many changes of the page are being checked for lost focus. A change that comes while one is checked is
+	 * checked as well.
+	 */
+	var pageChecks = 0
+
 	fun onSectionFocused(key: String, index: Int) {
 		section = key
 		lastSectionIndex = index

@@ -16,12 +16,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -37,6 +40,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
@@ -195,6 +200,14 @@ private fun NocturneList(
 	}
 
 	InitialFocus(page, ready = !menuOpen && !hasFocus)
+	KeepPageFocus(hero, rows, focus) {
+		val index = focus.sectionIndex(sections)
+		if (index != null) {
+			// The row in place of a row that went away can be out of view
+			listState.scrollToItem(index, scrollOffset(index))
+			if (!page.awaitRequestFocus()) menu.tryRequestFocus()
+		}
+	}
 	LookBackHandler(enabled = hasFocus) {
 		if (focus.sectionIndex(sections) == 0) {
 			menu.tryRequestFocus()
@@ -213,7 +226,10 @@ private fun NocturneList(
 			verticalArrangement = Arrangement.spacedBy(NocturneSizes.RowGap),
 			modifier = Modifier
 				.fillMaxSize()
-				.onFocusChanged { hasFocus = it.hasFocus }
+				.onFocusChanged {
+					hasFocus = it.hasFocus
+					focus.pageFocused = it.hasFocus
+				}
 				.focusRequester(page)
 				.focusProperties {
 					onEnter = { focus.sectionIndex(sections)?.let { entry(sections[it]) }?.tryRequestFocus() }
@@ -246,6 +262,37 @@ private fun NocturneList(
 					modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(row.key, listIndex) },
 				)
 			}
+		}
+	}
+}
+
+/**
+ * Keeps focus on the page when its content changes under it: a reload can take away the tile or the row with
+ * focus, for example after watching a title to the end, and focus would be left nowhere. [refocus] then moves
+ * it to the tile or row in their place.
+ */
+@Composable
+private fun KeepPageFocus(
+	hero: List<LookItem>,
+	rows: List<LookRow>,
+	focus: NocturneFocus,
+	refocus: suspend () -> Unit,
+) {
+	val lifecycle = LocalLifecycleOwner.current.lifecycle
+	val currentRefocus by rememberUpdatedState(refocus)
+	// Read while composing the change, before it is applied
+	val hadFocus = focus.pageFocused || focus.pageChecks > 0
+
+	LaunchedEffect(hero, rows) {
+		if (!hadFocus) return@LaunchedEffect
+		focus.pageChecks++
+		try {
+			withFrameNanos { }
+			// Not while the screen goes away, for example to open a title
+			val lost = !focus.pageFocused && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+			if (lost) currentRefocus()
+		} finally {
+			focus.pageChecks--
 		}
 	}
 }
