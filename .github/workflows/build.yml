@@ -13,6 +13,7 @@ name: Build
 # - lint: issues in lint's Security category, which android-lint.xml makes errors. Its other findings only
 #   report, and its reports are kept on the run's page.
 # - dependencies: OSV-Scanner on every resolved library and Gradle plugin, from lock files written for the scan
+# - secrets: gitleaks on the history of every branch and tag, with what it finds redacted in the log
 #
 # The APK is built unsigned, so test APKs can't be installed as they are. Only the release job, which runs for
 # v* tags in the "release" environment, gets the signing key: it signs the APK the build job made with
@@ -320,10 +321,40 @@ jobs:
           if [ "$status" -eq 1 ]; then exit 1; fi
           echo "OSV-Scanner found no known vulnerabilities in the dependencies"
 
+  secrets:
+    name: Check the git history for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # SHA-256 of gitleaks_8.30.1_linux_x64.tar.gz, from gitleaks_8.30.1_checksums.txt of that release
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every branch and tag, with their whole history
+          persist-credentials: false
+
+      - name: Install gitleaks
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 --max-time 120 -o "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+
+      # --redact keeps what it finds out of the log: each finding shows where it is, not what it is. A finding
+      # that is not a secret can go into .gitleaks.toml.
+      - name: Scan every commit
+        run: |
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --redact --verbose --no-banner --no-color --log-opts="--all" .
+
   release:
     name: Sign and publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, checks, lint, dependencies]
+    needs: [build, checks, lint, dependencies, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The signing key's secrets are this environment's secrets (Settings > Environments > release)
