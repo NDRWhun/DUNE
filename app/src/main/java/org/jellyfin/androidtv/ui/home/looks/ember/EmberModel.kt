@@ -1,12 +1,15 @@
 package org.jellyfin.androidtv.ui.home.looks.ember
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRowKind
+import org.jellyfin.androidtv.ui.home.looks.shared.LookUser
 import org.jellyfin.androidtv.ui.home.looks.shared.hasNewEpisodes
 import org.jellyfin.androidtv.ui.home.looks.shared.isRecentlyAdded
 import org.jellyfin.androidtv.ui.home.looks.shared.isWide
@@ -35,7 +38,7 @@ internal enum class EmberPage {
 	MOVIES,
 
 	/**
-	 * Continue watching, favorites, next up and the libraries.
+	 * The user's page: their avatar and name, favorites, continue watching and the libraries.
 	 */
 	MY,
 }
@@ -131,11 +134,36 @@ internal data class EmberLibraryShelf(val libraries: List<LookLibrary>) : EmberS
 }
 
 /**
+ * The top of the My page: the user's avatar and name, and buttons to change the avatar and to switch users. The
+ * buttons take focus like the titles of a row.
+ */
+@Immutable
+internal data class EmberProfileShelf(val user: LookUser?) : EmberShelf {
+	override val key: String
+		get() = KEY
+
+	override val itemKeys: List<String> = EmberProfileButton.entries.map { it.name }
+
+	companion object {
+		const val KEY = "profile"
+	}
+}
+
+/**
+ * The buttons of the My page's top, from left to right.
+ */
+internal enum class EmberProfileButton(@StringRes val label: Int) {
+	CHANGE_AVATAR(R.string.look_profile_change_avatar),
+	SWITCH_USER(R.string.look_profile_switch_user),
+}
+
+/**
  * The rows of a page, without empty rows.
  * - Home: continue watching, next up, Top 10 movies, recently added per library, Top 10 shows and the genre rows.
  * - Shows and Movies: the library's continue watching row, then next up and the Top 10 of that kind, then the
  *   library's recently added and genre rows. Nothing until the library has loaded, or when it failed.
- * - My page: continue watching, favorites, next up and the libraries.
+ * - My page: the user's avatar and name, then favorites, continue watching and the libraries. It starts with
+ *   something of its own: the first rows of the home page are continue watching and next up too.
  */
 internal fun HomeLooksState.emberShelves(page: EmberPage): List<EmberShelf> {
 	val rows = when (page) {
@@ -148,17 +176,18 @@ internal fun HomeLooksState.emberShelves(page: EmberPage): List<EmberShelf> {
 
 		EmberPage.MOVIES -> libraryPageRows(page, LookRow(LookRowKind.TOP_MOVIES, topMovies))
 		EmberPage.MY -> listOf(
-			LookRow(LookRowKind.CONTINUE_WATCHING, continueWatching),
 			LookRow(LookRowKind.FAVORITES, favorites),
-			LookRow(LookRowKind.NEXT_UP, nextUp),
+			LookRow(LookRowKind.CONTINUE_WATCHING, continueWatching),
 		)
 	}
 
 	val shelves = rows
 		.filter { it.items.isNotEmpty() }
 		.map<LookRow, EmberShelf> { EmberItemShelf(it) }
-	val libraryShelf = if (page == EmberPage.MY && libraries.isNotEmpty()) listOf(EmberLibraryShelf(libraries)) else emptyList()
-	return (shelves + libraryShelf).distinctBy { it.key }
+	if (page != EmberPage.MY) return shelves.distinctBy { it.key }
+
+	val libraryShelf = if (libraries.isNotEmpty()) listOf(EmberLibraryShelf(libraries)) else emptyList()
+	return (listOf<EmberShelf>(EmberProfileShelf(user)) + shelves + libraryShelf).distinctBy { it.key }
 }
 
 private fun HomeLooksState.libraryPageRows(page: EmberPage, vararg serverRows: LookRow): List<LookRow> {

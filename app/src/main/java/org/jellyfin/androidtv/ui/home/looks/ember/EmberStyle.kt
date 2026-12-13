@@ -77,6 +77,16 @@ internal object EmberDimens {
 	val AvatarRadius = 4.dp
 
 	/**
+	 * The top of the My page: the avatar, and next to it the user's name over the buttons. The buttons start
+	 * where the tiles of a row do, and the title of the row under them starts 172 dp down the screen.
+	 */
+	val ProfileHeight = 96.dp
+	val ProfileAvatarSize = 64.dp
+	val ProfileAvatarRadius = 6.dp
+	val ProfileGap = 16.dp
+	val ProfileButtonGap = 12.dp
+
+	/**
 	 * The rows start under the menu: the rows above the focused one scroll away behind this line.
 	 */
 	val ContentTop = 64.dp
@@ -166,6 +176,7 @@ internal object EmberText {
 	val Menu = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp)
 	val Clock = TextStyle(fontFamily = LookFonts.Inter, fontSize = 14.sp, color = EmberColors.TextSecondary)
 	val RowTitle = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = EmberColors.TextPrimary)
+	val ProfileName = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = EmberColors.TextPrimary)
 	val Meta = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = EmberColors.Meta)
 	val Synopsis = TextStyle(fontFamily = LookFonts.Inter, fontSize = 14.sp, lineHeight = 20.sp, color = EmberColors.Synopsis)
 	val TileTitle = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = EmberColors.TextPrimary)

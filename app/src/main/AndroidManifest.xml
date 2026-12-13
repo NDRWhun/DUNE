@@ -172,6 +172,11 @@
 
         <activity android:name=".ui.playback.ExternalPlayerActivity" />
 
+        <!-- The avatar picker, opened from the settings and from the profile page of a home look -->
+        <activity
+            android:name=".ui.avatar.AvatarActivity"
+            android:exported="false" />
+
         <meta-data
             android:name="preloaded_fonts"
             android:resource="@array/preloaded_fonts" />

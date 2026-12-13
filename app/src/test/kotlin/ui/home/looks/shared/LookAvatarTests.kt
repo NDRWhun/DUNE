@@ -16,4 +16,10 @@ class LookAvatarTests : FunSpec({
 		val avatars = (1..200).map { illustratedAvatar(user("User $it")) }.toSet()
 		avatars.size shouldBe 9
 	}
+
+	test("Every illustrated avatar of the picker has its own picture and name") {
+		val avatars = IllustratedAvatar.entries
+		avatars.map { it.drawable }.distinct().size shouldBe avatars.size
+		avatars.map { it.label }.distinct().size shouldBe avatars.size
+	}
 })

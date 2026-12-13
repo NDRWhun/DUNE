@@ -51,6 +51,14 @@ class HomeLooksLoader(
 	}
 
 	/**
+	 * Takes the signed-in user again, for changes made on other screens: a new picture from the avatar picker.
+	 */
+	fun refreshUser() {
+		val user = repository.currentUser() ?: return
+		state.update { it.copy(user = user) }
+	}
+
+	/**
 	 * Loads the sections that change by watching something: continue watching, next up and favorites.
 	 * Returns true when at least one section loaded.
 	 */
