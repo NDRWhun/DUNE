@@ -133,10 +133,16 @@ internal class LuminaFocus {
 			LuminaArea.ROWS -> focusTile(lastTile)
 			LuminaArea.MESSAGE -> message.tryRequestFocus()
 		}
-		if (!restored && !heroButton.tryRequestFocus() && !focusTile(firstTile) && !message.tryRequestFocus()) {
-			selectedTab.tryRequestFocus()
-		}
+		if (!restored) focusFirst()
 	}
+
+	/**
+	 * Moves focus to the first thing on the page: PLAY, else the first tile, the message or the tabs.
+	 */
+	private fun focusFirst(): Boolean = heroButton.tryRequestFocus() ||
+		focusTile(firstTile) ||
+		message.tryRequestFocus() ||
+		selectedTab.tryRequestFocus()
 }
 
 /**

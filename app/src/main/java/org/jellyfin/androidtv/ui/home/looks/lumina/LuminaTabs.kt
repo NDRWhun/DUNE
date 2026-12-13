@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -24,7 +25,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Tab
@@ -34,6 +37,8 @@ import androidx.tv.material3.Text
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
+
+private val TabLabelMaxWidth = 160.dp
 
 /**
  * The tabs at the top: "For you" and the libraries ([tabs] holds null for "For you"), in a translucent pill.
@@ -84,11 +89,15 @@ internal fun LuminaTabs(
 						focusedSelectedContentColor = LuminaColors.Background,
 					),
 				) {
+					// A long library name is shortened, so the tabs always fit on the screen
 					Text(
 						text = library?.name ?: stringResource(R.string.lumina_for_you),
 						style = LuminaText.Tab,
 						maxLines = 1,
-						modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+						overflow = TextOverflow.Ellipsis,
+						modifier = Modifier
+							.padding(horizontal = 18.dp, vertical = 6.dp)
+							.widthIn(max = TabLabelMaxWidth),
 					)
 				}
 			}
@@ -108,7 +117,7 @@ private fun LuminaTabPill(position: DpRect) {
 		modifier = Modifier
 			.fillMaxSize()
 			.wrapContentSize(Alignment.TopStart)
-			.offset(x = left, y = position.top)
+			.offset { IntOffset(left.roundToPx(), position.top.roundToPx()) }
 			.size(width = width, height = position.bottom - position.top)
 			.background(LuminaColors.TextPrimary, CircleShape)
 			// Behind the tab texts
