@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -39,7 +40,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -57,6 +60,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LookBackHandler
 import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
+import org.jellyfin.androidtv.ui.home.looks.shared.LookWordmark
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 
@@ -109,7 +113,12 @@ fun NocturneHome(
 		scrimBrush = scrim,
 		modifier = modifier
 			.fillMaxSize()
-			.background(NocturneColors.Background),
+			.background(NocturneColors.Background)
+			.paint(
+				painter = painterResource(R.drawable.nocturne_background),
+				sizeToIntrinsics = false,
+				contentScale = ContentScale.Crop,
+			),
 		drawerContent = { value ->
 			NocturneMenu(
 				open = value == DrawerValue.Open,
@@ -155,6 +164,15 @@ fun NocturneHome(
 					page = page,
 					menu = menu,
 					menuOpen = menuOpen,
+				)
+
+				// The first load, with nothing to show yet
+				else -> LookWordmark(
+					wordmark = R.drawable.nocturne_wordmark,
+					height = NocturneSizes.WordmarkLarge,
+					modifier = Modifier
+						.align(Alignment.Center)
+						.padding(start = NocturneSizes.RailWidth),
 				)
 			}
 
@@ -255,13 +273,22 @@ private fun NocturneList(
 		) {
 			if (hasHero) {
 				item(key = HERO_KEY) {
-					NocturneHero(
-						items = hero,
-						entry = heroEntry,
-						autoAdvance = heroShows,
-						actions = actions,
-						modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(HERO_KEY, 0) },
-					)
+					Box {
+						NocturneHero(
+							items = hero,
+							entry = heroEntry,
+							autoAdvance = heroShows,
+							actions = actions,
+							modifier = Modifier.onFocusChanged { if (it.hasFocus) showSection(HERO_KEY, 0) },
+						)
+						LookWordmark(
+							wordmark = R.drawable.nocturne_wordmark,
+							height = NocturneSizes.Wordmark,
+							modifier = Modifier
+								.align(Alignment.TopStart)
+								.padding(start = NocturneSizes.ContentStart, top = NocturneSizes.WordmarkTop),
+						)
+					}
 				}
 			}
 
@@ -311,8 +338,8 @@ private fun KeepPageFocus(
 }
 
 /**
- * A message instead of the page, when nothing could be loaded or there is nothing to show, with a button to
- * load everything again. Up and Back go to the menu.
+ * A message under the wordmark instead of the page, when nothing could be loaded or there is nothing to show,
+ * with a button to load everything again. Up and Back go to the menu.
  */
 @Composable
 private fun NocturneMessage(
@@ -341,6 +368,11 @@ private fun NocturneMessage(
 			}
 			.focusGroup(),
 	) {
+		LookWordmark(
+			wordmark = R.drawable.nocturne_wordmark,
+			height = NocturneSizes.WordmarkLarge,
+			modifier = Modifier.padding(bottom = 8.dp),
+		)
 		Text(text = message, style = NocturneText.Message)
 		NocturneButton(
 			text = stringResource(R.string.home_looks_retry),

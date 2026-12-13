@@ -56,6 +56,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.LogoOrTitle
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
 import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
 import org.jellyfin.androidtv.ui.home.looks.shared.PreloadLookImages
+import org.jellyfin.androidtv.ui.home.looks.shared.alphaMask
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.runtimeOrSeasons
 import org.jellyfin.androidtv.util.locale
@@ -160,23 +161,25 @@ private fun LuminaSlide(
 	}
 
 	Box(modifier = Modifier.fillMaxSize()) {
-		LookImage(
-			image = item.heroImage,
-			size = LuminaSizes.HeroImage,
-			modifier = Modifier.fillMaxSize(),
-			contentScale = ContentScale.Crop,
-			alignment = Alignment.TopCenter,
-		)
+		// The backdrop, darker at the left for the texts, fades out at the bottom into the background of the page
 		Box(
 			modifier = Modifier
 				.fillMaxSize()
-				.background(LuminaBrushes.HeroLeft),
-		)
-		Box(
-			modifier = Modifier
-				.fillMaxSize()
-				.background(LuminaBrushes.HeroBottom),
-		)
+				.alphaMask(LuminaBrushes.HeroBottom),
+		) {
+			LookImage(
+				image = item.heroImage,
+				size = LuminaSizes.HeroImage,
+				modifier = Modifier.fillMaxSize(),
+				contentScale = ContentScale.Crop,
+				alignment = Alignment.TopCenter,
+			)
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.background(LuminaBrushes.HeroLeft),
+			)
+		}
 
 		LuminaHeroText(
 			item = item,

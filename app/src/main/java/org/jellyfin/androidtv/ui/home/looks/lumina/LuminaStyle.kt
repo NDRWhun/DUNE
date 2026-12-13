@@ -56,6 +56,13 @@ internal object LuminaSizes {
 	val HeroTopFadeHeight = 160.dp
 
 	/**
+	 * The wordmark at the top left. Its picture is taller than its letters, for the glow: this lines the letters up
+	 * with the tabs.
+	 */
+	val Wordmark = 34.dp
+	val WordmarkTop = 25.dp
+
+	/**
 	 * Where the hero texts and the rows start.
 	 */
 	val ContentStart = 88.dp
@@ -178,12 +185,6 @@ internal object LuminaText {
 		color = LuminaColors.Background,
 	)
 	val Rail = TextStyle(fontFamily = Font, fontSize = 16.sp)
-	val Avatar = TextStyle(
-		fontFamily = Font,
-		fontWeight = FontWeight.Bold,
-		fontSize = 14.sp,
-		color = LuminaColors.TextPrimary,
-	)
 
 	/**
 	 * The clock at the top right, in white with a soft shadow, over the dark fade at the top of the hero, to stay
@@ -219,15 +220,16 @@ internal object LuminaBrushes {
 	)
 
 	/**
-	 * Fades the bottom of the hero into the background behind the rows.
+	 * Fades the bottom of the hero out into the background picture behind the rows. A mask: only its alpha counts.
 	 */
 	val HeroBottom = Brush.verticalGradient(
-		0.55f to Color.Transparent,
-		1f to LuminaColors.Background,
+		0.55f to Color.Black,
+		1f to Color.Transparent,
 	)
 
 	/**
-	 * Over the top of the page once the hero scrolled away, where the row above the focused one ends.
+	 * Over the top of the page once the hero scrolled away, where the row above the focused one ends. The background
+	 * picture is plain there, in the background colour, so the fade blends into it.
 	 */
 	val TopFade = Brush.verticalGradient(
 		0f to LuminaColors.Background,

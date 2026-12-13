@@ -165,7 +165,6 @@ internal val EmberTileShape = RoundedCornerShape(EmberDimens.TileRadius)
 internal object EmberText {
 	val Menu = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp)
 	val Clock = TextStyle(fontFamily = LookFonts.Inter, fontSize = 14.sp, color = EmberColors.TextSecondary)
-	val Avatar = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = EmberColors.TextPrimary)
 	val RowTitle = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = EmberColors.TextPrimary)
 	val Meta = TextStyle(fontFamily = LookFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = EmberColors.Meta)
 	val Synopsis = TextStyle(fontFamily = LookFonts.Inter, fontSize = 14.sp, lineHeight = 20.sp, color = EmberColors.Synopsis)
