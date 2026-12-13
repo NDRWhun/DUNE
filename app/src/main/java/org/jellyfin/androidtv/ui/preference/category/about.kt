@@ -15,6 +15,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,11 +71,15 @@ fun OptionsScreen.aboutCategory(fragment: Fragment) = category {
 }
 
 // Runs in the settings screen's lifecycle scope, so closing the settings stops the check or download
-private fun checkForUpdates(fragment: Fragment) {
-	val activity = fragment.requireActivity()
-	val updater = fragment.get<AppUpdater>()
+private fun checkForUpdates(fragment: Fragment) =
+	checkForAppUpdates(fragment.requireActivity(), fragment.get<AppUpdater>(), fragment.lifecycleScope)
 
-	fragment.lifecycleScope.launch {
+/**
+ * Checks for a new version of the app and offers to download and install it. It runs in [scope], so ending the scope
+ * (closing the settings) stops the check or the download.
+ */
+fun checkForAppUpdates(activity: FragmentActivity, updater: AppUpdater, scope: CoroutineScope) {
+	scope.launch {
 		try {
 			val started = updater.runExclusive { checkDownloadAndInstall(activity, updater) }
 			if (!started) Toast.makeText(activity, R.string.update_in_progress, Toast.LENGTH_SHORT).show()
