@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.home.looks.ember
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,7 @@ import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -66,6 +68,7 @@ import org.jellyfin.androidtv.ui.home.looks.shared.rememberLookNow
 import org.jellyfin.androidtv.ui.home.looks.shared.runtimeOrSeasons
 import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
 import java.time.LocalDateTime
+import kotlin.math.abs
 
 /**
  * Where focus is in the rows of one page. It is saved with the screen, so focus comes back to the same title
@@ -474,8 +477,9 @@ private fun EmberTileRow(
 
 	if (current != null) {
 		val focused by rememberUpdatedState(active)
+		val poster = with(density) { EmberDimens.PosterWidth.toPx() }
 		LaunchedEffect(state, current) {
-			if (focused) state.animateScrollToItem(current)
+			if (focused) state.followTile(current, poster)
 		}
 	}
 
@@ -491,6 +495,36 @@ private fun EmberTileRow(
 		)
 	}
 }
+
+/**
+ * Scrolls the row until the tile [index] sits at the start, frame by frame. Each frame it looks where the tile is
+ * now and how much the tiles before it still shrink back to posters of [poster] pixels, and moves part of the way
+ * to where the tile will end up. So it never passes that point, unlike a scroll by a distance worked out once.
+ */
+private suspend fun LazyListState.followTile(index: Int, poster: Float) {
+	repeat(FOLLOW_MAX_FRAMES) {
+		val items = layoutInfo.visibleItemsInfo
+		val tile = items.firstOrNull { it.index == index }
+		if (tile == null) {
+			scrollToItem(index)
+			return
+		}
+		// Where the tile ends up once the tiles before it are posters again
+		val shrinking = items.filter { it.index < index }.sumOf { (it.size - poster).coerceAtLeast(0f).toDouble() }
+		val distance = tile.offset - shrinking.toFloat()
+		if (abs(distance) < 1f && shrinking < 1.0) {
+			if (tile.offset != 0) scrollBy(tile.offset.toFloat())
+			return
+		}
+		// At the end of the row the tile can't get to the start: stop once the row doesn't move any more
+		if (scrollBy(distance * FOLLOW_STEP) == 0f && shrinking < 1.0) return
+		withFrameNanos { }
+	}
+}
+
+// Part of the distance left that the row moves each frame, and how long it follows a tile at most (2 seconds)
+private const val FOLLOW_STEP = 0.3f
+private const val FOLLOW_MAX_FRAMES = 120
 
 /**
  * Scrolls a row to its current title when that title isn't on screen: when the row shows up, and after Back
