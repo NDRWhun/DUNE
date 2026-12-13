@@ -10,6 +10,7 @@ import org.jellyfin.sdk.api.client.extensions.delete
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.showApi
+import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.CodecType
 import org.jellyfin.sdk.model.api.DeviceProfile
@@ -27,8 +28,12 @@ import org.jellyfin.sdk.model.api.ProfileConditionValue
 import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.jellyfin.sdk.model.api.request.GetSeasonsRequest
 import org.jellyfin.sdk.model.deviceprofile.buildDeviceProfile
+import timber.log.Timber
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The most a preview's stream uses, picture and sound together. A clip of 30 seconds is then about 10 MB, which
@@ -41,6 +46,13 @@ private const val PREVIEW_MAX_HEIGHT = 720
 private const val PREVIEW_MAX_FRAMERATE = 30
 private const val PREVIEW_BIT_DEPTH = 8
 private const val HTTP_FORBIDDEN = 403
+private const val TICKS_PER_MILLISECOND = 10_000
+
+/**
+ * The name of a title's ready-made preview clip: a theme video in the title's backdrops folder, made on the server
+ * as backdrops/dune-preview.mp4. Jellyfin names a theme video after its file.
+ */
+const val LOOK_PREVIEW_CLIP_NAME = "dune-preview"
 
 /**
  * The device profile of previews. Nothing plays directly: the server transcodes everything to H.264 of at most
@@ -105,11 +117,19 @@ fun createLookPreviewPlaybackInfo(audioChannels: Int = 1) = PlaybackInfoDto(
  */
 data class LookPreviewStream(
 	/**
-	 * The HLS address of the transcode, the one the server made with the server's address before it.
+	 * The HLS address of the transcode, the one the server made with the server's address before it, or the
+	 * address of a ready-made clip.
 	 */
 	val url: String,
-	val playSessionId: String,
+	/**
+	 * The play session of the transcode, to stop it. Null for a ready-made clip, which the server sends as it is.
+	 */
+	val playSessionId: String?,
 	val clip: LookPreviewClip,
+	/**
+	 * True for a ready-made clip: one MP4 file instead of HLS.
+	 */
+	val file: Boolean = false,
 )
 
 sealed interface LookPreviewResult {
@@ -209,6 +229,16 @@ interface LookPreviewServer {
 	suspend fun episodes(request: GetEpisodesRequest): List<BaseItemDto>
 	suspend fun playbackInfo(itemId: UUID, data: PlaybackInfoDto): PlaybackInfoResponse
 	suspend fun stopEncoding(playSessionId: String)
+
+	/**
+	 * The theme videos of the title [itemId] itself, without those of the folders above it.
+	 */
+	suspend fun themeVideos(itemId: UUID): List<BaseItemDto>
+
+	/**
+	 * The address of the video [itemId] as it is, with the sign-in, like direct play.
+	 */
+	fun fileUrl(itemId: UUID): String
 }
 
 class ApiLookPreviewServer(private val api: ApiClient) : LookPreviewServer {
@@ -230,6 +260,11 @@ class ApiLookPreviewServer(private val api: ApiClient) : LookPreviewServer {
 			queryParameters = mapOf("deviceId" to api.deviceInfo.id, "playSessionId" to playSessionId),
 		)
 	}
+
+	override suspend fun themeVideos(itemId: UUID): List<BaseItemDto> =
+		api.libraryApi.getThemeVideos(itemId, inheritFromParent = false).content.items
+
+	override fun fileUrl(itemId: UUID): String = api.videoApi.getVideoStreamUrl(itemId = itemId, static = true)
 }
 
 class ApiLookPreviewSource(
@@ -241,6 +276,8 @@ class ApiLookPreviewSource(
 	private val audioChannels: Int = 1,
 ) : LookPreviewSource {
 	override suspend fun prepare(item: LookItem, random: Random): LookPreviewResult = withContext(Dispatchers.IO) {
+		readyClip(item)?.let { stream -> return@withContext LookPreviewResult.Ready(stream) }
+
 		val video = previewVideo(item) ?: return@withContext LookPreviewResult.Unavailable
 		val clip = lookPreviewClip(video, random) ?: return@withContext LookPreviewResult.Unavailable
 		open(video, clip)
@@ -262,6 +299,32 @@ class ApiLookPreviewSource(
 		video?.takeIf { it.mediaType == MediaType.VIDEO && it.locationType != LocationType.VIRTUAL }
 	}
 
+	/**
+	 * The ready-made clip of [item], which plays at once without a transcode, or null when it has none. The server
+	 * makes these for movies and series (see [LOOK_PREVIEW_CLIP_NAME]); without one the preview is transcoded.
+	 */
+	suspend fun readyClip(item: LookItem): LookPreviewStream? = withContext(Dispatchers.IO) {
+		val videos = try {
+			server.themeVideos(item.id)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (@Suppress("TooGenericExceptionCaught") error: Exception) {
+			Timber.w(error, "No theme videos for %s", item.id)
+			emptyList()
+		}
+		val video = videos.firstOrNull { it.name.equals(LOOK_PREVIEW_CLIP_NAME, ignoreCase = true) }
+			?: return@withContext null
+
+		val runtime = video.runTimeTicks?.let { ticks -> (ticks / TICKS_PER_MILLISECOND).milliseconds }
+		val length = runtime?.takeIf { it > Duration.ZERO }?.coerceAtMost(LookPreviewClip.LENGTH) ?: LookPreviewClip.LENGTH
+		LookPreviewStream(
+			url = server.fileUrl(video.id),
+			playSessionId = null,
+			clip = LookPreviewClip(start = Duration.ZERO, end = length),
+			file = true,
+		)
+	}
+
 	private suspend fun firstEpisode(seriesId: UUID, seasonId: UUID): BaseItemDto? =
 		server.episodes(LookPreviewQueries.firstEpisode(seriesId, seasonId)).firstOrNull()
 
@@ -281,6 +344,7 @@ class ApiLookPreviewSource(
 	}
 
 	override suspend fun stop(stream: LookPreviewStream) = withContext(Dispatchers.IO) {
-		server.stopEncoding(stream.playSessionId)
+		// A ready-made clip has no transcode to stop
+		stream.playSessionId?.let { server.stopEncoding(it) } ?: Unit
 	}
 }
