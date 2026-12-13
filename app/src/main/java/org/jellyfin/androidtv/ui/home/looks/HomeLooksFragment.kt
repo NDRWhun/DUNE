@@ -47,7 +47,7 @@ import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.playback.PlaybackLauncher
-import org.jellyfin.androidtv.ui.preference.PreferencesActivity
+import org.jellyfin.androidtv.ui.settings.LookSettingsActivity
 import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.androidtv.util.apiclient.Response
@@ -152,7 +152,10 @@ class HomeLooksFragment : Fragment() {
 		override fun openSettings() {
 			// Settings can change what the home screen shows, reload everything when coming back
 			viewModel.invalidate()
-			startActivity(Intent(requireContext(), PreferencesActivity::class.java))
+			startActivity(
+				Intent(requireContext(), LookSettingsActivity::class.java)
+					.putExtra(LookSettingsActivity.EXTRA_LOOK, homeStyle.value.name),
+			)
 		}
 
 		override fun switchUser() {

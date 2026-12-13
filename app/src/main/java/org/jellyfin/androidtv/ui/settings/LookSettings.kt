@@ -1,0 +1,51 @@
+package org.jellyfin.androidtv.ui.settings
+
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.home.looks.ember.EmberSettings
+
+/**
+ * The settings in the look of [SettingsUiState.look]. Each look draws them in its own style from the same state.
+ */
+@Composable
+internal fun LookSettings(
+	state: SettingsUiState,
+	actions: SettingsActions,
+	modifier: Modifier = Modifier,
+) {
+	when (state.look) {
+		HomeStyle.EMBER -> EmberSettings(state, actions, modifier)
+		// Lumina and Nocturne show the Ember settings until they have their own
+		HomeStyle.LUMINA -> EmberSettings(state, actions, modifier)
+		HomeStyle.NOCTURNE -> EmberSettings(state, actions, modifier)
+		// The settings never show in Classic (it keeps the old screens), the look they were opened from shows instead
+		HomeStyle.CLASSIC -> EmberSettings(state, actions, modifier)
+	}
+}
+
+/**
+ * The icon of [category] in [look]: `<look>_settings_<id>`, a white 24 dp vector drawn about twice as large.
+ */
+@DrawableRes
+internal fun settingsIcon(look: HomeStyle, category: SettingsCategory): Int = when (look) {
+	// Lumina and Nocturne use the Ember icons until their own are added
+	HomeStyle.EMBER, HomeStyle.LUMINA, HomeStyle.NOCTURNE, HomeStyle.CLASSIC -> emberSettingsIcon(category)
+}
+
+@DrawableRes
+private fun emberSettingsIcon(category: SettingsCategory): Int = when (category) {
+	SettingsCategory.PROFILE -> R.drawable.ember_settings_profile
+	SettingsCategory.HOME -> R.drawable.ember_settings_home
+	SettingsCategory.PLAYBACK -> R.drawable.ember_settings_playback
+	SettingsCategory.SUBTITLES -> R.drawable.ember_settings_subtitles
+	SettingsCategory.AUDIO -> R.drawable.ember_settings_audio
+	SettingsCategory.APPEARANCE -> R.drawable.ember_settings_appearance
+	SettingsCategory.LIBRARIES -> R.drawable.ember_settings_libraries
+	SettingsCategory.SCREENSAVER -> R.drawable.ember_settings_screensaver
+	SettingsCategory.ACCOUNT -> R.drawable.ember_settings_account
+	SettingsCategory.ADVANCED -> R.drawable.ember_settings_advanced
+	SettingsCategory.ABOUT -> R.drawable.ember_settings_about
+}

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
@@ -188,6 +191,25 @@ private val EmberMenuEntry.label: Int
 	}
 
 /**
+ * How a pill shows its text: the [text] style, the [idle] text colour while the pill is neither focused nor
+ * selected, where the text sits and the [padding] at its sides.
+ */
+@Immutable
+internal data class EmberPillStyle(
+	val text: TextStyle,
+	val idle: Color,
+	val alignment: Alignment,
+	val padding: Dp,
+) {
+	companion object {
+		/**
+		 * The menu: grey text in the middle of the pill.
+		 */
+		val Menu = EmberPillStyle(EmberText.Menu, EmberColors.TextSecondary, Alignment.Center, EmberDimens.MenuPillPadding)
+	}
+}
+
+/**
  * A text item of the menu, or a button. The selected page sits on a grey pill; the focused item is a white pill
  * with black text.
  */
@@ -197,6 +219,7 @@ internal fun EmberPill(
 	selected: Boolean,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
+	style: EmberPillStyle = EmberPillStyle.Menu,
 ) {
 	var focused by remember { mutableStateOf(false) }
 	val background by animateColorAsState(
@@ -212,24 +235,24 @@ internal fun EmberPill(
 		targetValue = when {
 			focused -> EmberColors.Background
 			selected -> EmberColors.TextPrimary
-			else -> EmberColors.TextSecondary
+			else -> style.idle
 		},
 		animationSpec = tween(EMBER_FOCUS_MILLIS),
 		label = "pill text",
 	)
 
 	Box(
-		contentAlignment = Alignment.Center,
+		contentAlignment = style.alignment,
 		modifier = modifier
 			.height(EmberDimens.MenuPillHeight)
 			.onFocusChanged { focused = it.isFocused }
 			.emberClickable(onClick)
 			.background(background, CircleShape)
-			.padding(horizontal = EmberDimens.MenuPillPadding),
+			.padding(horizontal = style.padding),
 	) {
 		Text(
 			text = text,
-			style = EmberText.Menu,
+			style = style.text,
 			color = content,
 			maxLines = 1,
 		)
