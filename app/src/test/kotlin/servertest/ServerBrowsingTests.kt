@@ -55,7 +55,9 @@ class ServerBrowsingTests : FunSpec({
 
 	test("A movie with its poster and similar items, and the latest movies row") {
 		val movie by api.libraryApi.getItem(setup.movieA)
-		movie.name shouldBe "Test Movie A"
+		movie.id shouldBe setup.movieA
+		// Without metadata providers the server keeps the folder name, with the year
+		movie.name.shouldNotBeNull() shouldStartWith "Test Movie A"
 		movie.mediaSources.shouldNotBeNull() shouldHaveSize 1
 
 		// The details screen asks for these too
