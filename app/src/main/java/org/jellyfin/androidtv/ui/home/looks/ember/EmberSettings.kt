@@ -296,7 +296,9 @@ private fun EmberSettingsCategories(
 						if (index == state.categories.lastIndex) down = FocusRequester.Cancel
 					}
 					.focusRequester(focus.categoryRequester(category))
-					.onFocusChanged { if (it.isFocused) actions.showCategory(category) },
+					// Only a category chosen in the list shows its page. While the items have focus, a category can get it for
+					// a moment, when the focused item is replaced by the options of a choice before they take focus.
+					.onFocusChanged { if (it.isFocused && !focus.inItems) actions.showCategory(category) },
 			)
 		}
 	}
