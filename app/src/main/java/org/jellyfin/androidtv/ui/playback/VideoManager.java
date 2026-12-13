@@ -60,6 +60,7 @@ import java.util.List;
 import java.util.Optional;
 
 import io.github.peerless2012.ass.media.AssHandler;
+import io.github.peerless2012.ass.media.AssHandlerConfig;
 import io.github.peerless2012.ass.media.factory.AssRenderersFactory;
 import io.github.peerless2012.ass.media.kt.AssPlayerKt;
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory;
@@ -95,7 +96,7 @@ public class VideoManager {
         nightModeEnabled = userPreferences.get(UserPreferences.Companion.getAudioNightMode());
 
         boolean assDirectPlay = userPreferences.get(UserPreferences.Companion.getAssDirectPlay());
-        AssHandler assHandler = assDirectPlay ? new AssHandler(AssRenderType.OVERLAY) : null;
+        AssHandler assHandler = assDirectPlay ? new AssHandler(AssRenderType.OVERLAY_CANVAS, createAssHandlerConfig()) : null;
 
         mExoPlayer = configureExoplayerBuilder(activity, assHandler).build();
 
@@ -207,6 +208,16 @@ public class VideoManager {
             return DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER;
         }
         return DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON;
+    }
+
+    /**
+     * libass-android 0.3.0 cached up to 1024 glyphs and a quarter of the heap limit (in MB) of rendered
+     * bitmaps. Later versions default to larger caches, so pass these limits to keep the memory use the
+     * same. The last value (0) keeps rendering subtitles at full size.
+     */
+    private static AssHandlerConfig createAssHandlerConfig() {
+        int bitmapCacheSizeMb = (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024) / 4);
+        return new AssHandlerConfig(1024, bitmapCacheSizeMb, 0);
     }
 
     /**
