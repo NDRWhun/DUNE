@@ -682,4 +682,8 @@
     <string name="pref_language">App-taal</string>
     <string name="pref_language_header">Taalinstellingen</string>
     <string name="pref_language_summary">Wijzig de taal die in de app wordt gebruikt</string>
+    <string name="pref_play_intro">Intro vóór het afspelen</string>
+    <string name="pref_play_intro_description">Speelt een korte DUNE-intro met geluid af voordat een film of aflevering begint</string>
+    <string name="pref_play_intro_on_start">Intro bij het openen van DUNE</string>
+    <string name="pref_play_intro_on_start_description">Speelt de DUNE-intro af wanneer de app start</string>
 </resources>

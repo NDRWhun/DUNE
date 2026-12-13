@@ -595,4 +595,8 @@
     <string name="indicator_subtitles_hearing_impaired">SDH</string>
     <string name="rewind">Przewiń do tyłu</string>
     <string name="fast_forward">Przewiń do przodu</string>
+    <string name="pref_play_intro">Intro przed odtwarzaniem</string>
+    <string name="pref_play_intro_description">Odtwarza krótkie intro DUNE z dźwiękiem przed rozpoczęciem filmu lub odcinka</string>
+    <string name="pref_play_intro_on_start">Intro przy uruchomieniu DUNE</string>
+    <string name="pref_play_intro_on_start_description">Odtwarza intro DUNE podczas uruchamiania aplikacji</string>
 </resources>

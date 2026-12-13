@@ -726,4 +726,8 @@
     <string name="pref_audio_default_language">Lingua audio predefinita</string>
     <string name="image_quality">Qualità dell\'immagine</string>
     <string name="subtitles">Sottotitoli</string>
+    <string name="pref_play_intro">Intro prima della riproduzione</string>
+    <string name="pref_play_intro_description">Riproduce una breve intro di DUNE con audio prima dell\'inizio di un film o di un episodio</string>
+    <string name="pref_play_intro_on_start">Intro all\'apertura di DUNE</string>
+    <string name="pref_play_intro_on_start_description">Riproduce l\'intro di DUNE all\'avvio dell\'app</string>
 </resources>
