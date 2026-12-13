@@ -46,7 +46,26 @@ Ember, Lumina and Nocturne each have their own settings screen in their style, g
 Users without a profile picture get an illustrated avatar, and any of the 21 avatars can be picked under **Settings → Profile → Change avatar**.
 
 ### Video previews
-Optional, off by default (**Settings → Home → Video previews**). When the featured carousel at the top of the home screen stays on a title, a 30-second clip of it plays over its backdrop and loops: from a random point, or from just before where you stopped watching. Previews are muted unless **Preview sound** is on, with its own volume. The server transcodes the clip to 720p H.264; it is kept in memory only and nothing is stored on the TV.
+Optional, off by default (**Settings → Home → Video previews**). When the featured carousel at the top of the home screen stays on a title, a 30-second clip of it plays over its backdrop: from a random point, or from just before where you stopped watching. The page of a movie, series, season or episode plays one the same way, where its backdrop shows; with sound on, it takes over from the theme music. Previews are muted unless **Preview sound** is on, with its own volume. A title with a ready-made clip (a theme video named `dune-preview`, the file `backdrops/dune-preview.mp4`) plays it as it is, in a loop. Otherwise the server transcodes the clip to 720p H.264 and it plays once. Either way it is kept in memory only and nothing is stored on the TV.
+
+#### Ready-made preview clips
+A ready-made clip starts at once and costs the server no transcoding. To add one to a title:
+
+1. In the title's folder on the server, make a folder named `backdrops` (for a series, in the series folder).
+2. Cut a clip of up to 30 seconds into it as `dune-preview.mp4`, for example with ffmpeg:
+   ```sh
+   ffmpeg -ss 00:40:00 -t 30 -i "Movie (2020).mkv" -map 0:v:0 -map 0:a:0 -sn -map_metadata -1 \
+     -vf "scale=-2:720" -c:v libx264 -crf 23 -preset veryfast -pix_fmt yuv420p \
+     -c:a aac -ac 2 -b:a 128k -movflags +faststart backdrops/dune-preview.mp4
+   ```
+   720p H.264 with stereo AAC plays on any TV and stays a few MB. For an HDR or Dolby Vision source, tone-map it
+   to SDR, or the colours look washed out: the ffmpeg that comes with Jellyfin has a `tonemapx` filter for this,
+   e.g. `-vf "tonemapx=tonemap=bt2390:apply_dovi=1:t=bt709:m=bt709:p=bt709:format=yuv420p,scale=-2:720"`.
+3. Make sure Jellyfin can read the file, then refresh the title's metadata (or scan the library). The clip
+   shows up as a theme video named `dune-preview`.
+
+To remove a clip, delete the file and refresh again. Clips longer than 30 seconds are cut to their first
+30 seconds.
 
 ### From the Jellyfin client
 Playback of movies, series, music and Live TV with the program guide, subtitle and audio track selection, media segment skipping (intros, outros, recaps), theme music, and the in-app screensaver.

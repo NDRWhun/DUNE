@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -181,6 +182,13 @@ fun AppBackground() {
 	val enabled by backgroundService.enabled.collectAsState()
 	val backdropFadingIntensity by backgroundService.backdropFadingIntensity.collectAsState()
 	val backdropDynamicColors by backgroundService.backdropDynamicColors.collectAsState()
+	// A video preview in place of the backdrop hides it, see BackgroundService.hideBackdrop
+	val backdropHidden by backgroundService.backdropHidden.collectAsState()
+	val backdropAlpha by animateFloatAsState(
+		targetValue = if (backdropHidden) 0f else 0.95f,
+		animationSpec = tween(durationMillis = 400, easing = LinearEasing),
+		label = "backdrop_alpha",
+	)
 
 	var primaryColor by remember { mutableStateOf<Color?>(null) }
 	var secondaryColor by remember { mutableStateOf<Color?>(null) }
@@ -332,7 +340,7 @@ fun AppBackground() {
 										contentScale = ContentScale.Crop,
 										modifier = Modifier
 											.fillMaxSize()
-											.alpha(0.95f)
+											.alpha(backdropAlpha)
 											.drawWithContent {
 												drawContent()
 												if (backdropFadingIntensity > 0) { // More is less & less is more here

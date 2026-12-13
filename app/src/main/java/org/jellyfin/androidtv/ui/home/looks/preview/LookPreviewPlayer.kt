@@ -91,7 +91,10 @@ interface LookPreviewPlayer {
  *   over.
  * - The buffer ahead of the playback position holds the whole clip, and the buffer behind it keeps the clip from
  *   the key frame before its start, so going back to the start stays in memory. [MAX_BUFFER_BYTES] caps it all.
- * - At the end the clip starts over by seeking back to its start. A repeat mode would load it again.
+ * - At the end a ready-made clip starts over by seeking back to its start. A repeat mode would load it again.
+ * - A transcoded clip plays once and stays at its end, faded out. Once the player has it all, the server's
+ *   transcode is stopped, and going back to the start can load the first segments again: the server then starts
+ *   a new transcode that nothing stops, and converts the rest of the video.
  */
 @OptIn(UnstableApi::class)
 class ExoLookPreviewPlayer(
@@ -154,7 +157,13 @@ class ExoLookPreviewPlayer(
 			.build()
 
 		player.volume = 0f
-		val listener = PreviewListener(player, events, handler, onFrame = { fadeTo(volume, FADE_IN_MS) })
+		val listener = PreviewListener(
+			player = player,
+			events = events,
+			handler = handler,
+			loops = stream.file,
+			onFrame = { fadeTo(volume, FADE_IN_MS) },
+		)
 		this.listener = listener
 		player.addListener(listener)
 		player.setMediaSource(source)
@@ -264,6 +273,10 @@ class ExoLookPreviewPlayer(
 		private val player: ExoPlayer,
 		private val events: LookPreviewPlayer.Events,
 		private val handler: Handler,
+		/**
+		 * True for a ready-made clip, which starts over at its end. A transcoded clip plays once.
+		 */
+		private val loops: Boolean,
 		private val onFrame: () -> Unit,
 	) : Player.Listener {
 		private var buffered = false
@@ -277,8 +290,8 @@ class ExoLookPreviewPlayer(
 			when (playbackState) {
 				Player.STATE_BUFFERING -> events.onBuffering(true)
 				Player.STATE_READY -> events.onBuffering(false)
-				// Start over, from the clip in memory
-				Player.STATE_ENDED -> player.seekTo(0)
+				// A ready-made clip starts over, from memory. A transcoded one stays at its end, already faded out
+				Player.STATE_ENDED -> if (loops) player.seekTo(0)
 				else -> Unit
 			}
 		}

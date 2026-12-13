@@ -609,7 +609,7 @@
     <string name="look_profile_change_avatar">Avatar módosítása</string>
     <string name="look_profile_switch_user">Felhasználóváltás</string>
     <string name="pref_look_video_previews">Videó-előnézetek</string>
-    <string name="pref_look_video_previews_description">Lejátszik egy rövid részletet a kiemelt címből, amelyen megállsz</string>
+    <string name="pref_look_video_previews_description">Lejátszik egy rövid részletet a kiemelt címből, amelyen megállsz, és annak a címnek az oldalán, amelyet megnyitsz</string>
     <string name="pref_look_video_previews_off">Ki</string>
     <string name="pref_look_video_previews_on">Be, hang nélkül</string>
     <string name="look_settings_preview_sound">Előnézet hangja</string>

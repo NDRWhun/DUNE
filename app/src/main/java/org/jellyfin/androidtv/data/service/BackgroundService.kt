@@ -79,6 +79,18 @@ class BackgroundService(
 	private var _dynamicColors = MutableStateFlow(true)
 	val backdropDynamicColors get() = _dynamicColors.asStateFlow()
 
+	// True while a video preview plays where the backdrop shows: the backdrop fades out, so it doesn't show through
+	// the faded edges of the video
+	private val _backdropHidden = MutableStateFlow(false)
+	val backdropHidden get() = _backdropHidden.asStateFlow()
+
+	/**
+	 * Fades the backdrop out while [hidden], for a video preview that plays in its place, and back in after.
+	 */
+	fun hideBackdrop(hidden: Boolean) {
+		_backdropHidden.value = hidden
+	}
+
 	// Backdrops are loaded at most at the size of the screen in pixels
 	private val screenWidth get() = context.resources.displayMetrics.widthPixels
 	private val screenHeight get() = context.resources.displayMetrics.heightPixels

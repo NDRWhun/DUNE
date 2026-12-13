@@ -270,3 +270,11 @@ private class EmberClickNode(var action: () -> Unit) : Modifier.Node(), KeyInput
 internal class EmberPivot(private val pivot: Float) : BringIntoViewSpec {
 	override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - pivot
 }
+
+/**
+ * Doesn't scroll to bring the focused tile into view: the row scrolls to it by itself (see EmberTileRow).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+internal object EmberNoScroll : BringIntoViewSpec {
+	override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
+}
