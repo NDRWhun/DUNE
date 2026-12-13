@@ -151,6 +151,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     final Lazy<MediaManager> mediaManager = inject(MediaManager.class);
     private final Lazy<MarkdownRenderer> markdownRenderer = inject(MarkdownRenderer.class);
     private final Lazy<org.jellyfin.androidtv.ui.itemdetail.ThemeSongs> themeSongs = inject(org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.class);
+    // The video preview where the backdrop shows; with its sound on, the theme song stops when it shows
+    private final DetailsPreview detailsPreview = new DetailsPreview(this, () -> themeSongs.getValue().fadeOutAndStop());
     private final Lazy<CustomMessageRepository> customMessageRepository = inject(CustomMessageRepository.class);
     final Lazy<NavigationRepository> navigationRepository = inject(NavigationRepository.class);
     private final Lazy<ItemLauncher> itemLauncher = inject(ItemLauncher.class);
@@ -167,6 +169,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         mMetrics = new DisplayMetrics();
         requireActivity().getWindowManager().getDefaultDisplay().getMetrics(mMetrics);
+
+        binding.detailsPreview.addView(detailsPreview.createView(requireContext()));
 
         mRowsFragment = new RowsSupportFragment();
         getChildFragmentManager().beginTransaction().replace(R.id.rowsFragment, mRowsFragment).commit();
@@ -239,6 +243,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_MENUS) {
             startClock();
         }
+        detailsPreview.start();
 
         //Update information that may have changed - delay slightly to allow changes to take on the server
         new Handler().postDelayed(new Runnable() {
@@ -289,6 +294,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         super.onPause();
         stopClock();
         themeSongs.getValue().fadeOutAndStop();
+        // Frees the player and its decoder for the screen that opens
+        detailsPreview.stop();
     }
 
     @Override
@@ -611,6 +618,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 );
             }
             preloadVideoVersions();
+            detailsPreview.show(mBaseItem);
             new BuildDorTask().execute(item);
             themeSongs.getValue().playThemeSong(mBaseItem, true);
         }

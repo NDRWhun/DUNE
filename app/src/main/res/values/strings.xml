@@ -357,7 +357,7 @@
     <string name="look_profile_change_avatar">Change avatar</string>
     <string name="look_profile_switch_user">Switch user</string>
     <string name="pref_look_video_previews">Video previews</string>
-    <string name="pref_look_video_previews_description">Plays a short clip of the featured title you stop on</string>
+    <string name="pref_look_video_previews_description">Plays a short clip of the featured title you stop on, and of the title whose page you open</string>
     <string name="pref_look_video_previews_off">Off</string>
     <string name="pref_look_video_previews_on">On, without sound</string>
     <string name="look_settings_preview_sound">Preview sound</string>
