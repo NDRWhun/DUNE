@@ -5,14 +5,12 @@
 # DUNE - an Android TV client for Jellyfin
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue?labelColor=555555&style=for-the-badge)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
-[![Latest Release](https://img.shields.io/github/v/release/NDRWhun/DUNE?label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/NDRWhun/DUNE?include_prereleases&label=Latest%20Release&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/NDRWhun/DUNE?label=Stars&labelColor=555555&style=for-the-badge)](https://github.com/NDRWhun/DUNE/stargazers)
 [![Support Me](https://img.shields.io/badge/Support_Me-Ko--fi-FF5E5B?labelColor=555555&style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/ndrw871375)
 
 > [!NOTE]
-> **This is a maintained fork.** The original [Sam42a/DUNE](https://github.com/Sam42a/DUNE) has been archived. Here, GitHub Actions builds every change, and each version tag is published as a signed APK under [Releases](https://github.com/NDRWhun/DUNE/releases), which the app's "Check for updates" button installs.
->
-> Builds from this fork are signed with a different key than the original DUNE releases, so uninstall the original app before installing one (you will need to sign in again).
+> **This is a maintained fork** of [Sam42a/DUNE](https://github.com/Sam42a/DUNE), which has been archived. Its builds are signed with a different key than the original DUNE releases, so uninstall the original app before installing this one (you will need to sign in again).
 
 <p align="center">
   <br>
@@ -21,79 +19,70 @@
 
 ## About
 
-**DUNE** is a modified version of the official [Jellyfin](https://jellyfin.org/) Android TV client with enhanced UI/UX and additional customization options.
+DUNE is a modified version of the official [Jellyfin Android TV client](https://github.com/jellyfin/jellyfin-androidtv) with a different home screen, its own settings screens and extra options. It is an unofficial project, not affiliated with Jellyfin.
 
-> **Note**: This is an unofficial fork not affiliated with the Jellyfin project. The official Jellyfin Android TV client can be found at [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv).
+## Requirements
 
-## Translating
+- An Android TV or Google TV device with Android 7.0 or newer
+- A Jellyfin server. DUNE is tested against Jellyfin 12.4 and uses the server's current authentication (no legacy authorization needed).
 
-Most of the app's text comes from the official Jellyfin Android TV client, together with its translations, which are made on [Jellyfin's Weblate](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv). Translations made there go to the Jellyfin client, not to DUNE. The text that DUNE adds is only in English for now.
+## Installing
 
-## Key Features
+Download the APK of the latest version from [Releases](https://github.com/NDRWhun/DUNE/releases) and install it on the TV, for example with a file manager or `adb install`. The package ID is `Dune.enhanced.tv`, so DUNE installs alongside the official Jellyfin app.
 
-### Visual & Interface
-**Modernized UI Framework**
-- Redesigned home screen with improved content hierarchy
-- Enhanced login experience with visual feedback
-- Default avatars for users without profile images
-- Intuitive search interface with voice input
-- Multiple theme options including OLED-optimized dark mode, based on [Jellyfin Android TV OLED](https://github.com/LitCastVlog/jellyfin-androidtv-OLED)
+New versions can be installed from the app: **Settings → About → Check for updates**.
 
-### Customization
-**Library Presentation**
-- Toggle between classic and modern layouts
-- Dynamic backdrops from media artwork
-- Customizable homescreen rows (genres, favorites, collections)
+## Features
 
-### Media Experience
-**Enhanced Playback**
-- Advanced subtitle controls
-- Customizable background effects
-- Optimized performance
+### Home screen looks
+Four home screens, chosen in **Settings → Home → Look**:
+- **Ember**, **Lumina** and **Nocturne**: full-screen home screens in the style of current streaming apps, with a featured carousel and rows such as Continue watching, genres and recommendations. Ember also has a Top 10 row.
+- **Classic**: the original DUNE home screen.
 
-### Technical Improvements
-- Reduced memory usage
-- Faster app startup
-- Side by side installation alongside official client
-- Built in automatic updates
+### Settings
+Ember, Lumina and Nocturne each have their own settings screen in their style, grouped into Profile, Home, Playback, Subtitles, Audio, Appearance, Libraries, Screensaver, Accounts, Advanced and About. Subtitle changes show in a live preview. Classic keeps the original settings screens.
 
-## Building from Source
+### Profiles
+Users without a profile picture get an illustrated avatar, and any of the 21 avatars can be picked under **Settings → Profile → Change avatar**.
+
+### Video previews
+Optional, off by default (**Settings → Home → Video previews**). When a card stays focused, a muted 30-second clip from a random point of the title plays in place of its artwork. The server transcodes it to 720p; the clip is kept in memory only and nothing is stored on the TV.
+
+### From the Jellyfin client
+Playback of movies, series, music and Live TV with the program guide, subtitle and audio track selection, media segment skipping (intros, outros, recaps), theme music, and the in-app screensaver.
+
+## Languages
+
+DUNE's own text is in English and Hungarian. The rest of the app's text comes from the official Jellyfin Android TV client and its translations, which are made on [Jellyfin's Weblate](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv); translations made there go to the Jellyfin client, not to DUNE.
+
+## Building from source
 
 ### Requirements
-- Android Studio Rabbit 2 (2026.2.2) or newer, for Android Gradle Plugin 9.5
+- JDK 21
 - Android SDK Platform 37.2
-- OpenJDK 21+
+- An Android Studio version that supports Android Gradle Plugin 9.5 (optional; the Gradle wrapper is included)
 
-### Build Instructions
+### Build
 ```bash
-# Clone repository
 git clone https://github.com/NDRWhun/DUNE.git
 cd DUNE
 
-# Build standard version
-./gradlew assembleStandardRelease
-
-# Or build enhanced version (coexists with official app)
+# The variant the releases use (package ID Dune.enhanced.tv)
 ./gradlew assembleEnhancedRelease
+
+# Install a debug build on a connected device
+./gradlew installEnhancedDebug
 ```
 
-### Install on Device
-```bash
-# Install debug version
-./gradlew installStandardDebug
+Release builds are only signed when the Gradle properties `dune.keystore.file`, `dune.keystore.password` and optionally `dune.key.alias` are set; otherwise sign the APK yourself before installing it. The `standard` variant (`assembleStandardRelease`) uses the package ID `dune.enhanced.tv`.
 
-# Install enhanced release
-./gradlew installEnhancedRelease
-```
+### Continuous integration
+GitHub Actions builds every pull request and every change to `master`. It runs the unit tests, detekt, Android lint, CodeQL, a dependency vulnerability check, a secret scan and tests against a Jellyfin 12 server, and renders screenshots of the home screens and settings. Pushing a `v*` tag builds, signs and publishes the release.
 
-**Note:** The enhanced version uses package ID `Dune.enhanced.tv` which allows it to be installed alongside the original Jellyfin app.
-
-## Third-Party Libraries
-
-This project uses the following third-party libraries:
+## Third-party libraries
 
 - **Jellyfin SDK** - [LGPL-3.0](https://github.com/jellyfin/jellyfin-sdk-kotlin)
-- **AndroidX Libraries** - [Apache-2.0](https://developer.android.com/jetpack/androidx)
+- **AndroidX and Jetpack Compose**, including **Media3** for playback - [Apache-2.0](https://developer.android.com/jetpack/androidx)
 - **Kotlin Coroutines** - [Apache-2.0](https://github.com/Kotlin/kotlinx.coroutines)
 - **Koin** - [Apache-2.0](https://insert-koin.io/)
 - **Coil** - [Apache-2.0](https://coil-kt.github.io/coil/)
@@ -105,7 +94,7 @@ This project uses the following third-party libraries:
 
 ## Acknowledgments
 
-DUNE was created by [Sam42a](https://github.com/Sam42a), and this fork carries on from their work. It is based on the work of the Jellyfin Contributors. Special thanks to all the developers and community members who have contributed to the Jellyfin Android TV project.
+DUNE was created by [Sam42a](https://github.com/Sam42a), and this fork carries on from their work. It is based on the work of the Jellyfin contributors and the Jellyfin Android TV project. The OLED theme is based on [Jellyfin Android TV OLED](https://github.com/LitCastVlog/jellyfin-androidtv-OLED).
 
 ## License
 
