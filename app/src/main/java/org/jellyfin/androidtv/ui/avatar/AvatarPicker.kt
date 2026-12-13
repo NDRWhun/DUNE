@@ -199,19 +199,19 @@ private fun AvatarChoice(
 	)
 }
 
-private const val AVATARS_PER_ROW = 5
+private const val AVATARS_PER_ROW = 7
 private const val FOCUSED_SCALE = 1.08f
 private const val BUSY_ALPHA = 0.4f
 
-private val PickerPadding = 40.dp
+private val PickerPadding = 32.dp
 private val HeaderLineGap = 4.dp
 private val UserGap = 12.dp
 private val CurrentSize = 56.dp
-private val ChoicesTop = 40.dp
-private val ChoiceSize = 112.dp
-private val ChoiceGap = 24.dp
+private val ChoicesTop = 28.dp
+private val ChoiceSize = 96.dp
+private val ChoiceGap = 16.dp
 private val AvatarRadius = 8.dp
-private val FooterTop = 32.dp
+private val FooterTop = 24.dp
 private val FooterGap = 24.dp
 
 private object AvatarText {

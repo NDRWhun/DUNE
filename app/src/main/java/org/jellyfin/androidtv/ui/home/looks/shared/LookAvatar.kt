@@ -19,9 +19,9 @@ import org.jellyfin.androidtv.R
 import java.util.UUID
 
 /**
- * The illustrated avatars of the looks. A user without a picture on the server gets one of them (see
- * [illustratedAvatar]), and users can make one their picture with the avatar picker (see AvatarActivity). The
- * pictures are 256x256 WebP images.
+ * The illustrated avatars of the looks. A user without a picture on the server gets one of the first nine (see
+ * [automatic] and [illustratedAvatar]), and users can make any of them their picture with the avatar picker (see
+ * AvatarActivity), which shows them in this order. The pictures are 256x256 WebP images.
  */
 internal enum class IllustratedAvatar(
 	@DrawableRes val drawable: Int,
@@ -36,14 +36,39 @@ internal enum class IllustratedAvatar(
 	PANDA(R.drawable.look_avatar_panda, R.string.avatar_panda),
 	OTTER(R.drawable.look_avatar_otter, R.string.avatar_otter),
 	CACTUS(R.drawable.look_avatar_cactus, R.string.avatar_cactus),
+
+	// Characters of film and series genres, only in the picker
+	SPACE_KNIGHT(R.drawable.look_avatar_space_knight, R.string.avatar_space_knight),
+	TIME_TRAVELER(R.drawable.look_avatar_time_traveler, R.string.avatar_time_traveler),
+	GHOST_HUNTER(R.drawable.look_avatar_ghost_hunter, R.string.avatar_ghost_hunter),
+	DINO_EXPLORER(R.drawable.look_avatar_dino_explorer, R.string.avatar_dino_explorer),
+	NEON_DETECTIVE(R.drawable.look_avatar_neon_detective, R.string.avatar_neon_detective),
+	DESERT_RACER(R.drawable.look_avatar_desert_racer, R.string.avatar_desert_racer),
+	VAMPIRE(R.drawable.look_avatar_vampire, R.string.avatar_vampire),
+	KAIJU(R.drawable.look_avatar_kaiju, R.string.avatar_kaiju),
+	ALIEN(R.drawable.look_avatar_alien, R.string.avatar_alien),
+	WIZARD(R.drawable.look_avatar_wizard, R.string.avatar_wizard),
+	PIRATE(R.drawable.look_avatar_pirate, R.string.avatar_pirate),
+	HACKER(R.drawable.look_avatar_hacker, R.string.avatar_hacker),
+	;
+
+	companion object {
+		/**
+		 * The avatars of users without a picture: the first nine, from the fox to the cactus. New avatars go after
+		 * them, so adding some to the picker doesn't change anyone's.
+		 */
+		val automatic: List<IllustratedAvatar> = entries.take(CACTUS.ordinal + 1)
+	}
 }
 
 /**
  * The illustrated avatar of a user without a picture: the same one every time for the same user.
  */
 @DrawableRes
-internal fun illustratedAvatar(user: UUID): Int =
-	IllustratedAvatar.entries[Math.floorMod(user.hashCode(), IllustratedAvatar.entries.size)].drawable
+internal fun illustratedAvatar(user: UUID): Int {
+	val avatars = IllustratedAvatar.automatic
+	return avatars[Math.floorMod(user.hashCode(), avatars.size)].drawable
+}
 
 /**
  * The user's avatar, filling the space it is given. A user without an avatar on the server, or whose avatar can't
