@@ -608,9 +608,13 @@
     <string name="look_profile_change_avatar">Avatar módosítása</string>
     <string name="look_profile_switch_user">Felhasználóváltás</string>
     <string name="pref_look_video_previews">Videó-előnézetek</string>
-    <string name="pref_look_video_previews_description">Hang nélkül lejátszik egy rövid részletet abból a címből, amelyen megállsz</string>
+    <string name="pref_look_video_previews_description">Lejátszik egy rövid részletet a kiemelt címből, amelyen megállsz</string>
     <string name="pref_look_video_previews_off">Ki</string>
     <string name="pref_look_video_previews_on">Be, hang nélkül</string>
+    <string name="look_settings_preview_sound">Előnézet hangja</string>
+    <string name="look_settings_preview_sound_on">Az előnézetek a hangjukkal szólnak</string>
+    <string name="look_settings_preview_sound_off">Az előnézetek némán futnak</string>
+    <string name="look_settings_preview_volume">Előnézet hangereje</string>
     <string name="pref_avatar">Avatar</string>
     <string name="pref_avatar_description">Válaszd ki a profilod képét</string>
     <string name="avatar_title">Válassz avatart</string>

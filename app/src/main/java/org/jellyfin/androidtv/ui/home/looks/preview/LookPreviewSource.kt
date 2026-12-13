@@ -44,10 +44,10 @@ private const val HTTP_FORBIDDEN = 403
 
 /**
  * The device profile of previews. Nothing plays directly: the server transcodes everything to H.264 of at most
- * 720p and 30 frames per second over HLS, so a preview never takes the TV's HEVC or AV1 decoder. The sound is mono
- * AAC, the smallest the server makes, and the player leaves it out.
+ * 720p and 30 frames per second over HLS, so a preview never takes the TV's HEVC or AV1 decoder. The sound is AAC
+ * with [audioChannels]: mono, the smallest the server makes, for a muted preview, whose player leaves it out.
  */
-fun createLookPreviewDeviceProfile(): DeviceProfile = buildDeviceProfile {
+fun createLookPreviewDeviceProfile(audioChannels: Int = 1): DeviceProfile = buildDeviceProfile {
 	name = "AndroidTV-Preview"
 
 	maxStreamingBitrate = LOOK_PREVIEW_BITRATE
@@ -62,7 +62,7 @@ fun createLookPreviewDeviceProfile(): DeviceProfile = buildDeviceProfile {
 
 		videoCodec(Codec.Video.H264)
 		audioCodec(Codec.Audio.AAC)
-		maxAudioChannels = "1"
+		maxAudioChannels = audioChannels.toString()
 
 		copyTimestamps = false
 		enableSubtitlesInManifest = false
@@ -86,10 +86,10 @@ fun createLookPreviewDeviceProfile(): DeviceProfile = buildDeviceProfile {
  * What previews ask the server for: a transcode only, without subtitles, and never a copy of the original video
  * or sound, so the stream stays within [LOOK_PREVIEW_BITRATE].
  */
-fun createLookPreviewPlaybackInfo() = PlaybackInfoDto(
-	deviceProfile = createLookPreviewDeviceProfile(),
+fun createLookPreviewPlaybackInfo(audioChannels: Int = 1) = PlaybackInfoDto(
+	deviceProfile = createLookPreviewDeviceProfile(audioChannels),
 	maxStreamingBitrate = LOOK_PREVIEW_BITRATE,
-	maxAudioChannels = 1,
+	maxAudioChannels = audioChannels,
 	subtitleStreamIndex = -1,
 	enableDirectPlay = false,
 	enableDirectStream = false,
@@ -235,6 +235,10 @@ class ApiLookPreviewServer(private val api: ApiClient) : LookPreviewServer {
 class ApiLookPreviewSource(
 	private val api: ApiClient,
 	private val server: LookPreviewServer = ApiLookPreviewServer(api),
+	/**
+	 * The channels of the sound: 1 for muted previews, 2 for previews with sound.
+	 */
+	private val audioChannels: Int = 1,
 ) : LookPreviewSource {
 	override suspend fun prepare(item: LookItem, random: Random): LookPreviewResult = withContext(Dispatchers.IO) {
 		val video = previewVideo(item) ?: return@withContext LookPreviewResult.Unavailable
@@ -267,7 +271,7 @@ class ApiLookPreviewSource(
 	 */
 	suspend fun open(video: BaseItemDto, clip: LookPreviewClip): LookPreviewResult = withContext(Dispatchers.IO) {
 		val info = try {
-			server.playbackInfo(video.id, createLookPreviewPlaybackInfo())
+			server.playbackInfo(video.id, createLookPreviewPlaybackInfo(audioChannels))
 		} catch (error: InvalidStatusException) {
 			// The user may not play media
 			if (error.status == HTTP_FORBIDDEN) return@withContext LookPreviewResult.Refused

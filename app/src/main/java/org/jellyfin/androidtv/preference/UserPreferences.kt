@@ -72,6 +72,16 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var lookVideoPreviews = booleanPreference("look_video_previews", false)
 
 		/**
+		 * Play the video previews with their sound, at [lookPreviewVolume]
+		 */
+		var lookPreviewSound = booleanPreference("look_preview_sound", false)
+
+		/**
+		 * The volume of the video previews with sound, in percent
+		 */
+		var lookPreviewVolume = intPreference("look_preview_volume", 50)
+
+		/**
 		 * Enable background images while browsing
 		 */
 		var backdropEnabled = booleanPreference("pref_show_backdrop", true)

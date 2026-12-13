@@ -3,7 +3,9 @@ package org.jellyfin.androidtv.ui.home.looks.preview
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -17,6 +19,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
@@ -25,7 +30,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Plays the clips of previews, without sound.
+ * Plays the clips of previews, muted or with their sound.
  */
 interface LookPreviewPlayer {
 	/**
@@ -80,7 +85,9 @@ interface LookPreviewPlayer {
  * A [LookPreviewPlayer] with ExoPlayer. The clip only lives in the player's memory: the player loads it once, and
  * plays it again from its buffer. Nothing is written to the storage of the TV.
  *
- * - There is only a video renderer, so no sound decoder runs and the player never takes the audio focus.
+ * - A muted player ([volume] 0) has only a video renderer, so no sound decoder runs and it never takes the audio
+ *   focus. With a [volume], the sound plays at it, fades in with the picture and fades out before the clip starts
+ *   over.
  * - The buffer ahead of the playback position holds the whole clip, and the buffer behind it keeps the clip from
  *   the key frame before its start, so going back to the start stays in memory. [MAX_BUFFER_BYTES] caps it all.
  * - At the end the clip starts over by seeking back to its start. A repeat mode would load it again.
@@ -89,6 +96,10 @@ interface LookPreviewPlayer {
 class ExoLookPreviewPlayer(
 	context: Context,
 	private val dataSourceFactory: DataSource.Factory,
+	/**
+	 * The volume of the sound from 0 to 1, 0 for muted previews.
+	 */
+	private val volume: Float = 0f,
 ) : LookPreviewPlayer {
 	companion object {
 		/**
@@ -111,6 +122,8 @@ class ExoLookPreviewPlayer(
 		private const val BUFFER_FOR_PLAYBACK_MS = 1_000
 		private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_000
 		private const val BUFFERED_RECHECK_MS = 250L
+		private const val FADE_STEPS = 5
+		private const val FADE_IN_MS = 400L
 		private const val HTTP_UNAUTHORIZED = 401
 		private const val HTTP_FORBIDDEN = 403
 	}
@@ -133,7 +146,8 @@ class ExoLookPreviewPlayer(
 			.setEndPositionMs(clip.end.inWholeMilliseconds)
 			.build()
 
-		val listener = PreviewListener(player, events, handler)
+		player.volume = 0f
+		val listener = PreviewListener(player, events, handler, onFrame = { fadeTo(volume, FADE_IN_MS) })
 		this.listener = listener
 		player.addListener(listener)
 		player.setMediaSource(source)
@@ -141,7 +155,10 @@ class ExoLookPreviewPlayer(
 		player.playWhenReady = true
 
 		// Kept after it was sent, so it comes again each time the clip plays
-		loopEnd = player.createMessage { _, _ -> events.onLoopEnd() }
+		loopEnd = player.createMessage { _, _ ->
+			fadeTo(0f, LOOP_FADE.inWholeMilliseconds)
+			events.onLoopEnd()
+		}
 			.setPosition((clip.length - LOOP_FADE).coerceAtLeast(Duration.ZERO).inWholeMilliseconds)
 			.setLooper(Looper.getMainLooper())
 			.setDeleteAfterDelivery(false)
@@ -160,6 +177,22 @@ class ExoLookPreviewPlayer(
 		player.clearMediaItems()
 	}
 
+	/**
+	 * Moves the volume to [target] in a few steps over [millis], when the preview has sound.
+	 */
+	private fun fadeTo(target: Float, millis: Long) {
+		val player = exoPlayer ?: return
+		if (volume <= 0f) return
+
+		handler.removeCallbacksAndMessages(FADE_TOKEN)
+		val from = player.volume
+		for (step in 1..FADE_STEPS) {
+			val level = from + (target - from) * step / FADE_STEPS
+			val at = SystemClock.uptimeMillis() + millis * step / FADE_STEPS
+			handler.postAtTime({ exoPlayer?.volume = level }, FADE_TOKEN, at)
+		}
+	}
+
 	override fun release() {
 		stop()
 		exoPlayer?.release()
@@ -175,17 +208,27 @@ class ExoLookPreviewPlayer(
 			.setPrioritizeTimeOverSizeThresholds(false)
 			.build()
 
-		// Only video: without an audio renderer no sound is decoded, and the player never asks for the audio focus
-		val renderersFactory = RenderersFactory { eventHandler, videoListener, _, _, _ ->
-			arrayOf<Renderer>(
-				MediaCodecVideoRenderer.Builder(context)
-					.setEnableDecoderFallback(true)
-					.setAllowedJoiningTimeMs(DefaultRenderersFactory.DEFAULT_ALLOWED_VIDEO_JOINING_TIME_MS)
-					.setEventHandler(eventHandler)
-					.setEventListener(videoListener)
-					.setMaxDroppedFramesToNotify(DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
-					.build(),
+		// Muted, only video: without an audio renderer no sound is decoded, and the player never asks for the audio
+		// focus
+		val withSound = volume > 0f
+		val renderersFactory = RenderersFactory { eventHandler, videoListener, audioListener, _, _ ->
+			val video = MediaCodecVideoRenderer.Builder(context)
+				.setEnableDecoderFallback(true)
+				.setAllowedJoiningTimeMs(DefaultRenderersFactory.DEFAULT_ALLOWED_VIDEO_JOINING_TIME_MS)
+				.setEventHandler(eventHandler)
+				.setEventListener(videoListener)
+				.setMaxDroppedFramesToNotify(DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
+				.build()
+			if (!withSound) return@RenderersFactory arrayOf<Renderer>(video)
+
+			val audio = MediaCodecAudioRenderer(
+				context,
+				MediaCodecSelector.DEFAULT,
+				eventHandler,
+				audioListener,
+				DefaultAudioSink.Builder(context).build(),
 			)
+			arrayOf<Renderer>(video, audio)
 		}
 
 		return ExoPlayer.Builder(context, renderersFactory)
@@ -194,12 +237,19 @@ class ExoLookPreviewPlayer(
 			.build()
 			.apply {
 				trackSelectionParameters = trackSelectionParameters.buildUpon()
-					.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+					.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !withSound)
 					.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
 					.setTrackTypeDisabled(C.TRACK_TYPE_IMAGE, true)
 					.build()
 				volume = 0f
 				repeatMode = Player.REPEAT_MODE_OFF
+				if (withSound) {
+					val attributes = AudioAttributes.Builder()
+						.setUsage(C.USAGE_MEDIA)
+						.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+						.build()
+					setAudioAttributes(attributes, true)
+				}
 			}
 	}
 
@@ -207,10 +257,14 @@ class ExoLookPreviewPlayer(
 		private val player: ExoPlayer,
 		private val events: LookPreviewPlayer.Events,
 		private val handler: Handler,
+		private val onFrame: () -> Unit,
 	) : Player.Listener {
 		private var buffered = false
 
-		override fun onRenderedFirstFrame() = events.onFirstFrame()
+		override fun onRenderedFirstFrame() {
+			onFrame()
+			events.onFirstFrame()
+		}
 
 		override fun onPlaybackStateChanged(playbackState: Int) {
 			when (playbackState) {
@@ -250,3 +304,8 @@ class ExoLookPreviewPlayer(
 		}
 	}
 }
+
+/**
+ * Marks the volume steps of a fade in the handler's queue.
+ */
+private val FADE_TOKEN = Any()
