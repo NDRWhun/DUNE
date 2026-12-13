@@ -404,9 +404,8 @@ private fun LuminaDots(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		modifier = modifier
-			// Centred on the same line as the dots without focus
-			.padding(top = (LuminaSizes.Dot - dot) / 2)
-			.offset(y = -DotsPadding)
+			// Centred on the same line as the dots without focus. An offset, as it can be negative, unlike padding
+			.offset(y = (LuminaSizes.Dot - dot) / 2 - DotsPadding)
 			.background(if (focused) LuminaColors.Button else Color.Transparent, CircleShape)
 			.border(2.dp, if (focused) LuminaColors.TextPrimary else Color.Transparent, CircleShape)
 			.padding(horizontal = DotsPadding + 4.dp, vertical = DotsPadding)
