@@ -131,6 +131,11 @@ internal class LuminaFocus(
 	val message = FocusRequester()
 
 	var firstTile: String? = null
+
+	/**
+	 * The key of the first row, for Down from the dots of the hero.
+	 */
+	var firstRow: String? = null
 	var hadFocus = false
 	private val tiles = mutableMapOf<String, FocusRequester>()
 
@@ -172,6 +177,15 @@ internal class LuminaFocus(
 	}
 
 	private fun focusTile(key: String?): Boolean = key?.let { tiles[it] }?.tryRequestFocus() == true
+
+	/**
+	 * Moves focus into the first row, to the tile that had focus last there. True when a tile took it.
+	 */
+	fun enterFirstRow(): Boolean {
+		val row = firstRow ?: return false
+		val tile = rowTile(row, firstTile)
+		return focusTile(tile) || (tile != firstTile && focusTile(firstTile))
+	}
 
 	/**
 	 * Moves focus to the top of the page: PLAY in the hero, or the tabs when there is no hero.
@@ -366,6 +380,7 @@ private fun LuminaPage(
 
 	SideEffect {
 		focus.firstTile = content.rows.firstOrNull()?.let { row -> tileKey(rowKey(shownKey, row), row.items.first()) }
+		focus.firstRow = content.rows.firstOrNull()?.let { row -> rowKey(shownKey, row) }
 	}
 
 	val message = when {
