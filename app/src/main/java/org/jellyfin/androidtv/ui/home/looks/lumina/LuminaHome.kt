@@ -1,47 +1,52 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package org.jellyfin.androidtv.ui.home.looks.lumina
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
-import androidx.tv.material3.Text
+import androidx.tv.material3.DrawerValue
+import androidx.tv.material3.ModalNavigationDrawer
+import androidx.tv.material3.rememberDrawerState
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
@@ -49,23 +54,94 @@ import org.jellyfin.androidtv.ui.home.looks.shared.HomeLooksState
 import org.jellyfin.androidtv.ui.home.looks.shared.InitialFocus
 import org.jellyfin.androidtv.ui.home.looks.shared.LookBackHandler
 import org.jellyfin.androidtv.ui.home.looks.shared.LookClock
-import org.jellyfin.androidtv.ui.home.looks.shared.LookFonts
-import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
+import org.jellyfin.androidtv.ui.home.looks.shared.LookItem
+import org.jellyfin.androidtv.ui.home.looks.shared.LookLibrary
 import org.jellyfin.androidtv.ui.home.looks.shared.LookRow
 import org.jellyfin.androidtv.ui.home.looks.shared.awaitRequestFocus
-import org.jellyfin.androidtv.ui.home.looks.shared.lookRowTitle
-import org.jellyfin.androidtv.ui.home.looks.shared.standardRows
+import org.jellyfin.androidtv.ui.home.looks.shared.rememberDebounced
+import org.jellyfin.androidtv.ui.home.looks.shared.rememberLookNow
+import org.jellyfin.androidtv.ui.home.looks.shared.tryRequestFocus
+import java.time.LocalDateTime
 
-// A plain first version of the Lumina look: rows of wide cards. The full look replaces this file.
-
-private val Background = Color(0xFF0B0E1A)
-private val Placeholder = Color(0xFF151B2E)
-private val TextPrimary = Color(0xFFFFFFFF)
-private val TextSecondary = Color(0xFFCAD2E6)
-private val TileSize = DpSize(220.dp, 124.dp)
+private const val FOR_YOU_KEY = "for-you"
+private const val HEADER_KEY = "header"
+private const val MESSAGE_KEY = "message"
+private const val ROW_TYPE = "row"
 
 /**
- * The Lumina home look.
+ * How far the page scrolls before the hero has faded out completely.
+ */
+private val HeroFadeDistance = 300.dp
+
+/**
+ * Where focus was on the page, to bring it back there from the rail and with Back.
+ */
+internal enum class LuminaArea {
+	HERO,
+	TABS,
+	ROWS,
+	MESSAGE,
+}
+
+/**
+ * The focus targets of the Lumina home and where focus was last. Focus comes back into the page where it left
+ * it, and goes back into the page when content that reloads takes the focused element away.
+ */
+@Stable
+internal class LuminaFocus {
+	/**
+	 * The page: tabs, hero and rows. Focus that enters it goes through [enterPage].
+	 */
+	val page = FocusRequester()
+
+	/**
+	 * PLAY in the slide the hero shows.
+	 */
+	val heroButton = FocusRequester()
+	val selectedTab = FocusRequester()
+	val railHome = FocusRequester()
+	val message = FocusRequester()
+
+	var area = LuminaArea.HERO
+	var lastTile: String? = null
+	var firstTile: String? = null
+	var hadFocus = false
+	private val tiles = mutableMapOf<String, FocusRequester>()
+
+	fun addTile(key: String, requester: FocusRequester) {
+		tiles[key] = requester
+	}
+
+	fun removeTile(key: String, requester: FocusRequester) {
+		if (tiles[key] === requester) tiles.remove(key)
+	}
+
+	private fun focusTile(key: String?): Boolean = key?.let { tiles[it] }?.tryRequestFocus() == true
+
+	/**
+	 * Moves focus to the top of the page: PLAY in the hero, or the tabs when there is no hero.
+	 */
+	fun focusTop(): Boolean = heroButton.tryRequestFocus() || selectedTab.tryRequestFocus()
+
+	/**
+	 * Moves focus back to where it was on the page, or else to the first thing on it.
+	 */
+	fun enterPage() {
+		val restored = when (area) {
+			LuminaArea.HERO -> heroButton.tryRequestFocus()
+			LuminaArea.TABS -> selectedTab.tryRequestFocus()
+			LuminaArea.ROWS -> focusTile(lastTile)
+			LuminaArea.MESSAGE -> message.tryRequestFocus()
+		}
+		if (!restored && !heroButton.tryRequestFocus() && !focusTile(firstTile) && !message.tryRequestFocus()) {
+			selectedTab.tryRequestFocus()
+		}
+	}
+}
+
+/**
+ * The Lumina home look: a left icon rail, tabs for "For you" and up to three libraries, a full-screen hero and
+ * rows of wide tiles below it.
  */
 @Composable
 fun LuminaHome(
@@ -73,178 +149,278 @@ fun LuminaHome(
 	actions: HomeLookActions,
 	modifier: Modifier = Modifier,
 ) {
-	val rows = remember(state) { state.standardRows() }
+	val focus = remember { LuminaFocus() }
+	val scope = rememberCoroutineScope()
+	val listState = rememberLazyListState()
+	val drawerState = rememberDrawerState(DrawerValue.Closed)
+	val railOpen = drawerState.currentValue == DrawerValue.Open
 
-	Column(
+	// Focusing a tab selects it. Its hero and rows show once focus stayed on it for a moment, so moving across
+	// the tabs doesn't load every library on the way.
+	val tabs = remember(state.libraries) { listOf<LookLibrary?>(null) + luminaTabLibraries(state.libraries) }
+	var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+	val selected = selectedTab.coerceIn(0, tabs.lastIndex)
+	val shown = rememberDebounced(selected).coerceIn(0, tabs.lastIndex)
+	val shownLibrary = tabs[shown]
+	val content = remember(state, shownLibrary) { state.luminaContent(shownLibrary) }
+
+	LaunchedEffect(shownLibrary) {
+		shownLibrary?.let(actions::loadLibrary)
+	}
+
+	InitialFocus(focus.page, ready = !content.loading || content.failed || content.featured.isNotEmpty())
+
+	LookBackHandler(enabled = !railOpen) {
+		if (focus.area == LuminaArea.ROWS) {
+			// Back from a row goes to the top of the page first
+			scope.launch {
+				if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(0)
+				if (!focus.heroButton.awaitRequestFocus()) focus.focusTop()
+			}
+		} else {
+			// Then to the rail, and from there on to the exit dialog
+			focus.railHome.tryRequestFocus()
+		}
+	}
+
+	// Content that reloads can take the focused tile or button away. Focus then goes back into the page instead
+	// of getting lost, unless another screen took it.
+	val view = LocalView.current
+	var hasFocus by remember { mutableStateOf(false) }
+	LaunchedEffect(hasFocus) {
+		if (!hasFocus && focus.hadFocus) {
+			withFrameNanos { }
+			if (view.hasFocus()) focus.page.tryRequestFocus()
+		}
+	}
+
+	Box(
 		modifier = modifier
 			.fillMaxSize()
-			.background(Background),
+			.background(LuminaColors.Background)
+			.onFocusChanged {
+				hasFocus = it.hasFocus
+				if (it.hasFocus) focus.hadFocus = true
+			},
 	) {
-		LuminaMenu(state, actions)
-
-		Box(modifier = Modifier.weight(1f)) {
-			when {
-				rows.isNotEmpty() -> LuminaRows(rows, actions)
-				state.failed -> LuminaMessage(stringResource(R.string.home_looks_error), onRetry = actions::retry)
-				!state.loading -> LuminaMessage(stringResource(R.string.home_looks_empty), onRetry = actions::retry)
+		ModalNavigationDrawer(
+			drawerState = drawerState,
+			scrimBrush = SolidColor(Color.Transparent),
+			drawerContent = { value ->
+				LuminaRail(
+					open = value == DrawerValue.Open,
+					state = state,
+					actions = actions,
+					focus = focus,
+					onHome = {
+						if (selected != 0 || shown != 0) {
+							// "For you" replaces the page, focus waits on its tab
+							selectedTab = 0
+							scope.launch {
+								withFrameNanos { }
+								focus.selectedTab.awaitRequestFocus()
+							}
+						} else {
+							scope.launch {
+								if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(0)
+								if (!focus.heroButton.awaitRequestFocus()) focus.focusTop()
+							}
+						}
+					},
+				)
+			},
+		) {
+			Box(modifier = Modifier.fillMaxSize()) {
+				LuminaPage(
+					state = state,
+					content = content,
+					tabs = tabs,
+					selected = selected,
+					shownLibrary = shownLibrary,
+					tabPending = selected != shown,
+					onSelectTab = { selectedTab = it },
+					actions = actions,
+					focus = focus,
+					listState = listState,
+				)
+				LuminaRailScrim(open = railOpen)
 			}
 		}
 	}
 }
 
-/**
- * A plain menu, so search, settings and the other screens stay reachable until the full look adds its own.
- */
 @Composable
-private fun LuminaMenu(
+private fun LuminaPage(
 	state: HomeLooksState,
+	content: LuminaContent,
+	tabs: List<LookLibrary?>,
+	selected: Int,
+	shownLibrary: LookLibrary?,
+	tabPending: Boolean,
+	onSelectTab: (Int) -> Unit,
 	actions: HomeLookActions,
+	focus: LuminaFocus,
+	listState: LazyListState,
 ) {
-	Row(
-		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(start = 76.dp, end = 48.dp, top = 20.dp)
-			.focusRestorer()
-			.focusGroup(),
-	) {
-		LuminaTextButton(stringResource(R.string.lbl_search), actions::openSearch)
-		LuminaTextButton(stringResource(R.string.lbl_favorites), actions::openFavorites)
-		if (state.hasLiveTv) LuminaTextButton(stringResource(R.string.lbl_live_tv), actions::openLiveTv)
-		LuminaTextButton(stringResource(R.string.lbl_settings), actions::openSettings)
-		LuminaTextButton(stringResource(R.string.lbl_switch_user), actions::switchUser)
-
-		Spacer(modifier = Modifier.weight(1f))
-
-		if (state.showClock) {
-			LookClock(style = TextStyle(fontFamily = LookFonts.NunitoSans, fontSize = 16.sp, color = TextSecondary))
-		}
-	}
-}
-
-/**
- * A text button in the colors of the look, for the menu and the error message.
- */
-@Composable
-private fun LuminaTextButton(
-	text: String,
-	onClick: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	Button(
-		onClick = onClick,
-		modifier = modifier,
-		scale = ButtonDefaults.scale(focusedScale = 1f),
-		colors = ButtonDefaults.colors(
-			containerColor = Color.Transparent,
-			contentColor = TextSecondary,
-			focusedContainerColor = TextPrimary,
-			focusedContentColor = Background,
-		),
-		contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-	) {
-		Text(text = text, style = TextStyle(fontFamily = LookFonts.NunitoSans, fontWeight = FontWeight.Medium, fontSize = 14.sp))
-	}
-}
-
-@Composable
-private fun LuminaRows(
-	rows: List<LookRow>,
-	actions: HomeLookActions,
-) {
-	val list = remember { FocusRequester() }
-	val firstRow = remember { FocusRequester() }
-	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
-	val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-
-	InitialFocus(list)
-	// Back scrolls up to the first row, a second Back goes on to the exit dialog
-	LookBackHandler(enabled = scrolled) {
-		scope.launch {
-			listState.scrollToItem(0)
-			firstRow.awaitRequestFocus()
-		}
+	val density = LocalDensity.current
+	val now = rememberLookNow()
+	val shownKey = shownLibrary?.id?.toString() ?: FOR_YOU_KEY
+	val rowTop = with(density) { LuminaSizes.FocusedRowTop.roundToPx() }
+	val heroFade = with(density) { HeroFadeDistance.toPx() }
+	val heroVisible by remember(listState, heroFade) {
+		derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < heroFade }
 	}
 
-	LazyColumn(
-		state = listState,
-		contentPadding = PaddingValues(top = 24.dp, bottom = 48.dp),
-		verticalArrangement = Arrangement.spacedBy(28.dp),
-		modifier = Modifier
-			.fillMaxSize()
-			.focusRequester(list)
-			.focusRestorer()
-			.focusGroup(),
-	) {
-		itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-			Column(modifier = Modifier.fillMaxWidth()) {
-				Text(
-					text = lookRowTitle(row),
-					style = TextStyle(fontFamily = LookFonts.NunitoSans, fontWeight = FontWeight.Bold, fontSize = 15.sp),
-					color = TextPrimary,
-					modifier = Modifier.padding(start = 88.dp, bottom = 12.dp),
-				)
+	SideEffect {
+		focus.firstTile = content.rows.firstOrNull()?.let { row -> tileKey(rowKey(shownKey, row), row.items.first()) }
+	}
 
-				LazyRow(
-					contentPadding = PaddingValues(horizontal = 88.dp),
-					horizontalArrangement = Arrangement.spacedBy(12.dp),
-					modifier = Modifier
-						.then(if (index == 0) Modifier.focusRequester(firstRow) else Modifier)
-						.focusRestorer()
-						.focusGroup(),
-				) {
-					items(row.items, key = { it.id.toString() }) { item ->
-						Card(
-							onClick = { actions.openItem(item) },
-							modifier = Modifier.size(TileSize),
-							shape = CardDefaults.shape(RoundedCornerShape(6.dp)),
-							colors = CardDefaults.colors(containerColor = Placeholder),
-							scale = CardDefaults.scale(focusedScale = 1.08f),
-							border = CardDefaults.border(
-								focusedBorder = Border(
-									border = BorderStroke(3.dp, TextPrimary),
-									shape = RoundedCornerShape(6.dp),
-								),
-							),
-						) {
-							LookImage(
-								image = item.images.landscape,
-								size = TileSize,
-								contentDescription = item.title,
-								modifier = Modifier.fillMaxSize(),
-							)
-						}
-					}
+	val message = when {
+		content.rows.isNotEmpty() -> null
+		content.failed -> stringResource(R.string.home_looks_error)
+		!content.loading && content.featured.isEmpty() -> stringResource(R.string.home_looks_empty)
+		else -> null
+	}
+
+	// The page scrolls itself when focus moves between the hero and the rows (see LuminaPageScrollSpec)
+	CompositionLocalProvider(LocalBringIntoViewSpec provides LuminaPageScrollSpec) {
+		LazyColumn(
+			state = listState,
+			contentPadding = PaddingValues(bottom = LuminaSizes.ContentEnd),
+			modifier = Modifier
+				.fillMaxSize()
+				.focusRequester(focus.page)
+				.focusProperties { onEnter = { focus.enterPage() } }
+				.focusGroup(),
+		) {
+			item(key = HEADER_KEY, contentType = HEADER_KEY) {
+				LuminaHeader(
+					state = state,
+					content = content,
+					tabs = tabs,
+					selected = selected,
+					shownLibrary = shownLibrary,
+					shownKey = shownKey,
+					tabPending = tabPending,
+					onSelectTab = onSelectTab,
+					heroVisible = heroVisible,
+					listState = listState,
+					focus = focus,
+					actions = actions,
+					now = now,
+				)
+			}
+
+			if (message != null) {
+				item(key = MESSAGE_KEY, contentType = MESSAGE_KEY) {
+					LuminaMessage(
+						message = message,
+						onRetry = { if (shownLibrary == null) actions.retry() else actions.loadLibrary(shownLibrary) },
+						focus = focus,
+					)
 				}
 			}
+
+			itemsIndexed(
+				items = content.rows,
+				key = { _, row -> rowKey(shownKey, row) },
+				contentType = { _, _ -> ROW_TYPE },
+			) { index, row ->
+				LuminaRow(
+					row = row,
+					rowKey = rowKey(shownKey, row),
+					focus = focus,
+					actions = actions,
+					now = now,
+					// The focused row moves up to the same place every time, under the (scrolled away) hero
+					onFocused = { scope.launch { listState.animateScrollToItem(index + 1, -rowTop) } },
+				)
+			}
 		}
 	}
 }
 
+/**
+ * The top of the page: the hero with the tabs (and the clock) over it, or only the tabs when there is no hero.
+ */
 @Composable
-private fun LuminaMessage(
-	message: String,
-	onRetry: () -> Unit,
+private fun LuminaHeader(
+	state: HomeLooksState,
+	content: LuminaContent,
+	tabs: List<LookLibrary?>,
+	selected: Int,
+	shownLibrary: LookLibrary?,
+	shownKey: String,
+	tabPending: Boolean,
+	onSelectTab: (Int) -> Unit,
+	heroVisible: Boolean,
+	listState: LazyListState,
+	focus: LuminaFocus,
+	actions: HomeLookActions,
+	now: LocalDateTime,
 ) {
-	val button = remember { FocusRequester() }
-	InitialFocus(button)
+	val scope = rememberCoroutineScope()
+	val hasHero = content.featured.isNotEmpty()
 
-	Column(
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-		modifier = Modifier.fillMaxSize(),
+	Box(
+		modifier = Modifier
+			.fillMaxWidth()
+			.height(if (hasHero) LuminaSizes.HeroHeight else LuminaSizes.TabsOnlyHeight)
+			.onFocusChanged { if (it.hasFocus) scope.launch { listState.animateScrollToItem(0) } },
 	) {
-		Text(
-			text = message,
-			style = TextStyle(fontFamily = LookFonts.NunitoSans, fontSize = 16.sp),
-			color = TextSecondary,
+		if (hasHero) {
+			// A new tab starts its hero from the first slide
+			key(shownKey) {
+				LuminaHero(
+					items = content.featured,
+					label = { item: LookItem -> luminaHeroLibrary(item, state.libraries, shownLibrary)?.name },
+					autoAdvance = heroVisible,
+					focus = focus,
+					actions = actions,
+					now = now,
+					modifier = Modifier
+						.fillMaxSize()
+						.graphicsLayer { alpha = heroAlpha(listState, HeroFadeDistance.toPx()) },
+				)
+			}
+		}
+
+		LuminaTabs(
+			tabs = tabs,
+			selected = selected,
+			focusBelow = when {
+				// Wait for the tab's own hero before going down into it
+				tabPending -> FocusRequester.Cancel
+				hasHero -> focus.heroButton
+				else -> FocusRequester.Default
+			},
+			onSelect = onSelectTab,
+			focus = focus,
+			modifier = Modifier
+				.align(Alignment.TopCenter)
+				.padding(top = LuminaSizes.TabsTop),
 		)
-		LuminaTextButton(
-			text = stringResource(R.string.home_looks_retry),
-			onClick = onRetry,
-			modifier = Modifier.focusRequester(button),
-		)
+
+		if (state.showClock) {
+			LookClock(
+				style = LuminaText.Clock,
+				modifier = Modifier
+					.align(Alignment.TopEnd)
+					.padding(top = LuminaSizes.TabsTop + 10.dp, end = LuminaSizes.ContentEnd),
+			)
+		}
 	}
 }
+
+/**
+ * The hero fades out while the page scrolls down to the rows.
+ */
+private fun heroAlpha(listState: LazyListState, fadeDistance: Float): Float {
+	if (listState.firstVisibleItemIndex > 0) return 0f
+	return (1f - listState.firstVisibleItemScrollOffset / fadeDistance).coerceIn(0f, 1f)
+}
+
+private fun rowKey(shownKey: String, row: LookRow) = "$shownKey/${row.key}"
+
+internal fun tileKey(rowKey: String, item: LookItem) = "$rowKey/${item.id}"
