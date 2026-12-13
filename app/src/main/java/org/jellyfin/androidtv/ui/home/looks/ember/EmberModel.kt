@@ -292,6 +292,14 @@ internal val LookItem.emberWideImageShowsTitle: Boolean
 	get() = images.landscapeShowsTitle && emberWideImage == images.landscape
 
 /**
+ * The poster of a tile, which shows the title. An episode whose series has no poster has its own picture in its
+ * place: a still from the episode, without the title. The tile then shows the title instead, like a title without
+ * a poster.
+ */
+internal val LookItem.emberPoster: JellyfinImage?
+	get() = images.poster?.takeUnless { kind == BaseItemKind.EPISODE && it.item == id }
+
+/**
  * What a tile shows besides its title: the Top 10 rank before it, and the badges while it is expanded.
  */
 @Immutable

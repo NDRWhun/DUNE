@@ -248,6 +248,23 @@ class EmberModelTests : FunSpec({
 		episode.copy(images = LookImages(primary = still, poster = poster, landscape = still)).emberWideImageShowsTitle shouldBe false
 	}
 
+	test("An episode's own picture is a still, not a poster") {
+		fun image(item: UUID, source: JellyfinImageSource) =
+			JellyfinImage(item, source, ImageType.PRIMARY, item.toString(), null, null, null)
+		val series = item("Series", BaseItemKind.SERIES)
+		val episode = item("Episode", BaseItemKind.EPISODE).copy(seriesId = series.id)
+		val seriesPoster = image(series.id, JellyfinImageSource.SERIES)
+		val still = image(episode.id, JellyfinImageSource.ITEM)
+
+		episode.copy(images = LookImages(primary = still, poster = seriesPoster)).emberPoster shouldBe seriesPoster
+		// The series has no poster
+		episode.copy(images = LookImages(primary = still, poster = still)).emberPoster shouldBe null
+		episode.emberPoster shouldBe null
+
+		val moviePoster = image(id("Movie"), JellyfinImageSource.ITEM)
+		item("Movie").copy(images = LookImages(primary = moviePoster, poster = moviePoster)).emberPoster shouldBe moviePoster
+	}
+
 	test("The rank 10 gets a wider box than the single digits") {
 		emberNumeralWidth(1) shouldBe EmberDimens.NumeralWidth
 		emberNumeralWidth(9) shouldBe EmberDimens.NumeralWidth

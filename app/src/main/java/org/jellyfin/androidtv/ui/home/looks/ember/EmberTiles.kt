@@ -156,7 +156,7 @@ private fun EmberTileArt(
 
 @Composable
 private fun EmberPoster(item: LookItem, modifier: Modifier) {
-	val poster = item.images.poster
+	val poster = item.emberPoster
 	var failed by remember(poster) { mutableStateOf(false) }
 
 	if (poster != null && !failed) {

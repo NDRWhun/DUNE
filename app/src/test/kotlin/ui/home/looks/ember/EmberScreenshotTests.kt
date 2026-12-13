@@ -195,14 +195,17 @@ class EmberScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
-	 * Continue watching without backdrops.
+	 * Continue watching without backdrops. The series of the second episode has no poster either, so the server
+	 * gives the episode's own picture, a still without the title, in its place.
 	 */
-	private val withoutBackdrops = SampleLookData.continueWatching.map { item ->
-		item.copy(images = item.images.copy(backdrop = null))
+	private val withoutBackdrops = SampleLookData.continueWatching.mapIndexed { index, item ->
+		val images = item.images.copy(backdrop = null)
+		item.copy(images = if (index == 2) images.copy(poster = images.primary) else images)
 	}
 
 	/**
-	 * The expanded episode shows its still with the logo of its series.
+	 * The expanded episode shows its still with the logo of its series. The second episode shows its title in the
+	 * poster's place, like a title without a poster.
 	 */
 	@Test
 	fun noBackdrops() = capture("ember_no_backdrops") {
