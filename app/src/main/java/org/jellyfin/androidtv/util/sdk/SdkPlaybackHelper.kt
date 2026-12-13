@@ -17,11 +17,10 @@ import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.androidtv.util.apiclient.Response
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.instantMixApi
-import org.jellyfin.sdk.api.client.extensions.itemsApi
+import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
-import org.jellyfin.sdk.api.client.extensions.tvShowsApi
-import org.jellyfin.sdk.api.client.extensions.userLibraryApi
-import org.jellyfin.sdk.api.client.extensions.videosApi
+import org.jellyfin.sdk.api.client.extensions.showApi
+import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
@@ -75,7 +74,7 @@ class SdkPlaybackHelper(
 			BaseItemKind.EPISODE -> {
 				val seriesId = mainItem.seriesId
 				if (userPreferences[UserPreferences.mediaQueuingEnabled] && seriesId != null) {
-					val response by api.tvShowsApi.getEpisodes(
+					val response by api.showApi.getEpisodes(
 						seriesId = seriesId,
 						startItemId = mainItem.id,
 						isMissing = false,
@@ -90,7 +89,7 @@ class SdkPlaybackHelper(
 			}
 
 			BaseItemKind.SERIES, BaseItemKind.SEASON, BaseItemKind.BOX_SET, BaseItemKind.FOLDER -> {
-				val response by api.itemsApi.getItems(
+				val response by api.libraryApi.getItems(
 					parentId = mainItem.id,
 					isMissing = false,
 					includeItemTypes = listOf(
@@ -108,7 +107,7 @@ class SdkPlaybackHelper(
 			}
 
 			BaseItemKind.MUSIC_ALBUM -> {
-				val response by api.itemsApi.getItems(
+				val response by api.libraryApi.getItems(
 					isMissing = false,
 					mediaTypes = listOf(MediaType.AUDIO),
 					sortBy = listOf(
@@ -125,7 +124,7 @@ class SdkPlaybackHelper(
 			}
 
 			BaseItemKind.MUSIC_ARTIST -> {
-				val response by api.itemsApi.getItems(
+				val response by api.libraryApi.getItems(
 					isMissing = false,
 					mediaTypes = listOf(MediaType.AUDIO),
 					sortBy = listOf(ItemSortBy.SORT_NAME),
@@ -139,7 +138,7 @@ class SdkPlaybackHelper(
 			}
 
 			BaseItemKind.PLAYLIST -> {
-				val response by api.itemsApi.getItems(
+				val response by api.libraryApi.getItems(
 					parentId = mainItem.id,
 					isMissing = false,
 					sortBy = if (shuffle) listOf(ItemSortBy.RANDOM) else null,
@@ -153,7 +152,7 @@ class SdkPlaybackHelper(
 
 			BaseItemKind.PROGRAM -> {
 				val parentId = requireNotNull(mainItem.parentId)
-				val channel by api.userLibraryApi.getItem(parentId)
+				val channel by api.libraryApi.getItem(parentId)
 				val channelWithProgramMetadata = channel.copy(
 					premiereDate = mainItem.premiereDate,
 					endDate = mainItem.endDate,
@@ -185,7 +184,7 @@ class SdkPlaybackHelper(
 				val addIntros = allowIntros && userPreferences[UserPreferences.cinemaModeEnabled]
 
 				if (addIntros) {
-					val intros = runCatching { api.userLibraryApi.getIntros(mainItem.id).content.items }.getOrNull()
+					val intros = runCatching { api.libraryApi.getIntros(mainItem.id).content.items }.getOrNull()
 						.orEmpty()
 						// Force the type to be trailer as the legacy playback UI uses it to determine if it should show the next up screen
 						.map { it.copy(type = BaseItemKind.TRAILER) }
@@ -203,7 +202,7 @@ class SdkPlaybackHelper(
 
 		val partCount = item.partCount
 		if (partCount != null && partCount > 1) {
-			val response by api.videosApi.getAdditionalPart(item.id)
+			val response by api.videoApi.getAdditionalPart(item.id)
 			addAll(response.items)
 		}
 	}
@@ -215,7 +214,7 @@ class SdkPlaybackHelper(
 					?: Duration.ZERO
 
 			val item = withContext(Dispatchers.IO) {
-				api.userLibraryApi.getItem(id).content
+				api.libraryApi.getItem(id).content
 			}
 			val pos = position?.ticks ?: item.userData?.playbackPositionTicks?.ticks?.minus(
 				resumeSubtractDuration

@@ -63,8 +63,7 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.ui.AsyncImageView
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.imageApi
-import org.jellyfin.sdk.api.client.extensions.itemsApi
-import org.jellyfin.sdk.api.client.extensions.userViewsApi
+import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -413,7 +412,7 @@ fun HomeToolbar(
                             }
 
                             // Get a random movie from the library
-                            val result = api.itemsApi.getItems(
+                            val result = api.libraryApi.getItems(
                                 parentId = moviesLibrary.id,
                                 includeItemTypes = listOf(BaseItemKind.MOVIE),
                                 recursive = true,
