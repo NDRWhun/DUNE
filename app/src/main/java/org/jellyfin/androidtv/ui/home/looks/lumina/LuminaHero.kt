@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
@@ -214,6 +216,7 @@ private fun LuminaHeroText(
 	val overview = item.overview?.takeIf { it.isNotBlank() }
 
 	Column(
+		verticalArrangement = Arrangement.Bottom,
 		modifier = modifier
 			.width(LuminaSizes.HeroTextWidth)
 			.heightIn(max = LuminaSizes.HeroButtonsBottom - LuminaSizes.HeroTextTop),
@@ -223,12 +226,14 @@ private fun LuminaHeroText(
 			Spacer(modifier = Modifier.height(6.dp))
 		}
 
-		LogoOrTitle(
-			item = item,
-			size = LuminaSizes.Logo,
-			titleStyle = LuminaText.HeroTitle,
-			modifier = Modifier.weight(1f, fill = false),
-		)
+		// The logo gets the room the other texts leave, up to its full size, and is requested at that size
+		BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
+			LogoOrTitle(
+				item = item,
+				size = DpSize(LuminaSizes.Logo.width, minOf(maxHeight, LuminaSizes.Logo.height)),
+				titleStyle = LuminaText.HeroTitle,
+			)
+		}
 		Spacer(modifier = Modifier.height(12.dp))
 
 		if (status != null) {
