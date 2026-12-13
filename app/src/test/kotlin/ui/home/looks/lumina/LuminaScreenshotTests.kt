@@ -46,6 +46,35 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
+	 * Up from the first row goes back to PLAY, with the page back at the top: the same as the default state.
+	 */
+	@Test
+	fun rowUp() = capture(
+		name = "lumina_row_up",
+		prepare = {
+			press(Key.DirectionDown)
+			press(Key.DirectionUp)
+		},
+	) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Right from the rail goes back to the tile focus came from, here the first tile of the second row.
+	 */
+	@Test
+	fun railBackToRow() = capture(
+		name = "lumina_rail_back_to_row",
+		prepare = {
+			press(Key.DirectionDown, times = 2)
+			press(Key.DirectionLeft)
+			press(Key.DirectionRight)
+		},
+	) {
+		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
 	 * Up from the hero focuses the selected tab.
 	 */
 	@Test
