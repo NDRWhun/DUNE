@@ -156,11 +156,11 @@ public class SubtitleManagementPopup {
             } else if (subtitle.getLanguage() != null) {
                 name = subtitle.getLanguage();
             } else {
-                name = "Unknown";
+                name = mAnchorView.getContext().getString(R.string.lbl_bracket_unknown);
             }
 
-            if (subtitle.isDefault()) name += " (Default)";
-            if (subtitle.isForced()) name += " (Forced)";
+            if (subtitle.isDefault()) name += " " + mAnchorView.getContext().getString(R.string.subtitle_flag_default);
+            if (subtitle.isForced()) name += " " + mAnchorView.getContext().getString(R.string.subtitle_flag_forced);
 
             names.add(name);
         }
@@ -227,7 +227,7 @@ public class SubtitleManagementPopup {
                         mProgressBar.setVisibility(View.GONE);
                         mSearchButton.setEnabled(true);
                         isRequestActive = false;
-                        Utils.showToast(mAnchorView.getContext(), "Search failed: " + e.getMessage());
+                        Utils.showToast(mAnchorView.getContext(), mAnchorView.getContext().getString(R.string.subtitle_management_search_failed, e.getMessage()));
                     });
                 }
 
@@ -237,7 +237,7 @@ public class SubtitleManagementPopup {
                 }
             });
         } catch (Exception e) {
-            handleRequestFailure("Error preparing search: " + e.getMessage());
+            handleRequestFailure(mAnchorView.getContext().getString(R.string.subtitle_management_search_failed, e.getMessage()));
         }
     }
 
@@ -254,11 +254,11 @@ public class SubtitleManagementPopup {
                 responseBody = response.body().string();
                 Timber.tag("SubtitleManagement").e("Search failed: HTTP %d %s, body: %s",
                         response.code(), response.message(), responseBody);
-                handleRequestFailure("Search failed: HTTP " + response.code());
+                handleRequestFailure(mAnchorView.getContext().getString(R.string.subtitle_management_search_failed, "HTTP " + response.code()));
             }
         } catch (Exception e) {
             Timber.tag("SubtitleManagement").e(e, "Error processing response: %s", responseBody);
-            handleRequestFailure("Error processing response: " + e.getMessage());
+            handleRequestFailure(mAnchorView.getContext().getString(R.string.subtitle_management_search_failed, e.getMessage()));
         } finally {
             response.close();
             mainHandler.post(() -> {
@@ -302,7 +302,7 @@ public class SubtitleManagementPopup {
                         mProgressBar.setVisibility(View.GONE);
                         mAvailableSubtitlesList.setEnabled(true);
                         isRequestActive = false;
-                        Utils.showToast(mAnchorView.getContext(), "Download failed: " + e.getMessage());
+                        Utils.showToast(mAnchorView.getContext(), mAnchorView.getContext().getString(R.string.update_download_failed, e.getMessage()));
                     });
                 }
 
@@ -317,7 +317,7 @@ public class SubtitleManagementPopup {
                                 mProgressBar.setVisibility(View.GONE);
                                 mAvailableSubtitlesList.setEnabled(true);
                                 isRequestActive = false;
-                                Utils.showToast(mAnchorView.getContext(), "Subtitle downloaded successfully");
+                                Utils.showToast(mAnchorView.getContext(), R.string.subtitle_management_downloaded);
                                 loadCurrentSubtitles();
                             });
                         } else {
@@ -328,7 +328,7 @@ public class SubtitleManagementPopup {
                                 mProgressBar.setVisibility(View.GONE);
                                 mAvailableSubtitlesList.setEnabled(true);
                                 isRequestActive = false;
-                                Utils.showToast(mAnchorView.getContext(), "Download failed: HTTP " + response.code());
+                                Utils.showToast(mAnchorView.getContext(), mAnchorView.getContext().getString(R.string.update_download_failed, "HTTP " + response.code()));
                             });
                         }
                     } catch (Exception e) {
@@ -337,7 +337,7 @@ public class SubtitleManagementPopup {
                             mProgressBar.setVisibility(View.GONE);
                             mAvailableSubtitlesList.setEnabled(true);
                             isRequestActive = false;
-                            Utils.showToast(mAnchorView.getContext(), "Error processing download: " + e.getMessage());
+                            Utils.showToast(mAnchorView.getContext(), mAnchorView.getContext().getString(R.string.update_download_failed, e.getMessage()));
                         });
                     } finally {
                         response.close();
@@ -345,7 +345,7 @@ public class SubtitleManagementPopup {
                 }
             });
         } catch (Exception e) {
-            handleRequestFailure("Error preparing download: " + e.getMessage());
+            handleRequestFailure(mAnchorView.getContext().getString(R.string.update_download_failed, e.getMessage()));
         }
     }
 
@@ -399,11 +399,11 @@ public class SubtitleManagementPopup {
                     displayNames
             );
             mAvailableSubtitlesList.setAdapter(adapter);
-            mAvailableSubtitlesLabel.setText("Available Subtitles (" + mAvailableSubtitles.size() + "):");
+            mAvailableSubtitlesLabel.setText(mAnchorView.getContext().getString(R.string.subtitle_management_available_count, mAvailableSubtitles.size()));
             mAvailableSubtitlesLabel.setVisibility(View.VISIBLE);
             mAvailableSubtitlesList.setVisibility(View.VISIBLE);
         } else {
-            mAvailableSubtitlesLabel.setText("No subtitles found");
+            mAvailableSubtitlesLabel.setText(R.string.subtitle_management_none_found);
             mAvailableSubtitlesLabel.setVisibility(View.VISIBLE);
             mAvailableSubtitlesList.setVisibility(View.GONE);
         }

@@ -271,9 +271,9 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             // Shows with the newest episodes first, the server keeps this date for each show
             sortOptions.put(10, new SortOption(getString(R.string.lbl_date_episode_added), ItemSortBy.DATE_LAST_CONTENT_ADDED, SortOrder.DESCENDING));
         }
-        sortOptions.put(100, new SortOption("Sort Order", null, null));
-        sortOptions.put(101, new SortOption("Ascending", null, SortOrder.ASCENDING));
-        sortOptions.put(102, new SortOption("Descending", null, SortOrder.DESCENDING));
+        sortOptions.put(100, new SortOption(getString(R.string.lbl_sort_order), null, null));
+        sortOptions.put(101, new SortOption(getString(R.string.lbl_ascending), null, SortOrder.ASCENDING));
+        sortOptions.put(102, new SortOption(getString(R.string.lbl_descending), null, SortOrder.DESCENDING));
     }
 
     @Override
@@ -904,12 +904,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
     private void addTools() {
         int size = Utils.convertDpToPixel(requireContext(), 27);
-        mSortButton = createToolbarButton(R.drawable.ic_sort, getString(R.string.lbl_sort_by), "Filter", size, v -> showSortMenu());
-        mMasksButton = createToolbarButton(R.drawable.ic_masks, getString(R.string.lbl_genres), "Genres", size, v -> showGenreMenu());
-        mUnwatchedButton = createToolbarButton(R.drawable.ic_unwatch, getString(R.string.lbl_unwatched), "Watched", size, v -> toggleUnwatchedFilter());
-        mFavoriteButton = createToolbarButton(R.drawable.ic_heart, getString(R.string.lbl_favorite), "Favorites", size, v -> toggleFavoriteFilter());
-        mLetterButton = createToolbarButton(R.drawable.ic_jump_letter, getString(R.string.lbl_by_letter), "By letter", size, v -> new JumplistPopup().show());
-        mSettingsButton = createToolbarButton(R.drawable.ic_settings, getString(R.string.lbl_settings), "Settings", size, v -> openSettings());
+        mSortButton = createToolbarButton(R.drawable.ic_sort, getString(R.string.lbl_sort_by), getString(R.string.lbl_filter), size, v -> showSortMenu());
+        mMasksButton = createToolbarButton(R.drawable.ic_masks, getString(R.string.lbl_genres), getString(R.string.lbl_genres), size, v -> showGenreMenu());
+        mUnwatchedButton = createToolbarButton(R.drawable.ic_unwatch, getString(R.string.lbl_unwatched), getString(R.string.lbl_watched), size, v -> toggleUnwatchedFilter());
+        mFavoriteButton = createToolbarButton(R.drawable.ic_heart, getString(R.string.lbl_favorite), getString(R.string.lbl_favorites), size, v -> toggleFavoriteFilter());
+        mLetterButton = createToolbarButton(R.drawable.ic_jump_letter, getString(R.string.lbl_by_letter), getString(R.string.lbl_by_letter), size, v -> new JumplistPopup().show());
+        mSettingsButton = createToolbarButton(R.drawable.ic_settings, getString(R.string.lbl_settings), getString(R.string.lbl_settings), size, v -> openSettings());
         mUnwatchedButton.setActivated(mAdapter.getFilters().isUnwatchedOnly());
         mFavoriteButton.setActivated(mAdapter.getFilters().isFavoriteOnly());
     }

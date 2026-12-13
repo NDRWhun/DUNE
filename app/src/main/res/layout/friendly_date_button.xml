@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="150dp" android:layout_height="wrap_content"
     android:background="@drawable/light_border"
     android:padding="4dp"
@@ -9,7 +10,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textAppearance="?android:attr/textAppearanceMedium"
-        android:text="Medium Text"
+        tools:text="Medium Text"
         android:id="@+id/friendlyName"
         android:layout_alignParentTop="true"
         android:layout_alignParentStart="true" />
@@ -18,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textAppearance="?android:attr/textAppearanceSmall"
-        android:text="Small Text"
+        tools:text="Small Text"
         android:id="@+id/date"
         android:layout_below="@+id/friendlyName"
         android:layout_alignParentStart="true" />

@@ -1042,4 +1042,52 @@
     <string name="look_settings_check_updates">Buscar atualizações</string>
     <string name="look_settings_load_error">Não foi possível carregar as preferências.</string>
     <string name="look_settings_slider_hint">Altere com esquerda e direita e pressione OK.</string>
+    <string name="featured_none">Nenhum conteúdo em destaque</string>
+    <string name="featured_load_error">Erro ao carregar os destaques</string>
+    <string name="random_movie_no_library">Nenhuma biblioteca de filmes encontrada</string>
+    <string name="random_movie_error">Erro: %1$s</string>
+    <string name="pref_app_version">Versão do aplicativo DUNE</string>
+    <string name="voice_search_no_input">Nenhuma entrada de voz reconhecida</string>
+    <string name="msg_subtitle_info_unavailable">Não foi possível obter as informações das legendas</string>
+    <string name="subtitle_preview_example">Exemplo de pré-visualização de legendas</string>
+    <string name="subtitle_management_title">Gerenciamento de legendas</string>
+    <string name="subtitle_management_available">Legendas disponíveis</string>
+    <string name="subtitle_management_available_count">Legendas disponíveis (%1$d):</string>
+    <string name="subtitle_management_none_found">Nenhuma legenda encontrada</string>
+    <string name="subtitle_management_select_language">Selecionar idioma</string>
+    <string name="subtitle_management_search">Buscar legendas</string>
+    <string name="subtitle_management_search_failed">Falha na busca: %1$s</string>
+    <string name="subtitle_management_downloaded">Legenda baixada</string>
+    <string name="subtitle_flag_default">(padrão)</string>
+    <string name="subtitle_flag_forced">(forçada)</string>
+    <string name="network_graph_download">Download</string>
+    <string name="network_graph_upload">Upload</string>
+    <string name="network_graph_time">Tempo (segundos atrás)</string>
+    <string name="lbl_filter">Filtrar</string>
+    <string name="lbl_sort_order">Ordem</string>
+    <string name="lbl_ascending">Crescente</string>
+    <string name="lbl_descending">Decrescente</string>
+    <string name="lbl_airtime">Exibição</string>
+    <string name="lbl_stats">Estatísticas</string>
+    <string-array name="genres">
+        <item>@string/genre_action</item>
+        <item>@string/genre_adventure</item>
+        <item>@string/genre_animation</item>
+        <item>@string/genre_comedy</item>
+        <item>@string/genre_crime</item>
+        <item>@string/genre_documentary</item>
+        <item>@string/genre_drama</item>
+        <item>@string/genre_family</item>
+        <item>@string/genre_fantasy</item>
+        <item>@string/genre_history</item>
+        <item>@string/genre_horror</item>
+        <item>@string/genre_music</item>
+        <item>@string/genre_mystery</item>
+        <item>@string/genre_romance</item>
+        <item>@string/genre_science_fiction</item>
+        <item>@string/genre_thriller</item>
+        <item>@string/genre_war</item>
+        <item>@string/genre_western</item>
+        <item>@string/genre_tv_movie</item>
+    </string-array>
 </resources>

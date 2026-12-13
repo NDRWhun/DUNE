@@ -8,7 +8,7 @@
         android:id="@+id/subtitlePreviewText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Subtitle Preview Example"
+        android:text="@string/subtitle_preview_example"
         android:textColor="#FFFFFF"
         android:background="#80000000"
         android:textSize="24sp"

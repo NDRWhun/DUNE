@@ -28,7 +28,7 @@ class SubtitlePreviewItem(private val context: Context, private val userPreferen
 				super.onBindViewHolder(holder)
 				val textView = holder.itemView.findViewById<TextView>(R.id.subtitlePreviewText)
 				textView?.let {
-					it.text = "Subtitle Preview Example"
+					it.setText(R.string.subtitle_preview_example)
 					// Color
 					val color = userPreferences[UserPreferences.subtitlesTextColor].toInt()
 					it.setTextColor(color)

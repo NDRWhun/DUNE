@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import org.jellyfin.androidtv.R
 import kotlin.math.max
 import kotlin.math.min
 
@@ -306,14 +307,14 @@ class NetworkGraphView @JvmOverloads constructor(
             textPaint.textAlign = Paint.Align.LEFT
             textPaint.color = Color.WHITE
             textPaint.textSize = 16f
-            canvas.drawText("Download", legendX + 15, legendY, textPaint)
+            canvas.drawText(context.getString(R.string.network_graph_download), legendX + 15, legendY, textPaint)
             
             // Draw upload legend
             paint.color = Color.GREEN
             canvas.drawCircle(legendX + 150, legendY - 5, 5f, paint)
             
             textPaint.color = Color.WHITE
-            canvas.drawText("Upload", legendX + 160, legendY, textPaint)
+            canvas.drawText(context.getString(R.string.network_graph_upload), legendX + 160, legendY, textPaint)
             
             // Draw unit with more spacing from the right edge
             textPaint.textAlign = Paint.Align.RIGHT
@@ -323,7 +324,7 @@ class NetworkGraphView @JvmOverloads constructor(
             // Draw X-axis title
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.color = Color.LTGRAY
-            canvas.drawText("Time (seconds ago)", width / 2, height - 10, textPaint)
+            canvas.drawText(context.getString(R.string.network_graph_time), width / 2, height - 10, textPaint)
         } catch (e: Exception) {
             // Silently handle any drawing errors
         }

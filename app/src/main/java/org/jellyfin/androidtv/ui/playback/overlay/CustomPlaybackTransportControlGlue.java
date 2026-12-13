@@ -224,7 +224,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         zoomAction = new ZoomAction(context, this);
         zoomAction.setLabels(new String[]{context.getString(R.string.lbl_zoom)});
         statsAction = new StatsAction(context, this);
-        statsAction.setLabels(new String[]{"Stats"});
+        statsAction.setLabels(new String[]{context.getString(R.string.lbl_stats)});
         chapterAction = new ChapterAction(context, this);
         chapterAction.setLabels(new String[]{context.getString(R.string.lbl_chapters)});
         episodesAction = new EpisodesAction(context, this);
