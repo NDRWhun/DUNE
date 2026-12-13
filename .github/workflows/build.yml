@@ -70,6 +70,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       previous_tag: ${{ steps.version.outputs.previous_tag }}
+      apk_sha256: ${{ steps.apk.outputs.sha256 }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,13 +121,16 @@ jobs:
         run: |
           apk="app/build/outputs/apk/enhanced/release/Dune.androidtv-$VERSION.apk"
           test -f "$apk"
+          sha256=$(sha256sum "$apk" | cut -d' ' -f1)
           echo "path=$apk" >> "$GITHUB_OUTPUT"
+          # The release job only signs an APK with this SHA-256
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
           size=$(stat -c %s "$apk")
           {
             echo "### Dune $VERSION (unsigned)"
             echo '```'
             echo "APK size: $size bytes ($(numfmt --to=iec-i --suffix=B --format=%.1f "$size"))"
-            echo "APK SHA-256: $(sha256sum "$apk" | cut -d' ' -f1)"
+            echo "APK SHA-256: $sha256"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -472,6 +476,18 @@ jobs:
         with:
           name: Dune.androidtv-${{ needs.build.outputs.version }}
           path: unsigned
+
+      # Sign only the APK the build job made: the build job records its SHA-256 as a job output
+      - name: Check that it's the build job's APK
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+        run: |
+          apk="unsigned/Dune.androidtv-$VERSION.apk"
+          if [ -z "$APK_SHA256" ] || ! echo "$APK_SHA256  $apk" | sha256sum --check --strict; then
+            echo "::error::The downloaded APK doesn't have the SHA-256 the build job recorded (${APK_SHA256:-none})."
+            exit 1
+          fi
 
       - name: Sign the APK
         env:
