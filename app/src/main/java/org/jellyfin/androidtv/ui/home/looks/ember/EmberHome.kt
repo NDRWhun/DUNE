@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -68,12 +71,17 @@ fun EmberHome(
 	// The first title gets focus once the page has something to focus, unless the user already moved
 	InitialFocus(focus.content, ready = status != EmberPageStatus.LOADING && focus.area == EmberFocusArea.NONE)
 	KeepContentFocus(shelves, status, page, focus)
+	KeepFirstTitle(shelves, shelvesState, focus)
 	EmberBackHandler(page, shelves, shelvesState, focus, onHomePage = { selectedPage = EmberPage.HOME })
 
 	Box(
 		modifier = modifier
 			.fillMaxSize()
-			.background(EmberColors.Background),
+			.background(EmberColors.Background)
+			.onPreviewKeyEvent { event ->
+				if (event.type == KeyEventType.KeyDown) focus.keyPressed = true
+				false
+			},
 	) {
 		Box(
 			modifier = Modifier
@@ -143,6 +151,30 @@ private fun KeepContentFocus(
 		} finally {
 			focus.contentChecks--
 		}
+	}
+}
+
+/**
+ * Keeps focus on the first title of the page while its rows load, until the user presses a key. The rows show up
+ * one by one as they load, and the first title gets focus as soon as there is one. A row that loads later can
+ * come before it, for example Next up after the Top 10: it would stay hidden above the focused row, and the page
+ * would seem to start with the Top 10.
+ *
+ * Not on a page that had focus in its rows before (after coming back to the screen): focus goes back to the title
+ * that had it.
+ */
+@Composable
+private fun KeepFirstTitle(
+	shelves: List<EmberShelf>,
+	shelvesState: EmberShelvesState,
+	focus: EmberFocus,
+) {
+	val fresh = remember(shelvesState) { shelvesState.activeKey == null }
+	val first = shelves.firstOrNull()?.key
+
+	LaunchedEffect(first) {
+		val untouched = fresh && !focus.keyPressed && focus.contentFocused
+		if (first != null && untouched && shelvesState.activeKey != first) shelvesState.goToTop(shelves)
 	}
 }
 

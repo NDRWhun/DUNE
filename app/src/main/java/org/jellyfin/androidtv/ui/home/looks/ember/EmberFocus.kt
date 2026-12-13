@@ -21,6 +21,12 @@ internal class EmberFocus {
 	var area by mutableStateOf(EmberFocusArea.NONE)
 
 	/**
+	 * Whether a key was pressed on the look. Until then the user hasn't moved focus, so the look may move it, for
+	 * example to keep the first title focused while rows that come before it are still loading.
+	 */
+	var keyPressed = false
+
+	/**
 	 * Whether the content has focus right now. It isn't state: it is read while the content changes, to know
 	 * whether the content had focus before that change.
 	 */

@@ -228,6 +228,26 @@ class EmberScreenshotTests : LookScreenshotTest() {
 	}
 
 	/**
+	 * The Top 10 movies load first and their first title gets focus. Continue watching and Next up load later and
+	 * come before them: the page goes back to its top, and the first title of Continue watching gets focus.
+	 */
+	@Test
+	fun rowsArriveAbove() {
+		var state by mutableStateOf(
+			SampleLookData.state.copy(loading = true, continueWatching = emptyList(), nextUp = emptyList()),
+		)
+		capture(
+			name = "ember_rows_arrive_above",
+			prepare = {
+				state = SampleLookData.state
+				Snapshot.sendApplyNotifications()
+			},
+		) {
+			Ember(state)
+		}
+	}
+
+	/**
 	 * Try again on the error message: focus waits on the menu while the page loads, as there is nothing else to
 	 * focus, and stays there when the rows show up.
 	 */
