@@ -44,10 +44,25 @@ internal fun SettingsStores.homePage() = categoryPage(SettingsCategory.HOME) {
 			options = listOf(HomeStyle.EMBER, HomeStyle.LUMINA, HomeStyle.NOCTURNE, HomeStyle.CLASSIC)
 				.map { ChoiceOption(it, res(it.nameRes)) },
 		)
+		val previews = user[UserPreferences.lookVideoPreviews]
 		toggle(
 			binding = user.bindValue(UserPreferences.lookVideoPreviews),
 			title = res(R.string.pref_look_video_previews),
 			summary = res(R.string.pref_look_video_previews_description),
+		)
+		toggle(
+			binding = user.bindValue(UserPreferences.lookPreviewSound),
+			title = res(R.string.look_settings_preview_sound),
+			summary = res(R.string.look_settings_preview_sound_on),
+			summaryOff = res(R.string.look_settings_preview_sound_off),
+			enabled = previews,
+		)
+		slider(
+			binding = user.bindValue(UserPreferences.lookPreviewVolume),
+			title = res(R.string.look_settings_preview_volume),
+			range = 10..100 step 10,
+			format = ::percent,
+			enabled = previews && user[UserPreferences.lookPreviewSound],
 		)
 	}
 

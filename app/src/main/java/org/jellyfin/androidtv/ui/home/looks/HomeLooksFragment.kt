@@ -155,11 +155,13 @@ class HomeLooksFragment : Fragment() {
 
 		if (userPreferences[UserPreferences.lookVideoPreviews]) {
 			val context = requireContext().applicationContext
+			val sound = userPreferences[UserPreferences.lookPreviewSound]
+			val volume = if (sound) userPreferences[UserPreferences.lookPreviewVolume].coerceIn(0, 100) / 100f else 0f
 			previews.value = LookPreviewController(
 				scope = lifecycleScope,
-				source = ApiLookPreviewSource(api),
+				source = ApiLookPreviewSource(api, audioChannels = if (sound) 2 else 1),
 				memory = viewModel.previewMemory,
-				createPlayer = { ExoLookPreviewPlayer(context, dataSourceFactory) },
+				createPlayer = { ExoLookPreviewPlayer(context, dataSourceFactory, volume) },
 			)
 		}
 	}

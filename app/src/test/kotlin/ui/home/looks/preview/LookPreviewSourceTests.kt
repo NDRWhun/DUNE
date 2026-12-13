@@ -206,6 +206,14 @@ class LookPreviewSourceTests : FunSpec({
 		info.deviceProfile.shouldNotBeNull().transcodingProfiles shouldHaveSize 1
 	}
 
+	test("A preview with sound asks for stereo, in the profile and the request") {
+		val info = createLookPreviewPlaybackInfo(audioChannels = 2)
+
+		info.maxAudioChannels shouldBe 2
+		info.deviceProfile.shouldNotBeNull().transcodingProfiles.single().maxAudioChannels shouldBe "2"
+		info.subtitleStreamIndex shouldBe -1
+	}
+
 	test("The stream is the server's transcoding address after the server's address, without the old sign-in") {
 		val result = lookPreviewResult(api, response(mediaSource()), clip)
 
