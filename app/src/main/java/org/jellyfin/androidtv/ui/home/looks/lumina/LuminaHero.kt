@@ -328,8 +328,12 @@ private fun LuminaHeroButtons(
 	actions: HomeLookActions,
 ) {
 	val locale = LocalContext.current.locale
-	// Down goes to the dots in the middle, not to the row tile below the buttons
-	val toDots = Modifier.focusProperties { if (focus.heroHasDots) down = focus.heroDots }
+	// Up goes to the tabs, Down to the dots in the middle, not to the row tile below the buttons. Set here, not left
+	// to the search of the focus, which the dots in the middle can confuse
+	val toDots = Modifier.focusProperties {
+		up = focus.selectedTab
+		if (focus.heroHasDots) down = focus.heroDots
+	}
 
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
