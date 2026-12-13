@@ -102,9 +102,17 @@ object ServerTestEnvironment {
 	 * Sign in as the app's user, as another device. The server ends the earlier sign-in of a user on the same device, so
 	 * every call has its own device id.
 	 */
-	suspend fun createUserApi(): ApiClient {
+	suspend fun createUserApi(): ApiClient = signIn(USER_NAME, userPassword)
+
+	/**
+	 * Sign in as the server's administrator, as another device, for what only administrators may read, like the
+	 * server's log.
+	 */
+	suspend fun createAdminApi(): ApiClient = signIn(ADMIN_NAME, adminPassword)
+
+	private suspend fun signIn(name: String, password: String): ApiClient {
 		val api = jellyfin.createApi(address, deviceInfo = deviceInfo.copy(id = "${deviceInfo.id}-${UUID.randomUUID()}"))
-		val result by api.authenticationApi.authenticateUserByName(USER_NAME, userPassword)
+		val result by api.authenticationApi.authenticateUserByName(name, password)
 		api.update(accessToken = requireNotNull(result.accessToken))
 		return api
 	}

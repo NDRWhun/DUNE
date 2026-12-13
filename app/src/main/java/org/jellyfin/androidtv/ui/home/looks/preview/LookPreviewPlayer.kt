@@ -1,0 +1,252 @@
+package org.jellyfin.androidtv.ui.home.looks.preview
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.PlayerMessage
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.ClippingMediaSource
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Plays the clips of previews, without sound.
+ */
+interface LookPreviewPlayer {
+	/**
+	 * The player whose video the preview shows.
+	 */
+	val player: Player?
+
+	/**
+	 * Plays the clip of [stream] over and over, and tells [events] what happens.
+	 */
+	fun start(stream: LookPreviewStream, events: Events)
+
+	/**
+	 * Stops playing and drops the clip from memory. The player stays for the next preview.
+	 */
+	fun stop()
+
+	/**
+	 * Frees the player and its decoder. The player can't be used anymore.
+	 */
+	fun release()
+
+	interface Events {
+		/**
+		 * A frame of the clip shows: the first one, and the first one each time the clip starts over.
+		 */
+		fun onFirstFrame()
+
+		/**
+		 * The clip ends in a moment, and then starts over.
+		 */
+		fun onLoopEnd()
+
+		/**
+		 * The whole clip is in memory, the server isn't needed anymore.
+		 */
+		fun onBuffered()
+
+		/**
+		 * The player waits for the clip to load (true), or plays again (false).
+		 */
+		fun onBuffering(buffering: Boolean)
+
+		/**
+		 * The preview can't play. [refused] when the server didn't let the user have the stream.
+		 */
+		fun onError(refused: Boolean)
+	}
+}
+
+/**
+ * A [LookPreviewPlayer] with ExoPlayer. The clip only lives in the player's memory: the player loads it once, and
+ * plays it again from its buffer. Nothing is written to the storage of the TV.
+ *
+ * - There is only a video renderer, so no sound decoder runs and the player never takes the audio focus.
+ * - The buffer ahead of the playback position holds the whole clip, and the buffer behind it keeps the clip from
+ *   the key frame before its start, so going back to the start stays in memory. [MAX_BUFFER_BYTES] caps it all.
+ * - At the end the clip starts over by seeking back to its start. A repeat mode would load it again.
+ */
+@OptIn(UnstableApi::class)
+class ExoLookPreviewPlayer(
+	context: Context,
+	private val dataSourceFactory: DataSource.Factory,
+) : LookPreviewPlayer {
+	companion object {
+		/**
+		 * The most memory the player uses for the clip. A clip is about 30 seconds plus up to two HLS segments of 3
+		 * seconds at [LOOK_PREVIEW_BITRATE], about 11 MB.
+		 */
+		const val MAX_BUFFER_BYTES = 24 * 1024 * 1024
+
+		/**
+		 * The buffer ahead of the playback position, and the one behind it: the clip and its segments at both ends
+		 * with room to spare.
+		 */
+		val BUFFER = 40.seconds
+
+		/**
+		 * The video fades out this long before the clip ends, see [LookPreviewPlayer.Events.onLoopEnd].
+		 */
+		val LOOP_FADE = 250.milliseconds
+
+		private const val BUFFER_FOR_PLAYBACK_MS = 1_000
+		private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_000
+		private const val BUFFERED_RECHECK_MS = 250L
+		private const val HTTP_UNAUTHORIZED = 401
+		private const val HTTP_FORBIDDEN = 403
+	}
+
+	private val handler = Handler(Looper.getMainLooper())
+	private var exoPlayer: ExoPlayer? = createPlayer(context.applicationContext)
+	private var listener: Player.Listener? = null
+	private var loopEnd: PlayerMessage? = null
+
+	override val player: Player? get() = exoPlayer
+
+	override fun start(stream: LookPreviewStream, events: LookPreviewPlayer.Events) {
+		val player = exoPlayer ?: return
+		stop()
+
+		val clip = stream.clip
+		val hls = HlsMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(stream.url))
+		val source = ClippingMediaSource.Builder(hls)
+			.setStartPositionMs(clip.start.inWholeMilliseconds)
+			.setEndPositionMs(clip.end.inWholeMilliseconds)
+			.build()
+
+		val listener = PreviewListener(player, events, handler)
+		this.listener = listener
+		player.addListener(listener)
+		player.setMediaSource(source)
+		player.prepare()
+		player.playWhenReady = true
+
+		// Kept after it was sent, so it comes again each time the clip plays
+		loopEnd = player.createMessage { _, _ -> events.onLoopEnd() }
+			.setPosition((clip.length - LOOP_FADE).coerceAtLeast(Duration.ZERO).inWholeMilliseconds)
+			.setLooper(Looper.getMainLooper())
+			.setDeleteAfterDelivery(false)
+			.send()
+	}
+
+	override fun stop() {
+		val player = exoPlayer ?: return
+		loopEnd?.cancel()
+		loopEnd = null
+		handler.removeCallbacksAndMessages(null)
+		listener?.let(player::removeListener)
+		listener = null
+		// Stopping releases the clip in the buffer
+		player.stop()
+		player.clearMediaItems()
+	}
+
+	override fun release() {
+		stop()
+		exoPlayer?.release()
+		exoPlayer = null
+	}
+
+	private fun createPlayer(context: Context): ExoPlayer {
+		val bufferMs = BUFFER.inWholeMilliseconds.toInt()
+		val loadControl = DefaultLoadControl.Builder()
+			.setBufferDurationsMs(bufferMs, bufferMs, BUFFER_FOR_PLAYBACK_MS, BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS)
+			.setBackBuffer(bufferMs, true)
+			.setTargetBufferBytes(MAX_BUFFER_BYTES)
+			.setPrioritizeTimeOverSizeThresholds(false)
+			.build()
+
+		// Only video: without an audio renderer no sound is decoded, and the player never asks for the audio focus
+		val renderersFactory = RenderersFactory { eventHandler, videoListener, _, _, _ ->
+			arrayOf<Renderer>(
+				MediaCodecVideoRenderer.Builder(context)
+					.setEnableDecoderFallback(true)
+					.setAllowedJoiningTimeMs(DefaultRenderersFactory.DEFAULT_ALLOWED_VIDEO_JOINING_TIME_MS)
+					.setEventHandler(eventHandler)
+					.setEventListener(videoListener)
+					.setMaxDroppedFramesToNotify(DefaultRenderersFactory.MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY)
+					.build(),
+			)
+		}
+
+		return ExoPlayer.Builder(context, renderersFactory)
+			.setLoadControl(loadControl)
+			.setUsePlatformDiagnostics(false)
+			.build()
+			.apply {
+				trackSelectionParameters = trackSelectionParameters.buildUpon()
+					.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+					.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+					.setTrackTypeDisabled(C.TRACK_TYPE_IMAGE, true)
+					.build()
+				volume = 0f
+				repeatMode = Player.REPEAT_MODE_OFF
+			}
+	}
+
+	private class PreviewListener(
+		private val player: ExoPlayer,
+		private val events: LookPreviewPlayer.Events,
+		private val handler: Handler,
+	) : Player.Listener {
+		private var buffered = false
+
+		override fun onRenderedFirstFrame() = events.onFirstFrame()
+
+		override fun onPlaybackStateChanged(playbackState: Int) {
+			when (playbackState) {
+				Player.STATE_BUFFERING -> events.onBuffering(true)
+				Player.STATE_READY -> events.onBuffering(false)
+				// Start over, from the clip in memory
+				Player.STATE_ENDED -> player.seekTo(0)
+				else -> Unit
+			}
+		}
+
+		override fun onIsLoadingChanged(isLoading: Boolean) {
+			// The buffered position can follow a moment later
+			if (!isLoading) handler.postDelayed(::checkBuffered, BUFFERED_RECHECK_MS)
+		}
+
+		override fun onEvents(player: Player, events: Player.Events) = checkBuffered()
+
+		override fun onPlayerError(error: PlaybackException) {
+			val cause = error.cause
+			val refused = cause is HttpDataSource.InvalidResponseCodeException &&
+				(cause.responseCode == HTTP_UNAUTHORIZED || cause.responseCode == HTTP_FORBIDDEN)
+			events.onError(refused)
+		}
+
+		/**
+		 * Tells when the player loaded the whole clip: it stopped loading, and has everything up to the end.
+		 */
+		private fun checkBuffered() {
+			if (buffered || player.isLoading || player.playbackState == Player.STATE_IDLE) return
+
+			val duration = player.duration
+			if (duration != C.TIME_UNSET && player.bufferedPosition >= duration) {
+				buffered = true
+				events.onBuffered()
+			}
+		}
+	}
+}

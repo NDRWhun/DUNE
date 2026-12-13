@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.ui.home.looks.preview.LookPreviewMemory
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
@@ -30,6 +31,11 @@ class HomeLooksViewModel(
 
 	private val _state = MutableStateFlow(HomeLooksState())
 	val state: StateFlow<HomeLooksState> = _state.asStateFlow()
+
+	/**
+	 * The titles without a video preview, kept while the home screen lives, also when it pauses.
+	 */
+	val previewMemory = LookPreviewMemory()
 
 	private val loader = HomeLooksLoader(repository, _state)
 

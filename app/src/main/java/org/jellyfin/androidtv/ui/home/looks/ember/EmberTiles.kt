@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.home.looks.preview.LookPreview
 import org.jellyfin.androidtv.ui.home.looks.shared.LogoOrTitle
 import org.jellyfin.androidtv.ui.home.looks.shared.LookFonts
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
@@ -139,6 +140,7 @@ private fun EmberTileArt(
 				EmberExpandedArt(
 					item = item,
 					badges = badges,
+					preview = expanded && focused,
 					modifier = Modifier
 						.fillMaxHeight()
 						.wrapContentWidth(Alignment.Start, unbounded = true)
@@ -189,12 +191,14 @@ private const val POSTER_TITLE_LINES = 3
  * The wide picture of an expanded tile (see [emberWideImage]), with the logo at the bottom left and the badges at
  * the bottom right. A Thumb image shows the title by itself, so it gets no logo. A title without a wide picture,
  * or whose picture can't be loaded, gets the placeholder color, which covers the title of its poster stand-in:
- * the title shows at the bottom left instead.
+ * the title shows at the bottom left instead. While [preview], the video preview of the title plays over the
+ * picture.
  */
 @Composable
 private fun EmberExpandedArt(
 	item: LookItem,
 	badges: List<EmberBadge>,
+	preview: Boolean,
 	modifier: Modifier,
 ) {
 	Box(modifier = modifier) {
@@ -215,6 +219,8 @@ private fun EmberExpandedArt(
 					.background(EmberColors.Placeholder),
 			)
 		}
+
+		LookPreview(item = item, active = preview, modifier = Modifier.fillMaxSize())
 
 		if (shown == null || !item.emberWideImageShowsTitle) {
 			Box(

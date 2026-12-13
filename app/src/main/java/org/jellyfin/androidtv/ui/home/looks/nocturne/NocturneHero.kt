@@ -59,6 +59,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import androidx.tv.material3.rememberCarouselState
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.home.looks.preview.LookPreview
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
 import org.jellyfin.androidtv.ui.home.looks.shared.LOOK_META_SEPARATOR
 import org.jellyfin.androidtv.ui.home.looks.shared.LookImage
@@ -203,6 +204,7 @@ internal fun NocturneHero(
 					item = item,
 					button = buttons[index],
 					backdropSize = backdropSize,
+					preview = index == active && heroFocused,
 					actions = actions,
 				)
 			}
@@ -245,13 +247,15 @@ private fun onSlideKey(
 }
 
 /**
- * A hero slide: the backdrop under its scrims, and the texts and button of the item.
+ * A hero slide: the backdrop under its scrims, and the texts and button of the item. While [preview], the video
+ * preview of the item plays over the backdrop, under the scrims.
  */
 @Composable
 private fun NocturneSlide(
 	item: LookItem,
 	button: FocusRequester,
 	backdropSize: DpSize,
+	preview: Boolean,
 	actions: HomeLookActions,
 ) {
 	Box(modifier = Modifier.fillMaxSize()) {
@@ -272,6 +276,7 @@ private fun NocturneSlide(
 				modifier = Modifier.fillMaxSize(),
 				alignment = Alignment.TopCenter,
 			)
+			LookPreview(item = item, active = preview, modifier = Modifier.fillMaxSize())
 		}
 
 		NocturneHeroText(
