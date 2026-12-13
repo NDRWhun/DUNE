@@ -1085,4 +1085,18 @@
     <string name="lbl_descending">Absteigend</string>
     <string name="lbl_airtime">Ausstrahlung</string>
     <string name="lbl_stats">Statistiken</string>
+    <string name="player_audio_subtitles">Audio &amp; Untertitel</string>
+    <string name="player_speed">Geschwindigkeit</string>
+    <string name="player_speed_normal">%1$s (Normal)</string>
+    <string name="player_quality">Qualität</string>
+    <string name="player_restart">Von vorn</string>
+    <string name="player_watching">Du siehst gerade</string>
+    <string name="player_episode_quoted">%1$s „%2$s“</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Spur %1$d</string>
+    <string name="player_skip_intro">Intro überspringen</string>
+    <string name="player_skip_credits">Abspann überspringen</string>
+    <string name="player_skip_recap">Rückblick überspringen</string>
+    <string name="player_skip_preview">Vorschau überspringen</string>
+    <string name="player_skip_commercial">Werbung überspringen</string>
 </resources>

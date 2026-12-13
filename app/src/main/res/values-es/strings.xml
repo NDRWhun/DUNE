@@ -1099,4 +1099,18 @@
     <string name="lbl_descending">Descendente</string>
     <string name="lbl_airtime">Emisión</string>
     <string name="lbl_stats">Estadísticas</string>
+    <string name="player_audio_subtitles">Audio y subtítulos</string>
+    <string name="player_speed">Velocidad</string>
+    <string name="player_speed_normal">%1$s (normal)</string>
+    <string name="player_quality">Calidad</string>
+    <string name="player_restart">Reiniciar</string>
+    <string name="player_watching">Estás viendo</string>
+    <string name="player_episode_quoted">%1$s «%2$s»</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Pista %1$d</string>
+    <string name="player_skip_intro">Omitir intro</string>
+    <string name="player_skip_credits">Omitir créditos</string>
+    <string name="player_skip_recap">Omitir resumen</string>
+    <string name="player_skip_preview">Omitir avance</string>
+    <string name="player_skip_commercial">Omitir anuncio</string>
 </resources>

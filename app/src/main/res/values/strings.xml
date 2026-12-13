@@ -1119,4 +1119,19 @@
     <string name="lbl_descending">Descending</string>
     <string name="lbl_airtime">Airtime</string>
     <string name="lbl_stats">Stats</string>
+    <!-- Player controls in the looks -->
+    <string name="player_audio_subtitles">Audio &amp; Subtitles</string>
+    <string name="player_speed">Speed</string>
+    <string name="player_speed_normal">%1$s (Normal)</string>
+    <string name="player_quality">Quality</string>
+    <string name="player_restart">Restart</string>
+    <string name="player_watching">You\'re watching</string>
+    <string name="player_episode_quoted">%1$s “%2$s”</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Track %1$d</string>
+    <string name="player_skip_intro">Skip Intro</string>
+    <string name="player_skip_credits">Skip Credits</string>
+    <string name="player_skip_recap">Skip Recap</string>
+    <string name="player_skip_preview">Skip Preview</string>
+    <string name="player_skip_commercial">Skip Ad</string>
 </resources>

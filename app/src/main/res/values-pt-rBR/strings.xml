@@ -1090,4 +1090,18 @@
         <item>@string/genre_western</item>
         <item>@string/genre_tv_movie</item>
     </string-array>
+    <string name="player_audio_subtitles">Áudio e legendas</string>
+    <string name="player_speed">Velocidade</string>
+    <string name="player_speed_normal">%1$s (normal)</string>
+    <string name="player_quality">Qualidade</string>
+    <string name="player_restart">Reiniciar</string>
+    <string name="player_watching">Você está assistindo</string>
+    <string name="player_episode_quoted">%1$s “%2$s”</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Faixa %1$d</string>
+    <string name="player_skip_intro">Pular abertura</string>
+    <string name="player_skip_credits">Pular créditos</string>
+    <string name="player_skip_recap">Pular recapitulação</string>
+    <string name="player_skip_preview">Pular prévia</string>
+    <string name="player_skip_commercial">Pular anúncio</string>
 </resources>

@@ -1078,4 +1078,18 @@
     <string name="lbl_descending">Csökkenő</string>
     <string name="lbl_airtime">Sugárzási sorrend</string>
     <string name="lbl_stats">Statisztika</string>
+    <string name="player_audio_subtitles">Hang és felirat</string>
+    <string name="player_speed">Sebesség</string>
+    <string name="player_speed_normal">%1$s (normál)</string>
+    <string name="player_quality">Minőség</string>
+    <string name="player_restart">Újrakezdés</string>
+    <string name="player_watching">Most nézed</string>
+    <string name="player_episode_quoted">%1$s „%2$s”</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">%1$d. sáv</string>
+    <string name="player_skip_intro">Intró átugrása</string>
+    <string name="player_skip_credits">Stáblista átugrása</string>
+    <string name="player_skip_recap">Összefoglaló átugrása</string>
+    <string name="player_skip_preview">Előzetes átugrása</string>
+    <string name="player_skip_commercial">Reklám átugrása</string>
 </resources>

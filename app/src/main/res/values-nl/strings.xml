@@ -1083,4 +1083,18 @@
     <string name="lbl_descending">Aflopend</string>
     <string name="lbl_airtime">Uitzending</string>
     <string name="lbl_stats">Statistieken</string>
+    <string name="player_audio_subtitles">Audio en ondertiteling</string>
+    <string name="player_speed">Snelheid</string>
+    <string name="player_speed_normal">%1$s (normaal)</string>
+    <string name="player_quality">Kwaliteit</string>
+    <string name="player_restart">Opnieuw</string>
+    <string name="player_watching">Je kijkt naar</string>
+    <string name="player_episode_quoted">%1$s ‘%2$s’</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Spoor %1$d</string>
+    <string name="player_skip_intro">Intro overslaan</string>
+    <string name="player_skip_credits">Aftiteling overslaan</string>
+    <string name="player_skip_recap">Terugblik overslaan</string>
+    <string name="player_skip_preview">Voorproefje overslaan</string>
+    <string name="player_skip_commercial">Reclame overslaan</string>
 </resources>

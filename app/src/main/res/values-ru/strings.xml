@@ -1107,4 +1107,18 @@
     <string name="lbl_descending">По убыванию</string>
     <string name="lbl_airtime">Порядок выхода</string>
     <string name="lbl_stats">Статистика</string>
+    <string name="player_audio_subtitles">Звук и субтитры</string>
+    <string name="player_speed">Скорость</string>
+    <string name="player_speed_normal">%1$s (обычная)</string>
+    <string name="player_quality">Качество</string>
+    <string name="player_restart">Сначала</string>
+    <string name="player_watching">Вы смотрите</string>
+    <string name="player_episode_quoted">%1$s «%2$s»</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Дорожка %1$d</string>
+    <string name="player_skip_intro">Пропустить заставку</string>
+    <string name="player_skip_credits">Пропустить титры</string>
+    <string name="player_skip_recap">Пропустить пересказ</string>
+    <string name="player_skip_preview">Пропустить анонс</string>
+    <string name="player_skip_commercial">Пропустить рекламу</string>
 </resources>

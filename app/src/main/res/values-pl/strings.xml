@@ -1099,4 +1099,18 @@
     <string name="lbl_descending">Malejąco</string>
     <string name="lbl_airtime">Emisja</string>
     <string name="lbl_stats">Statystyki</string>
+    <string name="player_audio_subtitles">Dźwięk i napisy</string>
+    <string name="player_speed">Prędkość</string>
+    <string name="player_speed_normal">%1$s (normalna)</string>
+    <string name="player_quality">Jakość</string>
+    <string name="player_restart">Od początku</string>
+    <string name="player_watching">Oglądasz</string>
+    <string name="player_episode_quoted">%1$s „%2$s”</string>
+    <string name="player_episode_colon">%1$s: %2$s</string>
+    <string name="player_track_unnamed">Ścieżka %1$d</string>
+    <string name="player_skip_intro">Pomiń czołówkę</string>
+    <string name="player_skip_credits">Pomiń napisy końcowe</string>
+    <string name="player_skip_recap">Pomiń streszczenie</string>
+    <string name="player_skip_preview">Pomiń zapowiedź</string>
+    <string name="player_skip_commercial">Pomiń reklamę</string>
 </resources>
