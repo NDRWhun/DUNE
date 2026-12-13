@@ -11,6 +11,7 @@ import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.preference.constant.ClockBehavior
 import org.jellyfin.androidtv.ui.home.GenreManager
+import org.jellyfin.androidtv.ui.home.getNextUpDateCutoff
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
@@ -109,6 +110,8 @@ class HomeLooksRepositoryImpl(
 		val request = GetNextUpRequest(
 			limit = LookQueries.ROW_LIMIT,
 			enableResumable = false,
+			// Like the Classic Next up rows, leave out shows that weren't watched within the "Next up date cutoff"
+			nextUpDateCutoff = getNextUpDateCutoff(userPreferences[UserPreferences.homeNextUpMaxDays], LocalDateTime.now(clock)),
 			fields = LookQueries.fields,
 			enableImageTypes = LookQueries.imageTypes,
 			imageTypeLimit = LookQueries.IMAGE_TYPE_LIMIT,

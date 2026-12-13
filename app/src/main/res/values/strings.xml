@@ -174,6 +174,8 @@
     <string name="lbl_from">from</string>
     <string name="lbl_name">Name</string>
     <string name="lbl_date_added">Date added</string>
+    <string name="lbl_date_show_added">Date show added</string>
+    <string name="lbl_date_episode_added">Date episode added</string>
     <string name="lbl_premier_date">Premier date</string>
     <string name="lbl_production_year">Production year</string>
     <string name="lbl_critic_rating">Critic rating</string>
@@ -349,6 +351,7 @@
     <string name="pref_next_up_timeout_disabled">∞</string>
     <string name="watch_now">Watch now</string>
     <string name="pref_next_up_behavior_title">Show next video info</string>
+    <string name="pref_still_watching_behavior_title">Ask \"Are you still watching?\"</string>
     <string name="pref_app_theme">App theme</string>
     <string name="pref_device_model">Device model</string>
     <string name="grid_direction">Grid direction</string>
@@ -497,6 +500,12 @@
     <string name="lbl_episode_range">E%1$d–%2$d</string>
     <string name="lbl_next_up_extended">With thumbnail</string>
     <string name="lbl_next_up_minimal">Without thumbnail</string>
+    <string name="lbl_still_watching_default">3 episodes or 90 minutes</string>
+    <string name="lbl_still_watching_short">2 episodes or 60 minutes</string>
+    <string name="lbl_still_watching_long">5 episodes or 150 minutes</string>
+    <string name="lbl_still_watching_very_long">8 episodes or 240 minutes</string>
+    <string name="still_watching_label">Are you still watching?</string>
+    <string name="lbl_exit">Exit</string>
     <string name="lbl_starting_early_ending_after">Starting %1$s early and ending %2$s after schedule</string>
     <string name="lbl_starting_early_ending_on_schedule">Starting %1$s early and ending on Schedule</string>
     <string name="lbl_starting_on_schedule_ending_after">Starting on schedule and ending %1$s after schedule</string>
@@ -538,6 +547,8 @@
     <string name="home_section_livetv">Live TV</string>
     <string name="home_section_none">None</string>
     <string name="home_section_i">Home section %1$d</string>
+    <string name="home_next_up_max_days">Next up date cutoff</string>
+    <string name="home_next_up_max_days_disabled">Disabled</string>
     <string name="searchable_hint">Search Dune</string>
     <string name="searchable_settings_description">Media</string>
     <string name="pref_subtitles_background_title">Enable background</string>
@@ -696,6 +707,8 @@
     <string name="skip_duration_20_seconds">20 Seconds</string>
     <string name="segment_type_unknown">Unknown segments</string>
     <string name="skip_forward_length">Skip forward length</string>
+    <string name="pref_dpad_skip_when_hidden">Skip with left and right</string>
+    <string name="pref_dpad_skip_when_hidden_summary">While the player controls are hidden, left skips back and right skips forward</string>
     <string name="player_controls_hide_duration">Hide Player UI Controls Duration</string>
     <string name="player_controls_hide_duration_summary">Time in seconds before player controls automatically hide</string>
     <string name="preference_enable_trickplay">Enable trickplay in video player</string>
@@ -718,6 +731,10 @@
     <plurals name="hours">
         <item quantity="one">%1$s hour</item>
         <item quantity="other">%1$s hours</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
     </plurals>
     <plurals name="tracks">
         <item quantity="one">%1$s track</item>
@@ -789,6 +806,16 @@
     <string name="update_error_title">Update Error</string>
     <string name="update_install">Install Update</string>
     <string name="update_later">Later</string>
+    <string name="update_in_progress">An update check or download is already running</string>
+    <string name="update_check_failed">Could not check for updates: %1$s</string>
+    <string name="update_no_apk">The latest release has no APK</string>
+    <string name="update_size">Download size: %1$s</string>
+    <string name="update_download_progress">%1$s of %2$s (%3$d%%)</string>
+    <string name="update_no_storage">There is no storage for the download</string>
+    <string name="update_download_incomplete">The download is incomplete: %1$s of %2$s</string>
+    <string name="update_checksum_mismatch">The download is damaged: its SHA-256 checksum does not match the release</string>
+    <string name="update_failed">The update failed: %1$s</string>
+    <string name="update_signing_key_mismatch">DUNE %1$s is signed with a different key than the DUNE on this TV, so Android cannot install it as an update. To switch to it, uninstall DUNE (this removes its settings and sign-ins), then install %1$s from github.com/NDRWhun/DUNE/releases.</string>
 
     <string name="lbl_genre_row_loading">Loading genres…</string>
     <string name="genre_row_movie">Movie Genres</string>

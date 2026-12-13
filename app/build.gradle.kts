@@ -30,7 +30,6 @@ android {
 		buildConfig = true
 		viewBinding = true
 		compose = true
-		dataBinding = true
 	}
 
 	compileOptions {
@@ -197,7 +196,6 @@ dependencies {
 	// Kotlin
 	implementation(libs.kotlinx.coroutines)
 	implementation(libs.kotlinx.serialization.json)
-	implementation(kotlin("reflect"))
 
 	// Android(x)
 	implementation(libs.androidx.core)
@@ -213,14 +211,12 @@ dependencies {
 	implementation(libs.androidx.recyclerview)
 	implementation(libs.androidx.work.runtime)
 	implementation(libs.bundles.androidx.lifecycle)
-	implementation(libs.androidx.window)
 	implementation(libs.androidx.cardview)
 	implementation(libs.androidx.startup)
 	implementation(libs.bundles.androidx.compose)
 	implementation("androidx.tv:tv-material:1.0.0")
 	implementation("androidx.palette:palette:1.0.0")
 	implementation("androidx.compose.material3:material3:1.2.1")
-	implementation("androidx.compose.material:material-icons-extended")
 
 	// Dependency Injection
 	implementation(libs.bundles.koin)
@@ -236,16 +232,8 @@ dependencies {
 	// Markdown
 	implementation(libs.bundles.markwon)
 
-	// Logging
-	implementation(libs.timber)
-	implementation(libs.slf4j.timber)
-
 	// Image utility
 	implementation(libs.bundles.coil)
-	implementation("com.github.bumptech.glide:glide:4.16.0")
-
-	// GIF support
-	implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.28")
 
 	// Crash Reporting
 	implementation(libs.bundles.acra)
