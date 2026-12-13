@@ -1,7 +1,8 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +33,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -40,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -54,10 +58,11 @@ import org.jellyfin.androidtv.util.locale
 private val MenuItemShape = RoundedCornerShape(3.dp)
 
 /**
- * The menu of the Nocturne look. Closed it is a slim rail of icons over the page; when focus moves onto it, it
- * opens into a panel with labels. Home is the selected item, as the menu only shows on the home page.
+ * The menu of the Nocturne look. Closed it is a slim rail over the page: the avatar, and the icons of the pages
+ * a little lower. When focus moves onto it, it opens into a panel with labels: the icons move up into place, and
+ * My stuff and Settings show. Home is the selected item, as the menu only shows on the home page. The panel
+ * itself is drawn by the scrim of the drawer (see [NocturneHome]).
  *
- * Closed and open show the same items in the same places, so focus stays on its item when the menu opens.
  * Focus that comes to the menu lands on Home, and Right goes back to where it was on the page.
  *
  * @param home put on the Home item.
@@ -74,10 +79,13 @@ internal fun NocturneMenu(
 	actions: HomeLookActions,
 	modifier: Modifier = Modifier,
 ) {
-	val background by animateColorAsState(
-		targetValue = if (open) NocturneColors.Panel else Color.Transparent,
-		label = "NocturneMenuBackground",
+	val drop by animateDpAsState(
+		targetValue = if (open) 0.dp else NocturneSizes.RailDrop,
+		label = "NocturneMenuDrop",
 	)
+	// My stuff and Settings only show in the open menu
+	val extras by animateFloatAsState(targetValue = if (open) 1f else 0f, label = "NocturneMenuExtras")
+	val extrasModifier = Modifier.graphicsLayer { alpha = extras }
 
 	Column(
 		modifier = modifier
@@ -88,7 +96,6 @@ internal fun NocturneMenu(
 			.focusGroup()
 			.width(if (open) NocturneSizes.MenuWidth else NocturneSizes.RailWidth)
 			.fillMaxHeight()
-			.background(background)
 			.padding(start = 12.dp, end = 4.dp, top = 21.dp, bottom = 24.dp),
 	) {
 		NocturneMenuItem(
@@ -103,6 +110,7 @@ internal fun NocturneMenu(
 			icon = R.drawable.nocturne_ic_my_stuff,
 			open = open,
 			onClick = actions::openFavorites,
+			modifier = extrasModifier,
 		)
 
 		Spacer(modifier = Modifier.height(30.dp))
@@ -111,6 +119,7 @@ internal fun NocturneMenu(
 		Column(
 			modifier = Modifier
 				.weight(1f)
+				.offset { IntOffset(0, drop.roundToPx()) }
 				.verticalScroll(rememberScrollState()),
 		) {
 			NocturneMenuItem(
@@ -169,6 +178,7 @@ internal fun NocturneMenu(
 			icon = R.drawable.nocturne_ic_settings,
 			open = open,
 			onClick = actions::openSettings,
+			modifier = extrasModifier,
 		)
 	}
 }
@@ -201,8 +211,8 @@ private fun NocturneMenuItem(
 }
 
 /**
- * A menu item: the icon in the rail, and when the menu is open the label next to it. The selected item is white
- * with a purple bar before its label, the focused item is white on a dark highlight.
+ * A menu item: the icon in the rail, and when the menu is open the label next to it. The focused item is white,
+ * the others dim; the selected item is white too, with a purple bar before its label.
  */
 @Composable
 private fun NocturneMenuItem(
@@ -225,8 +235,8 @@ private fun NocturneMenuItem(
 		shape = ClickableSurfaceDefaults.shape(MenuItemShape),
 		colors = ClickableSurfaceDefaults.colors(
 			containerColor = Color.Transparent,
-			contentColor = NocturneColors.TextSecondary,
-			focusedContainerColor = NocturneColors.Button,
+			contentColor = NocturneColors.RailIcon,
+			focusedContainerColor = Color.Transparent,
 			focusedContentColor = NocturneColors.TextPrimary,
 		),
 		scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
@@ -253,7 +263,7 @@ private fun NocturneMenuItem(
 				Text(
 					text = label,
 					style = NocturneText.Menu,
-					color = if (highlighted) NocturneColors.TextPrimary else NocturneColors.TextSecondary,
+					color = if (highlighted) NocturneColors.TextPrimary else NocturneColors.RailIcon,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
 				)

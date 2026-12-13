@@ -28,7 +28,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,10 +79,23 @@ fun NocturneHome(
 	val drawerState = remember { DrawerState(DrawerValue.Closed) }
 	val menu = remember { FocusRequester() }
 	val page = remember { FocusRequester() }
+	// Behind the open menu: a dark panel that fades into the dimmed page
+	val density = LocalDensity.current
+	val scrim = remember(density) {
+		with(density) {
+			val fade = NocturneSizes.PanelFade.toPx()
+			Brush.horizontalGradient(
+				0f to NocturneColors.Panel,
+				NocturneSizes.PanelSolid.toPx() / fade to NocturneColors.Panel,
+				1f to NocturneColors.Scrim,
+				endX = fade,
+			)
+		}
+	}
 
 	ModalNavigationDrawer(
 		drawerState = drawerState,
-		scrimBrush = SolidColor(NocturneColors.Scrim),
+		scrimBrush = scrim,
 		modifier = modifier
 			.fillMaxSize()
 			.background(NocturneColors.Background),
@@ -135,7 +153,8 @@ fun NocturneHome(
  * The hero and the rows in one list. The list shows the hero from the top of the screen and a row with focus
  * near the top, with the end of the section above it just out of view.
  *
- * Back from a row goes to the top of the page, and from there to the menu.
+ * Up from the top of the page goes to the menu. Back from a row goes to the top of the page, and from there to
+ * the menu.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -186,7 +205,13 @@ private fun NocturneList(
 				.fillMaxSize()
 				.onFocusChanged { hasFocus = it.hasFocus }
 				.focusRequester(page)
-				.focusRestorer(),
+				.focusRestorer()
+				.onPreviewKeyEvent { event ->
+					event.type == KeyEventType.KeyDown &&
+						event.key == Key.DirectionUp &&
+						focusedIndex == 0 &&
+						menu.tryRequestFocus()
+				},
 		) {
 			if (hasHero) {
 				item(key = HERO_KEY) {
@@ -214,7 +239,7 @@ private fun NocturneList(
 
 /**
  * A message instead of the page, when nothing could be loaded or there is nothing to show, with a button to
- * load everything again.
+ * load everything again. Up and Back go to the menu.
  */
 @Composable
 private fun NocturneMessage(
@@ -237,6 +262,9 @@ private fun NocturneMessage(
 			.padding(start = NocturneSizes.RailWidth)
 			.onFocusChanged { hasFocus = it.hasFocus }
 			.focusRequester(page)
+			.onPreviewKeyEvent { event ->
+				event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && menu.tryRequestFocus()
+			}
 			.focusGroup(),
 	) {
 		Text(text = message, style = NocturneText.Message)

@@ -31,9 +31,9 @@ internal object NocturneColors {
 	val Panel = Color(0xF2050507)
 
 	/**
-	 * Dims the page behind the open menu.
+	 * Dims the rest of the page behind the open menu.
 	 */
-	val Scrim = Color(0x99050507)
+	val Scrim = Color(0x6B050507)
 }
 
 /**
@@ -45,6 +45,17 @@ internal object NocturneSizes {
 	 */
 	val RailWidth = 56.dp
 	val MenuWidth = 280.dp
+
+	/**
+	 * The open menu panel is solid up to here, then fades into the dimmed page.
+	 */
+	val PanelSolid = 200.dp
+	val PanelFade = 380.dp
+
+	/**
+	 * How much lower the icons of the closed rail sit than the items of the open menu.
+	 */
+	val RailDrop = 16.dp
 	val MenuItemHeight = 34.dp
 	val MenuIconSlot = 40.dp
 	val MenuIcon = 18.dp

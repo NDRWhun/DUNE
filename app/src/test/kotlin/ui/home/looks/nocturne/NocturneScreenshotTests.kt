@@ -66,10 +66,15 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 	fun rowMoved() = capture(
 		name = "nocturne_row_moved",
 		prepare = {
-			press(Key.DirectionDown, times = 2)
+			press(Key.DirectionDown)
 			press(Key.DirectionRight, times = 3)
 		},
 	) {
+		home()
+	}
+
+	@Test
+	fun lowerRow() = capture("nocturne_lower_row", prepare = { press(Key.DirectionDown, times = 3) }) {
 		home()
 	}
 
@@ -155,6 +160,17 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 
 	@Test
 	fun withoutHero() = capture("nocturne_no_hero") {
+		home(SampleLookData.state.copy(featured = emptyList()))
+	}
+
+	@Test
+	fun upWithoutHero() = capture(
+		name = "nocturne_no_hero_up",
+		prepare = {
+			press(Key.DirectionUp)
+			assertFocused(HOME)
+		},
+	) {
 		home(SampleLookData.state.copy(featured = emptyList()))
 	}
 
