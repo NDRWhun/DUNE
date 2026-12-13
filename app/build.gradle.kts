@@ -64,6 +64,18 @@ android {
 				keyPassword = project.getProperty("dune.keystore.password")
 			}
 		}
+
+		// The key of the test app (the candidate build type), from DUNE_TEST_KEYSTORE_FILE and
+		// DUNE_TEST_KEYSTORE_PASSWORD. Without them it is signed with the debug key.
+		val testKeystoreFile = project.getProperty("dune.test.keystore.file")
+		if (testKeystoreFile != null) {
+			create("test") {
+				storeFile = file(testKeystoreFile)
+				storePassword = project.getProperty("dune.test.keystore.password")
+				keyAlias = "dune-test"
+				keyPassword = project.getProperty("dune.test.keystore.password")
+			}
+		}
 	}
 
 	buildTypes {
@@ -86,6 +98,16 @@ android {
 			resValue("string", "app_name", "@string/app_name_debug")
 
 			buildConfigField("boolean", "DEVELOPMENT", (defaultConfig.versionCode!! < 100).toString())
+		}
+
+		// A release build for testing on a TV before a release: it installs next to the released app as "DUNE Test",
+		// with its own sign-in and settings
+		create("candidate") {
+			initWith(getByName("release"))
+			applicationIdSuffix = ".test"
+			signingConfig = signingConfigs.findByName("test") ?: signingConfigs.getByName("debug")
+			resValue("string", "app_name", "DUNE Test")
+			matchingFallbacks += listOf("release")
 		}
 	}
 
