@@ -71,7 +71,7 @@ fun BaseItemDto.toLookImages(): LookImages {
 		else -> LookImages(
 			primary = primary,
 			poster = primary,
-			landscape = thumb ?: backdrop ?: primary?.takeIf { (it.aspectRatio ?: 0f) > 1f },
+			landscape = thumb ?: backdrop ?: primary?.takeIf { it.isWide },
 			backdrop = backdrop,
 			logo = own[ImageType.LOGO] ?: parent[ImageType.LOGO],
 		)

@@ -8,6 +8,7 @@ import org.jellyfin.androidtv.util.apiclient.JellyfinImageSource
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemFields
 import java.util.UUID
 
 class LookModelsTests : FunSpec({
@@ -72,6 +73,40 @@ class LookModelsTests : FunSpec({
 		episodeDto(still = false, seriesThumb = true).toLookImages().landscapeShowsTitle shouldBe true
 		episodeDto(still = false, seriesThumb = false, parentThumb = true).toLookImages().landscapeShowsTitle shouldBe true
 		episodeDto(still = false, seriesThumb = false).toLookImages().landscapeShowsTitle shouldBe false
+	}
+
+	test("Only a picture wider than tall is wide, and the rows ask the server for that") {
+		fun primary(aspectRatio: Float?) = image(ImageType.PRIMARY).copy(aspectRatio = aspectRatio)
+
+		primary(16f / 9).isWide shouldBe true
+		primary(2f / 3).isWide shouldBe false
+		primary(1f).isWide shouldBe false
+		// Without the aspect ratio an image doesn't count as wide
+		primary(null).isWide shouldBe false
+
+		// The server only sends the aspect ratio of primary images when the request asks for it
+		(ItemFields.PRIMARY_IMAGE_ASPECT_RATIO in LookQueries.fields) shouldBe true
+	}
+
+	test("A video without a poster shows a frame of it on wide tiles, which doesn't show the title") {
+		val video = BaseItemDto(
+			id = UUID.randomUUID(),
+			type = BaseItemKind.VIDEO,
+			imageTags = mapOf(ImageType.PRIMARY to "frame"),
+			primaryImageAspectRatio = 16.0 / 9,
+		).toLookImages()
+
+		video.landscape?.tag shouldBe "frame"
+		video.landscapeShowsTitle shouldBe false
+		video.poster?.isWide shouldBe true
+
+		// An episode's own picture is a still
+		BaseItemDto(
+			id = UUID.randomUUID(),
+			type = BaseItemKind.EPISODE,
+			imageTags = mapOf(ImageType.PRIMARY to "still"),
+			primaryImageAspectRatio = 16.0 / 9,
+		).toLookImages().primary?.isWide shouldBe true
 	}
 
 	test("A tile is named after the series of its episode") {
