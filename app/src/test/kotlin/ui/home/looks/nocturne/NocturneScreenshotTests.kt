@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -37,6 +38,7 @@ class NocturneScreenshotTests : LookScreenshotTest() {
 		waitFor(BACK_MILLIS)
 	}
 
+	@Composable
 	private fun home(state: HomeLooksState = SampleLookData.state) = NocturneHome(state, NoLookActions)
 
 	@Test

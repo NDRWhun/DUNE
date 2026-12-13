@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.home.looks.nocturne
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -136,6 +137,7 @@ fun NocturneHome(
  *
  * Back from a row goes to the top of the page, and from there to the menu.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NocturneList(
 	hero: List<LookItem>,

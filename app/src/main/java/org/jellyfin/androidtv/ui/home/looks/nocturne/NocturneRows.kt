@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.home.looks.nocturne
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -77,6 +78,7 @@ internal class NocturneRowScrolling(private val startPx: Float) : BringIntoViewS
  *
  * @param rowModifier modifier of the row of tiles, for example to move focus to it.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun NocturneRow(
 	row: LookRow,
