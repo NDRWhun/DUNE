@@ -16,7 +16,6 @@ import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.util.sdk.getDisplayName
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.sessionApi
-import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
@@ -127,11 +126,7 @@ class ExternalPlayerActivity : FragmentActivity() {
 	}
 
 	private fun playItem(item: BaseItemDto, mediaSource: MediaSourceInfo, position: Duration) {
-		val url = api.videoApi.getVideoStreamUrl(
-			itemId = item.id,
-			mediaSourceId = mediaSource.id,
-			static = true,
-		)
+		val url = createExternalPlayerVideoUrl(api, item, mediaSource)
 
 		val title = item.getDisplayName(this)
 		val fileName = mediaSource.path?.let { File(it).name }
@@ -152,22 +147,8 @@ class ExternalPlayerActivity : FragmentActivity() {
 		// Prepare subtitle information
 		val subtitles = externalSubtitles.mapNotNull { subtitle ->
 			try {
-				// Get the direct URL of the subtitle file with proper parameters
-				val baseUrl = api.baseUrl?.trimEnd('/') ?: run {
-					Timber.e("Base URL is null, cannot create subtitle URL")
-					return@mapNotNull null
-				}
-				val codec = subtitle.codec?.lowercase() ?: "srt" // Default to srt if codec is null
-				val streamUrl = "$baseUrl/Videos/${item.id}/${mediaSource.id}/Subtitles/${subtitle.index}/Stream.$codec"
-				val params = listOf(
-					"api_key=${api.accessToken}",
-					"copyTimestamps=false",
-					"addVttTimeMap=false",
-					"startPositionTicks=0",
-					"mediaSourceId=${mediaSource.id}",
-					"itemId=${item.id}"
-				).joinToString("&")
-				val url = "$streamUrl?$params"
+				// Get the direct URL of the subtitle file, in the format of its codec
+				val url = createExternalPlayerSubtitleUrl(api, item, mediaSource, subtitle)
 
 				// Determine MIME type based on codec
 				val mimeType = when (subtitle.codec?.lowercase()) {
@@ -193,7 +174,7 @@ class ExternalPlayerActivity : FragmentActivity() {
 			}
 		}
 
-		// Log all subtitles, without their URLs: those contain the access token
+		// Log all subtitles, without their URLs
 		Timber.i("Found ${subtitles.size} subtitles for item ${item.id}:")
 		subtitles.forEachIndexed { index, sub ->
 			Timber.i("  Subtitle $index: ${sub.name} (${sub.language.ifEmpty { "??" }}) [${sub.mimeType}]")
