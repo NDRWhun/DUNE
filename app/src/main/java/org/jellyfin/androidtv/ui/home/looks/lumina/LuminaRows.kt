@@ -58,6 +58,11 @@ private const val TILE_FOCUSED_SCALE = 1.08f
 private const val TILE_TYPE = "tile"
 
 /**
+ * The space before the first tile, from the edge of the rail where the rows start.
+ */
+private val RowStartPadding = LuminaSizes.ContentStart - LuminaSizes.Rail
+
+/**
  * A row below the hero: its title and a row of 16:9 tiles.
  *
  * @param onFocused called when focus moves into the row, to scroll the page to it
@@ -73,7 +78,7 @@ internal fun LuminaRow(
 ) {
 	val density = LocalDensity.current
 	val scrollSpec = remember(density) {
-		with(density) { LuminaRowScrollSpec(LuminaSizes.ContentStart.toPx(), LuminaSizes.ContentEnd.toPx()) }
+		with(density) { LuminaRowScrollSpec(RowStartPadding.toPx(), LuminaSizes.ContentEnd.toPx()) }
 	}
 
 	Column(
@@ -91,12 +96,14 @@ internal fun LuminaRow(
 		)
 		Spacer(modifier = Modifier.height(8.dp))
 
-		// The row scrolls just enough to show the focused tile, whatever the TV's default scrolling is
+		// The row scrolls just enough to show the focused tile, whatever the TV's default scrolling is. It starts
+		// at the edge of the rail, so tiles that scroll away to the left don't pass under the rail's icons.
 		CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
 			LazyRow(
-				contentPadding = PaddingValues(start = LuminaSizes.ContentStart, end = LuminaSizes.ContentEnd),
+				contentPadding = PaddingValues(start = RowStartPadding, end = LuminaSizes.ContentEnd),
 				horizontalArrangement = Arrangement.spacedBy(LuminaSizes.TileGap),
 				modifier = Modifier
+					.padding(start = LuminaSizes.Rail)
 					.fillMaxWidth()
 					.height(LuminaSizes.Tile.height),
 			) {
