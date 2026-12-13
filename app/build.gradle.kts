@@ -112,6 +112,15 @@ android {
 		}
 	}
 
+	packaging {
+		jniLibs {
+			// Keep the native libraries compressed in the APK and unpacked on install, as with minSdk 21. With
+			// minSdk 23 or higher AGP stores them uncompressed by default, which makes this APK, with the libraries
+			// for four ABIs, about 12 MB larger.
+			useLegacyPackaging = true
+		}
+	}
+
 	lint {
 		lintConfig = file("$rootDir/android-lint.xml")
 		abortOnError = false
