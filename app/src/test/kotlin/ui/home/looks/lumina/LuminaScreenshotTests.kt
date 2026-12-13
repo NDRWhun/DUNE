@@ -1,5 +1,10 @@
 package org.jellyfin.androidtv.ui.home.looks.lumina
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
 import org.jellyfin.androidtv.ui.home.looks.shared.LookScreenshotTest
 import org.jellyfin.androidtv.ui.home.looks.shared.NoLookActions
@@ -7,6 +12,13 @@ import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
 import org.junit.Test
 
 class LuminaScreenshotTests : LookScreenshotTest() {
+	private companion object {
+		/**
+		 * How long another screen, like the details of a tile, takes the place of the home.
+		 */
+		private const val AWAY_MILLIS = 1_000L
+	}
+
 	/**
 	 * The hero of "For you" with PLAY focused.
 	 */
@@ -72,6 +84,34 @@ class LuminaScreenshotTests : LookScreenshotTest() {
 		},
 	) {
 		LuminaHome(SampleLookData.state, NoLookActions)
+	}
+
+	/**
+	 * Back from another screen, like the details of a tile: the home left the screen and kept only its saved
+	 * state, and focus is on the same tile again, the third of the second row.
+	 */
+	@Test
+	fun backFromDetails() {
+		var shown by mutableStateOf(true)
+		capture(
+			name = "lumina_back_from_details",
+			prepare = {
+				press(Key.DirectionDown, times = 2)
+				press(Key.DirectionRight, times = 2)
+				shown = false
+				Snapshot.sendApplyNotifications()
+				waitFor(AWAY_MILLIS)
+				shown = true
+				Snapshot.sendApplyNotifications()
+			},
+		) {
+			val savedStates = rememberSaveableStateHolder()
+			if (shown) {
+				savedStates.SaveableStateProvider("home") {
+					LuminaHome(SampleLookData.state, NoLookActions)
+				}
+			}
+		}
 	}
 
 	/**

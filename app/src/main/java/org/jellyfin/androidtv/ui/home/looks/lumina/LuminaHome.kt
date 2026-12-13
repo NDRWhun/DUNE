@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -44,9 +45,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
-import androidx.tv.material3.rememberDrawerState
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.home.looks.shared.HomeLookActions
@@ -86,9 +87,15 @@ internal enum class LuminaArea {
 /**
  * The focus targets of the Lumina home and where focus was last. Focus comes back into the page where it left
  * it, and goes back into the page when content that reloads takes the focused element away.
+ *
+ * Where focus was ([area] and [lastTile]) is kept in the saved state, so focus also comes back to the same
+ * tile when the home screen returns from another screen, like the details of that tile.
  */
 @Stable
-internal class LuminaFocus {
+internal class LuminaFocus(
+	var area: LuminaArea = LuminaArea.HERO,
+	var lastTile: String? = null,
+) {
 	/**
 	 * The page: tabs, hero and rows. Focus that enters it goes through [enterPage].
 	 */
@@ -102,8 +109,6 @@ internal class LuminaFocus {
 	val railHome = FocusRequester()
 	val message = FocusRequester()
 
-	var area = LuminaArea.HERO
-	var lastTile: String? = null
 	var firstTile: String? = null
 	var hadFocus = false
 	private val tiles = mutableMapOf<String, FocusRequester>()
@@ -143,6 +148,18 @@ internal class LuminaFocus {
 		focusTile(firstTile) ||
 		message.tryRequestFocus() ||
 		selectedTab.tryRequestFocus()
+
+	companion object {
+		val Saver = listSaver<LuminaFocus, String?>(
+			save = { listOf(it.area.name, it.lastTile) },
+			restore = { saved ->
+				LuminaFocus(
+					area = saved[0]?.let { name -> LuminaArea.entries.firstOrNull { it.name == name } } ?: LuminaArea.HERO,
+					lastTile = saved[1],
+				)
+			},
+		)
+	}
 }
 
 /**
@@ -155,10 +172,12 @@ fun LuminaHome(
 	actions: HomeLookActions,
 	modifier: Modifier = Modifier,
 ) {
-	val focus = remember { LuminaFocus() }
+	val focus = rememberSaveable(saver = LuminaFocus.Saver) { LuminaFocus() }
 	val scope = rememberCoroutineScope()
 	val listState = rememberLazyListState()
-	val drawerState = rememberDrawerState(DrawerValue.Closed)
+	// Not saved: when the home comes back from a screen opened on the rail, the rail starts closed and focus
+	// goes back into the page, instead of the rail opening and closing again
+	val drawerState = remember { DrawerState(DrawerValue.Closed) }
 	val railOpen = drawerState.currentValue == DrawerValue.Open
 
 	// Focusing a tab selects it. Its hero and rows show once focus stayed on it for a moment, so moving across
