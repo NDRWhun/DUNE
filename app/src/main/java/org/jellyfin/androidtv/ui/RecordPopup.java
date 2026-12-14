@@ -10,6 +10,7 @@ import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -24,6 +25,8 @@ import androidx.lifecycle.Lifecycle;
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.constant.CustomMessage;
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.livetv.GuideLook;
 import org.jellyfin.androidtv.util.ContextExtensionsKt;
 import org.jellyfin.androidtv.util.DateTimeExtensionsKt;
 import org.jellyfin.androidtv.util.TimeUtils;
@@ -171,6 +174,8 @@ public class RecordPopup {
         });
 
         mDTimeline = (LinearLayout) layout.findViewById(R.id.timeline);
+
+        if (LookViews.isLook(context)) GuideLook.stylePopup((ViewGroup) layout);
     }
 
     public boolean isShowing() {
@@ -187,6 +192,7 @@ public class RecordPopup {
 
         // build timeline info
         setTimelineRow(context, mDTimeline, program);
+        if (LookViews.isLook(context)) GuideLook.stylePopupTimeline(mDTimeline);
 
         // set defaults
         mPrePadding.setSelection(getPaddingNdx(current.getPrePaddingSeconds()));

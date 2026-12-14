@@ -12,6 +12,8 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 
 import org.jellyfin.androidtv.R;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.livetv.GuideLook;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment;
 import org.jellyfin.androidtv.util.ImageHelper;
@@ -25,6 +27,7 @@ public class GuideChannelHeader extends RelativeLayout {
     private BaseItemDto mChannel;
     private Context mContext;
     private LiveTvGuide mTvGuide;
+    private boolean mLook;
 
     public GuideChannelHeader(Context context, LiveTvGuide tvGuide, BaseItemDto channel) {
         super(context);
@@ -51,6 +54,12 @@ public class GuideChannelHeader extends RelativeLayout {
 
         if (mChannel.getUserData() != null && mChannel.getUserData().isFavorite())
             mFavImage.setVisibility(View.VISIBLE);
+
+        mLook = LookViews.isLook(context);
+        if (mLook) {
+            v.setBackground(null);
+            GuideLook.initTile(this, 0);
+        }
     }
 
     public void loadImage() {
@@ -78,7 +87,10 @@ public class GuideChannelHeader extends RelativeLayout {
     protected void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
 
-        if (gainFocus) {
+        if (mLook) {
+            GuideLook.styleTile(this, gainFocus, 0);
+            if (gainFocus) mTvGuide.setSelectedProgram(this);
+        } else if (gainFocus) {
             setBackgroundResource(R.drawable.channel_guide_focused_background);
             mTvGuide.setSelectedProgram(this);
         } else {

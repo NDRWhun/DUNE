@@ -39,6 +39,7 @@ import org.jellyfin.androidtv.ui.ObservableHorizontalScrollView;
 import org.jellyfin.androidtv.ui.ObservableScrollView;
 import org.jellyfin.androidtv.ui.ProgramGridCell;
 import org.jellyfin.androidtv.ui.ScrollViewListener;
+import org.jellyfin.androidtv.ui.base.LookViews;
 import org.jellyfin.androidtv.ui.navigation.ActivityDestinations;
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.util.CoroutineUtils;
@@ -123,6 +124,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
         mFilterStatus = binding.filterStatus;
         mChannelStatus.setTextColor(Color.GRAY);
         mFilterStatus.setTextColor(Color.GRAY);
+        if (LookViews.isLook(requireContext())) GuideLook.style(binding);
         mInfoRow = binding.infoRow;
         mImage = binding.programImage;
         mChannels = binding.channels;
@@ -590,7 +592,8 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
 
             mChannelStatus.setText(displayedChannels+" of "+mAllChannels.size()+" channels");
             mFilterStatus.setText(mFilters.toString() + " for "+getGuideHours()+" hours");
-            mFilterStatus.setTextColor(mFilters.any() ? Color.WHITE : Color.GRAY);
+            if (LookViews.isLook(requireContext())) mFilterStatus.setTextColor(GuideLook.statusColor(requireContext(), mFilters.any()));
+            else mFilterStatus.setTextColor(mFilters.any() ? Color.WHITE : Color.GRAY);
 
             mResetButton.setVisibility(mCurrentGuideStart.isAfter(LocalDateTime.now()) ? View.VISIBLE : View.GONE); // show reset button if paged ahead
 
@@ -722,6 +725,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
             TextView time = new TextView(requireContext());
             time.setText(DateTimeExtensionsKt.getTimeFormatter(getContext()).format(current));
             time.setWidth(interval == 30 ? halfHour : oneHour);
+            if (LookViews.isLook(requireContext())) GuideLook.styleTime(time);
             mTimeline.addView(time);
             current = current.plusMinutes(interval);
             //after first one, we always go on hours

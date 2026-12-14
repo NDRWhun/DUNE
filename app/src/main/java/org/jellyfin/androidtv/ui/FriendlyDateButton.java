@@ -8,6 +8,8 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import org.jellyfin.androidtv.R;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.livetv.GuideLook;
 import org.jellyfin.androidtv.util.DateTimeExtensionsKt;
 import org.jellyfin.androidtv.util.TimeUtils;
 
@@ -30,6 +32,11 @@ public class FriendlyDateButton extends FrameLayout {
         ((TextView)v.findViewById(R.id.friendlyName)).setText(TimeUtils.getFriendlyDate(context, thisDate, true));
         ((TextView)v.findViewById(R.id.date)).setText(DateTimeExtensionsKt.getDateFormatter(context).format(thisDate));
 
+        if (LookViews.isLook(context)) {
+            v.setBackground(null);
+            GuideLook.initTile(this, 0);
+        }
+
     }
 
     public LocalDateTime getDate() { return dateVal; }
@@ -38,7 +45,9 @@ public class FriendlyDateButton extends FrameLayout {
     protected void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
 
-        if (gainFocus) {
+        if (LookViews.isLook(getContext())) {
+            GuideLook.styleTile(this, gainFocus, 0);
+        } else if (gainFocus) {
             setBackgroundColor(getResources().getColor(androidx.leanback.R.color.lb_default_brand_color));
         } else {
             setBackgroundColor(0);
