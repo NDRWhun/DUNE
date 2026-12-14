@@ -31,6 +31,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.base.Icon
+import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
 import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 import org.jellyfin.androidtv.ui.base.Text
@@ -110,8 +111,10 @@ class ConnectHelpAlertFragment : Fragment() {
 		container: ViewGroup?,
 		savedInstanceState: Bundle?
 	) = content {
-		ConnectHelpAlert(
-			onClose = { parentFragmentManager.popBackStack() },
-		)
+		JellyfinLookTheme {
+			ConnectHelpAlert(
+				onClose = { parentFragmentManager.popBackStack() },
+			)
+		}
 	}
 }

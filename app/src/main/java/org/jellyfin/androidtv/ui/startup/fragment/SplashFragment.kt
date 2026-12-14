@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
 
 @Composable
 fun SplashScreen() {
@@ -57,6 +58,8 @@ class SplashFragment : Fragment() {
 		container: ViewGroup?,
 		savedInstanceState: Bundle?
 	) = content {
-		SplashScreen()
+		JellyfinLookTheme {
+			SplashScreen()
+		}
 	}
 }
