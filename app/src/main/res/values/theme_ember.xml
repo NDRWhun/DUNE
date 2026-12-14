@@ -10,6 +10,7 @@
     <color name="ember_progress_track">#5A5A5A</color>
     <color name="ember_menu_pill">#3A3A3D</color>
     <color name="ember_focus">#FFFFFF</color>
+    <color name="ember_dialog_button">#5A5A5A</color>
 
     <style name="Theme.Jellyfin.Ember" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -128,6 +129,41 @@
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
         <item name="android:datePickerStyle">@style/DatePickerCustom</item>
         <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+
+        <!-- Look attributes (attrs.xml) -->
+        <item name="primaryTextColor">@color/ember_text_primary</item>
+        <item name="secondaryTextColor">@color/ember_text_secondary</item>
+        <item name="cardTitleTextColor">@color/ember_text_primary</item>
+        <item name="cardSubtitleTextColor">@color/ember_text_secondary</item>
+        <item name="cardFooterBackground">@color/ember_surface</item>
+        <item name="badgeColor">@color/ember_accent</item>
+        <item name="accentColor">@color/ember_accent</item>
+        <item name="rowHeaderTextColor">@color/ember_text_primary</item>
+        <item name="surfaceBackground">@color/ember_surface</item>
+        <item name="surfaceElevatedBackground">@color/ember_card</item>
+        <item name="dividerColor">@color/ember_menu_pill</item>
+        <item name="dialogWindowBackground">@drawable/look_dialog_background</item>
+        <item name="dialogBackground">@color/ember_surface</item>
+        <item name="dialogBorderColor">@android:color/transparent</item>
+        <item name="dialogRounding">4dp</item>
+        <item name="dialogTextColor">@color/ember_text_primary</item>
+        <item name="dialogSecondaryTextColor">@color/ember_text_secondary</item>
+        <item name="dialogButtonBackground">@color/ember_dialog_button</item>
+        <item name="dialogButtonTextColor">@color/ember_text_primary</item>
+        <item name="dialogButtonFocusedBackground">@color/ember_focus</item>
+        <item name="dialogButtonFocusedTextColor">@color/ember_background</item>
+        <item name="dialogButtonRounding">4dp</item>
+        <item name="dialogButtonSpacing">8dp</item>
+        <item name="dialogButtonAllCaps">false</item>
+        <item name="popupMenuTextColor">@color/ember_text_primary</item>
+
+        <!-- Popup and context menus: items in the look's menu text colour -->
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Small</item>
+
+        <!-- Dialogs: the builders without a theme of their own get the dialog of the look -->
+        <item name="android:alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
     </style>
 
     <!-- Preferences theme -->

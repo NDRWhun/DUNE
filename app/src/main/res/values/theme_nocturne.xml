@@ -10,6 +10,9 @@
     <color name="nocturne_button">#26222F</color>
     <color name="nocturne_inactive">#4B4658</color>
     <color name="nocturne_rail_icon">#6F6A80</color>
+    <color name="nocturne_panel">#F0161220</color>
+    <color name="nocturne_panel_border">#338B5CF6</color>
+    <color name="nocturne_focus">#FFFFFF</color>
 
     <style name="Theme.Jellyfin.Nocturne" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -128,6 +131,41 @@
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
         <item name="android:datePickerStyle">@style/DatePickerCustom</item>
         <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+
+        <!-- Look attributes (attrs.xml) -->
+        <item name="primaryTextColor">@color/nocturne_text_primary</item>
+        <item name="secondaryTextColor">@color/nocturne_text_secondary</item>
+        <item name="cardTitleTextColor">@color/nocturne_text_primary</item>
+        <item name="cardSubtitleTextColor">@color/nocturne_text_secondary</item>
+        <item name="cardFooterBackground">@color/nocturne_surface</item>
+        <item name="badgeColor">@color/nocturne_accent</item>
+        <item name="accentColor">@color/nocturne_accent</item>
+        <item name="rowHeaderTextColor">@color/nocturne_text_primary</item>
+        <item name="surfaceBackground">@color/nocturne_surface</item>
+        <item name="surfaceElevatedBackground">@color/nocturne_button</item>
+        <item name="dividerColor">@color/nocturne_inactive</item>
+        <item name="dialogWindowBackground">@drawable/look_dialog_background</item>
+        <item name="dialogBackground">@color/nocturne_panel</item>
+        <item name="dialogBorderColor">@color/nocturne_panel_border</item>
+        <item name="dialogRounding">12dp</item>
+        <item name="dialogTextColor">@color/nocturne_text_primary</item>
+        <item name="dialogSecondaryTextColor">@color/nocturne_text_secondary</item>
+        <item name="dialogButtonBackground">@color/nocturne_button</item>
+        <item name="dialogButtonTextColor">@color/nocturne_text_primary</item>
+        <item name="dialogButtonFocusedBackground">@color/nocturne_focus</item>
+        <item name="dialogButtonFocusedTextColor">@color/nocturne_background</item>
+        <item name="dialogButtonRounding">6dp</item>
+        <item name="dialogButtonSpacing">8dp</item>
+        <item name="dialogButtonAllCaps">false</item>
+        <item name="popupMenuTextColor">@color/nocturne_text_primary</item>
+
+        <!-- Popup and context menus: items in the look's menu text colour -->
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Small</item>
+
+        <!-- Dialogs: the builders without a theme of their own get the dialog of the look -->
+        <item name="android:alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
     </style>
 
     <!-- Preferences theme -->

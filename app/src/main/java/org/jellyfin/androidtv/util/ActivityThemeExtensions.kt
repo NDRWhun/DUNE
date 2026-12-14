@@ -39,8 +39,11 @@ class ThemeViewModel : ViewModel() {
  * Extension function to set the theme. Should be called in [FragmentActivity.onCreate] and
  * [FragmentActivity.onResume]. It recreates the activity when the theme changed after it was set.
  * Do not call during resume if the activity may not be recreated (like in the video player).
+ *
+ * @param recreate false to only set the theme, for an activity that must not start again (call it in
+ * [FragmentActivity.onCreate] before `super.onCreate`).
  */
-fun FragmentActivity.applyTheme() {
+fun FragmentActivity.applyTheme(recreate: Boolean = true) {
 	val viewModel by viewModels<ThemeViewModel>()
 	val userPreferences by inject<UserPreferences>()
 	val newTheme = userPreferences[UserPreferences.appTheme]
@@ -52,7 +55,7 @@ fun FragmentActivity.applyTheme() {
 		setTheme(newTheme.style)
 
 		// Only recreate if we're not in the middle of creating the activity
-		if (!isFinishing && !isDestroyed) {
+		if (recreate && !isFinishing && !isDestroyed) {
 			window.decorView.post {
 				if (!isFinishing && !isDestroyed) {
 					recreate()

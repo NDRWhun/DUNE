@@ -48,6 +48,57 @@
         <attr name="mediaFolderButtonFocusedBackground" format="reference|color" />
         <attr name="mediaFolderButtonTextColor" format="reference|color" />
         <attr name="mediaFolderButtonFocusedTextColor" format="reference|color" />
+        <!--
+            Look attributes. Every theme gets them from Theme.Jellyfin, with the values the app used before they
+            existed, so the legacy Classic look and its themes look as they always did. The Ember, Lumina and Nocturne
+            themes (theme_ember.xml, theme_lumina.xml, theme_nocturne.xml) give them the colours of their look.
+            Naming: <element><Part>Color for colours, <element>Background for fills, <element>Rounding for corners.
+        -->
+        <!-- Main text: titles, names, values -->
+        <attr name="primaryTextColor" format="reference|color" />
+        <!-- Supporting text: details, descriptions, hints -->
+        <attr name="secondaryTextColor" format="reference|color" />
+        <!-- The title of a card, under or over its picture -->
+        <attr name="cardTitleTextColor" format="reference|color" />
+        <!-- The line under the title of a card (year, episode, ...) -->
+        <attr name="cardSubtitleTextColor" format="reference|color" />
+        <!-- The strip under the picture of a card that holds its title -->
+        <attr name="cardFooterBackground" format="reference|color" />
+        <!-- Badges on cards and items: the unwatched count, the watched check, the favourite -->
+        <attr name="badgeColor" format="reference|color" />
+        <!-- The colour of the look for small highlights: selected values, checks, links -->
+        <attr name="accentColor" format="reference|color" />
+        <!-- The titles of the rows of cards -->
+        <attr name="rowHeaderTextColor" format="reference|color" />
+        <!-- A panel on the page background: a row, a list, a side panel -->
+        <attr name="surfaceBackground" format="reference|color" />
+        <!-- A panel over other panels: a popup, a focused row -->
+        <attr name="surfaceElevatedBackground" format="reference|color" />
+        <!-- Lines between items -->
+        <attr name="dividerColor" format="reference|color" />
+        <!-- The window background of an alert dialog: a colour or a drawable -->
+        <attr name="dialogWindowBackground" format="reference|color" />
+        <!-- The panel of a dialog drawn by drawable/look_dialog_background (looks only) -->
+        <attr name="dialogBackground" format="reference|color" />
+        <!-- The outline of a dialog, transparent for none -->
+        <attr name="dialogBorderColor" format="reference|color" />
+        <attr name="dialogRounding" format="dimension" />
+        <!-- The title and message of a dialog -->
+        <attr name="dialogTextColor" format="reference|color" />
+        <!-- The items of a list in a dialog, and other supporting text -->
+        <attr name="dialogSecondaryTextColor" format="reference|color" />
+        <!-- The buttons of a dialog, unfocused and focused -->
+        <attr name="dialogButtonBackground" format="reference|color" />
+        <attr name="dialogButtonTextColor" format="reference|color" />
+        <attr name="dialogButtonFocusedBackground" format="reference|color" />
+        <attr name="dialogButtonFocusedTextColor" format="reference|color" />
+        <attr name="dialogButtonRounding" format="dimension" />
+        <!-- Room between the buttons of a dialog -->
+        <attr name="dialogButtonSpacing" format="dimension" />
+        <!-- Whether the buttons of a dialog are in capitals -->
+        <attr name="dialogButtonAllCaps" format="boolean" />
+        <!-- The text of popup and context menus, on popupMenuBackground -->
+        <attr name="popupMenuTextColor" format="reference|color" />
     </declare-styleable>
     <declare-styleable name="StrokeTextView">
         <attr name="strokeWidth" format="float" />

@@ -28,6 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.homeStyle
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
@@ -72,6 +74,7 @@ class MainActivity : FragmentActivity() {
 	private val workManager by inject<WorkManager>()
 	private val socketHandler by inject<SocketHandler>()
 	private val api by inject<ApiClient>()
+	private val userPreferences by inject<UserPreferences>()
 
 	private lateinit var binding: ActivityMainBinding
 
@@ -420,6 +423,12 @@ class MainActivity : FragmentActivity() {
 	}
 
 	private fun showExitConfirmation() {
+		// The Ember, Lumina and Nocturne themes have a dialog of their own
+		if (userPreferences[UserPreferences.appTheme].homeStyle != null) {
+			showLookExitConfirmation()
+			return
+		}
+
 		val dialog = AlertDialog.Builder(this, R.style.ExitDialogTheme).apply {
 			setMessage(R.string.exit_app_message)
 			setPositiveButton(R.string.yes) { _, _ ->
@@ -498,6 +507,40 @@ class MainActivity : FragmentActivity() {
 		} catch (e: Exception) {
 			Timber.e(e, "Error styling exit dialog")
 		}
+	}
+
+	/**
+	 * The exit question in the dialog of the look's theme (AlertDialogTheme with the dialog* attributes): its
+	 * colours, corners and buttons, focused on No.
+	 */
+	private fun showLookExitConfirmation() {
+		val alertDialog = AlertDialog.Builder(this, R.style.AlertDialogTheme)
+			.setMessage(R.string.exit_app_message)
+			.setPositiveButton(R.string.yes) { _, _ ->
+				// Force close the app completely
+				finishAffinity()
+				android.os.Process.killProcess(android.os.Process.myPid())
+				System.exit(0)
+			}
+			.setNegativeButton(R.string.no) { dialog, _ -> dialog.dismiss() }
+			.setCancelable(true)
+			.create()
+
+		val displayMetrics = resources.displayMetrics
+		val screenWidth = min(displayMetrics.widthPixels, displayMetrics.heightPixels)
+		alertDialog.show()
+		alertDialog.window?.setLayout((screenWidth * 0.5).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
+
+		alertDialog.findViewById<android.widget.TextView>(android.R.id.message)?.apply {
+			gravity = Gravity.CENTER
+			textSize = 16f
+		}
+
+		val spacing = (8 * displayMetrics.density).toInt()
+		val positiveButton = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+		val negativeButton = alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+		(positiveButton?.layoutParams as? ViewGroup.MarginLayoutParams)?.marginStart = spacing
+		negativeButton?.requestFocus()
 	}
 
 	private fun handleOnBackPressed() {

@@ -10,6 +10,10 @@
     <color name="lumina_button">#26FFFFFF</color>
     <color name="lumina_button_highlight">#4DFFFFFF</color>
     <color name="lumina_focus">#FFFFFF</color>
+    <color name="lumina_accent">#2E7CF6</color>
+    <color name="lumina_surface_raised">#26386B</color>
+    <color name="lumina_dialog">#F2121A35</color>
+    <color name="lumina_line">#33FFFFFF</color>
 
     <style name="Theme.Jellyfin.Lumina" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -128,6 +132,41 @@
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
         <item name="android:datePickerStyle">@style/DatePickerCustom</item>
         <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+
+        <!-- Look attributes (attrs.xml) -->
+        <item name="primaryTextColor">@color/lumina_text_primary</item>
+        <item name="secondaryTextColor">@color/lumina_text_secondary</item>
+        <item name="cardTitleTextColor">@color/lumina_text_primary</item>
+        <item name="cardSubtitleTextColor">@color/lumina_text_secondary</item>
+        <item name="cardFooterBackground">@color/lumina_surface</item>
+        <item name="badgeColor">@color/lumina_accent</item>
+        <item name="accentColor">@color/lumina_accent</item>
+        <item name="rowHeaderTextColor">@color/lumina_text_primary</item>
+        <item name="surfaceBackground">@color/lumina_surface</item>
+        <item name="surfaceElevatedBackground">@color/lumina_surface_raised</item>
+        <item name="dividerColor">@color/lumina_line</item>
+        <item name="dialogWindowBackground">@drawable/look_dialog_background</item>
+        <item name="dialogBackground">@color/lumina_dialog</item>
+        <item name="dialogBorderColor">@color/lumina_line</item>
+        <item name="dialogRounding">18dp</item>
+        <item name="dialogTextColor">@color/lumina_text_primary</item>
+        <item name="dialogSecondaryTextColor">@color/lumina_text_secondary</item>
+        <item name="dialogButtonBackground">@color/lumina_button</item>
+        <item name="dialogButtonTextColor">@color/lumina_text_primary</item>
+        <item name="dialogButtonFocusedBackground">@color/lumina_focus</item>
+        <item name="dialogButtonFocusedTextColor">@color/lumina_background</item>
+        <item name="dialogButtonRounding">6dp</item>
+        <item name="dialogButtonSpacing">8dp</item>
+        <item name="dialogButtonAllCaps">false</item>
+        <item name="popupMenuTextColor">@color/lumina_text_primary</item>
+
+        <!-- Popup and context menus: items in the look's menu text colour -->
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Small</item>
+
+        <!-- Dialogs: the builders without a theme of their own get the dialog of the look -->
+        <item name="android:alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
     </style>
 
     <!-- Preferences theme -->

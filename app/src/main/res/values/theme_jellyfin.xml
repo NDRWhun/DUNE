@@ -53,6 +53,33 @@
         <!-- Focus Border Color -->
         <item name="focusBorderColor">@color/white</item>
 
+        <!-- Look attributes (attrs.xml): the values from before they existed, so nothing changes here -->
+        <item name="primaryTextColor">@color/white</item>
+        <item name="secondaryTextColor">@color/text_secondary</item>
+        <item name="cardTitleTextColor">@color/lb_basic_card_title_text_color</item>
+        <item name="cardSubtitleTextColor">@color/lb_basic_card_content_text_color</item>
+        <item name="cardFooterBackground">#1A1A1A</item>
+        <item name="badgeColor">?android:attr/colorAccent</item>
+        <item name="accentColor">@color/accent_color</item>
+        <item name="rowHeaderTextColor">@color/text_primary</item>
+        <item name="surfaceBackground">#1A1A1A</item>
+        <item name="surfaceElevatedBackground">?attr/popupMenuBackground</item>
+        <item name="dividerColor">#33FFFFFF</item>
+        <item name="dialogWindowBackground">@android:color/black</item>
+        <item name="dialogBackground">@android:color/black</item>
+        <item name="dialogBorderColor">@android:color/transparent</item>
+        <item name="dialogRounding">0dp</item>
+        <item name="dialogTextColor">@android:color/white</item>
+        <item name="dialogSecondaryTextColor">@android:color/white</item>
+        <item name="dialogButtonBackground">@android:color/transparent</item>
+        <item name="dialogButtonTextColor">@color/white</item>
+        <item name="dialogButtonFocusedBackground">#4DFFFFFF</item>
+        <item name="dialogButtonFocusedTextColor">@color/white</item>
+        <item name="dialogButtonRounding">4dp</item>
+        <item name="dialogButtonSpacing">0dp</item>
+        <item name="dialogButtonAllCaps">true</item>
+        <item name="popupMenuTextColor">?android:attr/textColorPrimary</item>
+
         <!-- Media Folders Buttons -->
         <item name="mediaFolderButtonBackground">@color/transparent</item>
         <item name="mediaFolderButtonFocusedBackground">@color/white</item>
