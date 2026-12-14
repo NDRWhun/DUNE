@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.preference.constant.HomeStyle
@@ -32,6 +33,7 @@ import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.VideoQualityController
 import org.jellyfin.androidtv.ui.playback.VideoSpeedController
+import org.jellyfin.androidtv.ui.playback.audioTrackLabel
 import org.jellyfin.androidtv.ui.playback.overlay.trickplayTile
 import org.jellyfin.androidtv.ui.playback.setSubtitleIndex
 import org.jellyfin.androidtv.util.coil.SubsetTransformation
@@ -332,8 +334,12 @@ class PlayerLookController(
 		val streamInfo = controller.currentStreamInfo
 		val mediaSource = runCatching { controller.currentMediaSource }.getOrNull()
 
+		val unknown = context.getString(R.string.lbl_bracket_unknown)
+		val mono = context.getString(R.string.lbl_audio_mono)
+		val stereo = context.getString(R.string.lbl_audio_stereo)
+		val locale = context.resources.configuration.locales[0]
 		val audio = streamInfo?.selectableAudioStreams.orEmpty().map { stream ->
-			PlayerTrack(stream.index, stream.displayTitle ?: stream.language ?: "")
+			PlayerTrack(stream.index, stream.audioTrackLabel(unknown, mono, stereo, locale))
 		}
 		val subtitles = mediaSource?.mediaStreams.orEmpty()
 			.filter { it.type == MediaStreamType.SUBTITLE }

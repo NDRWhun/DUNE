@@ -1113,4 +1113,6 @@
     <string name="player_skip_recap">Passer le récap</string>
     <string name="player_skip_preview">Passer l\'aperçu</string>
     <string name="player_skip_commercial">Passer la pub</string>
+    <string name="lbl_audio_mono">Mono</string>
+    <string name="lbl_audio_stereo">Stéréo</string>
 </resources>

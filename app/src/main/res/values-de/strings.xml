@@ -1099,4 +1099,6 @@
     <string name="player_skip_recap">Rückblick überspringen</string>
     <string name="player_skip_preview">Vorschau überspringen</string>
     <string name="player_skip_commercial">Werbung überspringen</string>
+    <string name="lbl_audio_mono">Mono</string>
+    <string name="lbl_audio_stereo">Stereo</string>
 </resources>

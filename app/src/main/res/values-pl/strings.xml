@@ -1113,4 +1113,6 @@
     <string name="player_skip_recap">Pomiń streszczenie</string>
     <string name="player_skip_preview">Pomiń zapowiedź</string>
     <string name="player_skip_commercial">Pomiń reklamę</string>
+    <string name="lbl_audio_mono">Mono</string>
+    <string name="lbl_audio_stereo">Stereo</string>
 </resources>

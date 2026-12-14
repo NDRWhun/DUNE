@@ -1112,4 +1112,6 @@
     <string name="player_skip_recap">Salta riassunto</string>
     <string name="player_skip_preview">Salta anteprima</string>
     <string name="player_skip_commercial">Salta pubblicità</string>
+    <string name="lbl_audio_mono">Mono</string>
+    <string name="lbl_audio_stereo">Stereo</string>
 </resources>

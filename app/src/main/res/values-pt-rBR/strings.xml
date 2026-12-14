@@ -1104,4 +1104,6 @@
     <string name="player_skip_recap">Pular recapitulação</string>
     <string name="player_skip_preview">Pular prévia</string>
     <string name="player_skip_commercial">Pular anúncio</string>
+    <string name="lbl_audio_mono">Mono</string>
+    <string name="lbl_audio_stereo">Estéreo</string>
 </resources>

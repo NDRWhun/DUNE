@@ -1092,4 +1092,6 @@
     <string name="player_skip_recap">Összefoglaló átugrása</string>
     <string name="player_skip_preview">Előzetes átugrása</string>
     <string name="player_skip_commercial">Reklám átugrása</string>
+    <string name="lbl_audio_mono">Monó</string>
+    <string name="lbl_audio_stereo">Sztereó</string>
 </resources>

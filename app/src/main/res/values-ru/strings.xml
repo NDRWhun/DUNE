@@ -1121,4 +1121,6 @@
     <string name="player_skip_recap">Пропустить пересказ</string>
     <string name="player_skip_preview">Пропустить анонс</string>
     <string name="player_skip_commercial">Пропустить рекламу</string>
+    <string name="lbl_audio_mono">Моно</string>
+    <string name="lbl_audio_stereo">Стерео</string>
 </resources>

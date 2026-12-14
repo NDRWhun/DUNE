@@ -1097,4 +1097,6 @@
     <string name="player_skip_recap">Terugblik overslaan</string>
     <string name="player_skip_preview">Voorproefje overslaan</string>
     <string name="player_skip_commercial">Reclame overslaan</string>
+    <string name="lbl_audio_mono">Mono</string>
+    <string name="lbl_audio_stereo">Stereo</string>
 </resources>
