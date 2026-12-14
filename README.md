@@ -96,7 +96,7 @@ cd DUNE
 Release builds are only signed when the Gradle properties `dune.keystore.file`, `dune.keystore.password` and optionally `dune.key.alias` are set; otherwise sign the APK yourself before installing it. The `standard` variant (`assembleStandardRelease`) uses the package ID `dune.enhanced.tv`.
 
 ### Continuous integration
-GitHub Actions builds every pull request and every change to `master`. It runs the unit tests, detekt, Android lint, CodeQL, a dependency vulnerability check, a secret scan and tests against a Jellyfin 12 server, and renders screenshots of the home screens and settings. Pushing a `v*` tag builds, signs and publishes the release.
+GitHub Actions runs only for releases. Pushing a `v*` tag runs the unit tests, detekt, Android lint, CodeQL, a dependency vulnerability check, a secret scan and tests against a Jellyfin 12 server, renders screenshots of the home screens and settings, and then builds, signs and publishes the release. Changes are built and tried on a TV before that, outside CI.
 
 ## Third-party libraries
 
