@@ -89,6 +89,20 @@
         <item name="cardFocusScale">1.0</item>
         <item name="cardFocusBorderWidth">0dp</item>
         <item name="cardFocusBar">false</item>
+        <item name="lookStyle">classic</item>
+        <item name="actionButtonBackground">#1FFFFFFF</item>
+        <item name="actionButtonTextColor">#D9FFFFFF</item>
+        <item name="actionButtonFocusedBackground">@color/white</item>
+        <item name="actionButtonFocusedTextColor">@color/black</item>
+        <item name="actionButtonFocusedBorderColor">@android:color/transparent</item>
+        <item name="actionButtonFocusedBorderWidth">0dp</item>
+        <item name="actionButtonRounding">14dp</item>
+        <item name="actionButtonAllCaps">false</item>
+        <item name="actionButtonLabels">always</item>
+        <item name="detailsTitleFont">@font/roboto_bold</item>
+        <item name="detailsTitleTextSize">26sp</item>
+        <item name="detailsOverviewTextColor">?android:attr/textColorPrimary</item>
+        <item name="detailsOverviewBackground">#49504E4E</item>
 
         <!-- Media Folders Buttons -->
         <item name="mediaFolderButtonBackground">@color/transparent</item>

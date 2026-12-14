@@ -11,6 +11,8 @@
     <color name="ember_menu_pill">#3A3A3D</color>
     <color name="ember_focus">#FFFFFF</color>
     <color name="ember_dialog_button">#5A5A5A</color>
+    <color name="ember_button">#B36D6D6E</color>
+    <color name="ember_synopsis">#E5E5E5</color>
 
     <style name="Theme.Jellyfin.Ember" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -166,6 +168,20 @@
         <item name="cardFocusScale">1.05</item>
         <item name="cardFocusBorderWidth">2dp</item>
         <item name="cardFocusBar">false</item>
+        <item name="lookStyle">ember</item>
+        <item name="actionButtonBackground">@color/ember_button</item>
+        <item name="actionButtonTextColor">@color/ember_text_primary</item>
+        <item name="actionButtonFocusedBackground">@color/ember_focus</item>
+        <item name="actionButtonFocusedTextColor">@color/ember_background</item>
+        <item name="actionButtonFocusedBorderColor">@android:color/transparent</item>
+        <item name="actionButtonFocusedBorderWidth">0dp</item>
+        <item name="actionButtonRounding">4dp</item>
+        <item name="actionButtonAllCaps">false</item>
+        <item name="actionButtonLabels">always</item>
+        <item name="detailsTitleFont">@font/inter_bold</item>
+        <item name="detailsTitleTextSize">30sp</item>
+        <item name="detailsOverviewTextColor">@color/ember_synopsis</item>
+        <item name="detailsOverviewBackground">@android:color/transparent</item>
 
         <!-- Popup and context menus: items in the look's menu text colour -->
         <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>

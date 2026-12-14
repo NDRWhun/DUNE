@@ -125,6 +125,34 @@
         <attr name="cardFocusBorderWidth" format="dimension" />
         <!-- Whether a bar in accentColor shows under the card with focus -->
         <attr name="cardFocusBar" format="boolean" />
+        <!-- The look of the theme, for the Compose parts of the old screens (LookViews.look) -->
+        <attr name="lookStyle" format="enum">
+            <enum name="classic" value="0" />
+            <enum name="ember" value="1" />
+            <enum name="lumina" value="2" />
+            <enum name="nocturne" value="3" />
+        </attr>
+        <!-- The action buttons of a page (play, favourite, ... on the details page and the album page): their
+             fill and label, unfocused and with focus, an outline with focus (0dp for none) and their corners -->
+        <attr name="actionButtonBackground" format="reference|color" />
+        <attr name="actionButtonTextColor" format="reference|color" />
+        <attr name="actionButtonFocusedBackground" format="reference|color" />
+        <attr name="actionButtonFocusedTextColor" format="reference|color" />
+        <attr name="actionButtonFocusedBorderColor" format="reference|color" />
+        <attr name="actionButtonFocusedBorderWidth" format="dimension" />
+        <attr name="actionButtonRounding" format="dimension" />
+        <attr name="actionButtonAllCaps" format="boolean" />
+        <!-- Whether the buttons after the first one show their label always, or only with focus (an icon until
+             then) -->
+        <attr name="actionButtonLabels" format="enum">
+            <enum name="always" value="0" />
+            <enum name="focused" value="1" />
+        </attr>
+        <!-- The details page: the title of the item without a logo, and its overview -->
+        <attr name="detailsTitleFont" format="reference" />
+        <attr name="detailsTitleTextSize" format="dimension" />
+        <attr name="detailsOverviewTextColor" format="reference|color" />
+        <attr name="detailsOverviewBackground" format="reference|color" />
     </declare-styleable>
     <declare-styleable name="StrokeTextView">
         <attr name="strokeWidth" format="float" />

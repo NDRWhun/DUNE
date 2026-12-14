@@ -13,6 +13,7 @@
     <color name="nocturne_panel">#F0161220</color>
     <color name="nocturne_panel_border">#338B5CF6</color>
     <color name="nocturne_focus">#FFFFFF</color>
+    <color name="nocturne_synopsis">#D6D1E4</color>
 
     <style name="Theme.Jellyfin.Nocturne" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -168,6 +169,20 @@
         <item name="cardFocusScale">1.05</item>
         <item name="cardFocusBorderWidth">0dp</item>
         <item name="cardFocusBar">true</item>
+        <item name="lookStyle">nocturne</item>
+        <item name="actionButtonBackground">@color/nocturne_button</item>
+        <item name="actionButtonTextColor">@color/white</item>
+        <item name="actionButtonFocusedBackground">@color/nocturne_button</item>
+        <item name="actionButtonFocusedTextColor">@color/white</item>
+        <item name="actionButtonFocusedBorderColor">@color/nocturne_accent</item>
+        <item name="actionButtonFocusedBorderWidth">2dp</item>
+        <item name="actionButtonRounding">3dp</item>
+        <item name="actionButtonAllCaps">false</item>
+        <item name="actionButtonLabels">always</item>
+        <item name="detailsTitleFont">@font/oswald_regular</item>
+        <item name="detailsTitleTextSize">36sp</item>
+        <item name="detailsOverviewTextColor">@color/nocturne_synopsis</item>
+        <item name="detailsOverviewBackground">@android:color/transparent</item>
 
         <!-- Popup and context menus: items in the look's menu text colour -->
         <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>

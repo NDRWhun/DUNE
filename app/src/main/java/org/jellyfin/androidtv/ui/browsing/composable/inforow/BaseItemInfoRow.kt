@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.preference.constant.RatingType
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.composable.getResolutionName
@@ -438,6 +441,12 @@ class BaseItemInfoRowView @JvmOverloads constructor(
         val includeRuntime by _includeRuntime.collectAsState()
         val showMediaDetails by _showMediaDetails.collectAsState()
 
-        item?.let { BaseItemInfoRow(it, mediaSource, includeRuntime, showMediaDetails) }
+        val row = @Composable { item?.let { BaseItemInfoRow(it, mediaSource, includeRuntime, showMediaDetails) } }
+
+        // In a look, in its colours and font (see InfoRowItem); the legacy Classic look keeps the row as it was
+        when (val look = LookViews.look(context)) {
+            HomeStyle.CLASSIC -> row()
+            else -> JellyfinLookTheme(look = look) { row() }
+        }
     }
 }

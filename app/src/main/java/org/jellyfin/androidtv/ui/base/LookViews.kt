@@ -11,6 +11,7 @@ import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.core.content.res.ResourcesCompat
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import timber.log.Timber
 import java.lang.ref.WeakReference
 
@@ -33,6 +34,18 @@ object LookViews {
 	 */
 	@JvmStatic
 	fun isLook(context: Context): Boolean = cardTitleMode(context) != CARD_TITLE_CLASSIC
+
+	/**
+	 * The look of the theme of [context] ([R.attr.lookStyle]), for the Compose parts of the old screens: they follow
+	 * the theme of their screen, like the views around them. [HomeStyle.CLASSIC] for the legacy themes.
+	 */
+	@JvmStatic
+	fun look(context: Context): HomeStyle = when (resolve(context, R.attr.lookStyle)?.data) {
+		LOOK_EMBER -> HomeStyle.EMBER
+		LOOK_LUMINA -> HomeStyle.LUMINA
+		LOOK_NOCTURNE -> HomeStyle.NOCTURNE
+		else -> HomeStyle.CLASSIC
+	}
 
 	/**
 	 * How the cards show their title: [CARD_TITLE_CLASSIC], [CARD_TITLE_ALWAYS] or [CARD_TITLE_FOCUSED].
@@ -65,6 +78,15 @@ object LookViews {
 		val value = resolve(context, attr) ?: return fallback
 		return if (value.type == TypedValue.TYPE_FLOAT) value.float else fallback
 	}
+
+	/**
+	 * The value of an enum or integer attribute, like [R.attr.actionButtonLabels].
+	 */
+	@JvmStatic
+	fun enumValue(context: Context, @AttrRes attr: Int, fallback: Int): Int = resolve(context, attr)
+		?.takeIf { it.type in TypedValue.TYPE_FIRST_INT..TypedValue.TYPE_LAST_INT }
+		?.data
+		?: fallback
 
 	@JvmStatic
 	fun getBoolean(context: Context, @AttrRes attr: Int, fallback: Boolean): Boolean {
@@ -105,6 +127,8 @@ object LookViews {
 		view.typeface = when {
 			name.endsWith("_bold") -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
 			name.endsWith("_medium") -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+			// The narrow title font of Nocturne
+			name.startsWith("oswald") -> Typeface.create("sans-serif-condensed", Typeface.NORMAL)
 			else -> Typeface.SANS_SERIF
 		}
 
@@ -129,6 +153,10 @@ object LookViews {
 		val value = TypedValue()
 		return if (context.theme.resolveAttribute(attr, value, true) && value.type != TypedValue.TYPE_NULL) value else null
 	}
+
+	private const val LOOK_EMBER = 1
+	private const val LOOK_LUMINA = 2
+	private const val LOOK_NOCTURNE = 3
 
 	const val CARD_TITLE_CLASSIC = 0
 	const val CARD_TITLE_ALWAYS = 1

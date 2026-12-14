@@ -14,6 +14,7 @@
     <color name="lumina_surface_raised">#26386B</color>
     <color name="lumina_dialog">#F2121A35</color>
     <color name="lumina_line">#33FFFFFF</color>
+    <color name="lumina_overview">#DFE6F7</color>
 
     <style name="Theme.Jellyfin.Lumina" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -169,6 +170,20 @@
         <item name="cardFocusScale">1.06</item>
         <item name="cardFocusBorderWidth">3dp</item>
         <item name="cardFocusBar">false</item>
+        <item name="lookStyle">lumina</item>
+        <item name="actionButtonBackground">@color/lumina_button</item>
+        <item name="actionButtonTextColor">@color/lumina_text_primary</item>
+        <item name="actionButtonFocusedBackground">@color/lumina_focus</item>
+        <item name="actionButtonFocusedTextColor">@color/lumina_background</item>
+        <item name="actionButtonFocusedBorderColor">@android:color/transparent</item>
+        <item name="actionButtonFocusedBorderWidth">0dp</item>
+        <item name="actionButtonRounding">6dp</item>
+        <item name="actionButtonAllCaps">true</item>
+        <item name="actionButtonLabels">focused</item>
+        <item name="detailsTitleFont">@font/nunito_sans_bold</item>
+        <item name="detailsTitleTextSize">32sp</item>
+        <item name="detailsOverviewTextColor">@color/lumina_overview</item>
+        <item name="detailsOverviewBackground">@android:color/transparent</item>
 
         <!-- Popup and context menus: items in the look's menu text colour -->
         <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>
