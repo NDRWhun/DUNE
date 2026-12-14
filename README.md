@@ -67,6 +67,9 @@ A ready-made clip starts at once and costs the server no transcoding. To add one
 To remove a clip, delete the file and refresh again. Clips longer than 30 seconds are cut to their first
 30 seconds.
 
+### Playback intro
+A short DUNE intro with sound, with two switches under **Settings → Playback**, both off by default: **Intro before playback** plays it before a movie or episode starts, and **Intro when DUNE opens** plays it once when the app starts, before the home screen. Any key skips it.
+
 ### From the Jellyfin client
 Playback of movies, series, music and Live TV with the program guide, subtitle and audio track selection, media segment skipping (intros, outros, recaps), theme music, and the in-app screensaver.
 

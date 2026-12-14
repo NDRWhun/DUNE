@@ -647,4 +647,8 @@
 
     <!-- Genre filter -->
     <string name="lbl_all_genres">Все жанры</string>
+    <string name="pref_play_intro">Интро перед воспроизведением</string>
+    <string name="pref_play_intro_description">Воспроизводит короткое интро DUNE со звуком перед началом фильма или эпизода</string>
+    <string name="pref_play_intro_on_start">Интро при запуске DUNE</string>
+    <string name="pref_play_intro_on_start_description">Воспроизводит интро DUNE при запуске приложения</string>
 </resources>

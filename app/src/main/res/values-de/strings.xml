@@ -711,4 +711,8 @@
     <string name="lbl_music_videos">Musikvideos</string>
     <string name="pref_audio_default_language">Standard-Audiosprache</string>
     <string name="pref_default_language_none">(Standard)</string>
+    <string name="pref_play_intro">Intro vor der Wiedergabe</string>
+    <string name="pref_play_intro_description">Spielt vor einem Film oder einer Episode ein kurzes DUNE-Intro mit Ton ab</string>
+    <string name="pref_play_intro_on_start">Intro beim Start von DUNE</string>
+    <string name="pref_play_intro_on_start_description">Spielt das DUNE-Intro ab, wenn die App startet</string>
 </resources>

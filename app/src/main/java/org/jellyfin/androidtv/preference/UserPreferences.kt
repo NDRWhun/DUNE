@@ -161,6 +161,16 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var cinemaModeEnabled = booleanPreference("pref_enable_cinema_mode", true)
 
 		/**
+		 * Play the short DUNE intro, with sound, before a movie or episode starts
+		 */
+		var playIntro = booleanPreference("play_intro", false)
+
+		/**
+		 * Play the short DUNE intro, with sound, when the app starts
+		 */
+		var playIntroOnStart = booleanPreference("play_intro_on_start", false)
+
+		/**
 		 * Ask "Are you still watching?" after a number of episodes or some time without a key press
 		 */
 		var stillWatchingBehavior = enumPreference("enable_still_watching", StillWatchingBehavior.DISABLED)
