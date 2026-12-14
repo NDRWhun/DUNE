@@ -23,7 +23,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.lookFontFamily
 import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.ui.composable.rememberCurrentTime
 
@@ -55,7 +57,8 @@ fun DreamHeader(
 				text = currentTime,
 				style = TextStyle(
 					color = Color.White,
-					fontSize = 17.sp
+					fontSize = 17.sp,
+					fontFamily = lookFontFamily(JellyfinTheme.look),
 				),
 			)
 		}

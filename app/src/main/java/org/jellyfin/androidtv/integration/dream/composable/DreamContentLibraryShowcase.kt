@@ -12,10 +12,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.integration.dream.model.DreamContent
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.lookFontFamily
 import org.jellyfin.androidtv.ui.composable.ZoomBox
 import org.jellyfin.androidtv.ui.composable.modifier.overscan
 
@@ -61,7 +65,9 @@ fun DreamContentLibraryShowcase(
 				text = content.item.name.orEmpty(),
 				style = TextStyle(
 					color = Color.White,
-					fontSize = 32.sp
+					fontSize = 32.sp,
+					fontFamily = lookFontFamily(JellyfinTheme.look),
+					fontWeight = if (JellyfinTheme.look == HomeStyle.CLASSIC) null else FontWeight.Bold,
 				),
 			)
 		}

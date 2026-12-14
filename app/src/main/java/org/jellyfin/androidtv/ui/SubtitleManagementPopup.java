@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
@@ -20,6 +21,8 @@ import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 
 import org.jellyfin.androidtv.R;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.base.LookWidgets;
 import org.jellyfin.androidtv.auth.repository.UserRepository;
 import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.androidtv.util.apiclient.RemoteSubtitleRequests;
@@ -82,6 +85,7 @@ public class SubtitleManagementPopup {
         mPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 
         initializeViews(layout);
+        if (LookViews.isLook(context)) LookWidgets.stylePopup((ViewGroup) layout);
         setupLanguageSpinner();
         loadCurrentSubtitles();
         setupClickListeners();

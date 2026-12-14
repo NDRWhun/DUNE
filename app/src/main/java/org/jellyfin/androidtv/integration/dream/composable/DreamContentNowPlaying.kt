@@ -23,11 +23,15 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.integration.dream.model.DreamContent
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.lookFontFamily
 import org.jellyfin.androidtv.ui.composable.AsyncImage
 import org.jellyfin.androidtv.ui.composable.LyricsDtoBox
 import org.jellyfin.androidtv.ui.composable.blurHashPainter
@@ -88,7 +92,9 @@ fun DreamContentNowPlaying(
 		)
 	}
 
-	// Metadata overlay (includes title / progress)
+	// Metadata overlay (includes title / progress), in the look's font and colours
+	val classic = JellyfinTheme.look == HomeStyle.CLASSIC
+	val progressColor = if (classic) Color.White else JellyfinTheme.colorScheme.accent
 	Row(
 		verticalAlignment = Alignment.Bottom,
 		horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -116,6 +122,8 @@ fun DreamContentNowPlaying(
 				style = TextStyle(
 					color = Color.White,
 					fontSize = 26.sp,
+					fontFamily = lookFontFamily(JellyfinTheme.look),
+					fontWeight = if (classic) null else FontWeight.Bold,
 				),
 			)
 
@@ -131,8 +139,9 @@ fun DreamContentNowPlaying(
 					}.joinToString(", ")
 				},
 				style = TextStyle(
-					color = Color(0.047f, 0.047f, 0.047f, 1.0f),
+					color = if (classic) Color(0.047f, 0.047f, 0.047f, 1.0f) else JellyfinTheme.colorScheme.onBackgroundSecondary,
 					fontSize = 15.sp,
+					fontFamily = lookFontFamily(JellyfinTheme.look),
 				),
 			)
 
@@ -148,7 +157,7 @@ fun DreamContentNowPlaying(
 						drawRect(Color.White, alpha = 0.2f)
 						// Foreground
 						drawRect(
-							Color.White,
+							progressColor,
 							size = size.copy(width = progress * size.width)
 						)
 					}

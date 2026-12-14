@@ -7,11 +7,19 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.ListView
+import android.widget.ProgressBar
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.children
 import androidx.core.widget.TextViewCompat
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.util.dp
@@ -48,10 +56,12 @@ object LookWidgets {
 
 	/**
 	 * The label and icon of an action button: the focus text colour with focus, the accent colour when it is on
-	 * (activated, like a favourite), faded while disabled.
+	 * (activated, like a favourite; not with [accent] false, for buttons where activated means something else, like
+	 * playing), faded while disabled.
 	 */
 	@JvmStatic
-	fun actionButtonContent(context: Context): ColorStateList {
+	@JvmOverloads
+	fun actionButtonContent(context: Context, accent: Boolean = true): ColorStateList {
 		val normal = LookViews.color(context, R.attr.actionButtonTextColor, Color.WHITE)
 		return ColorStateList(
 			arrayOf(
@@ -64,7 +74,7 @@ object LookWidgets {
 				// Opaque: a tint with alpha doesn't dim every icon drawable the same way
 				ColorUtils.blendARGB(Color.BLACK, normal, DISABLED_AMOUNT),
 				LookViews.color(context, R.attr.actionButtonFocusedTextColor, Color.BLACK),
-				LookViews.color(context, R.attr.accentColor, Color.WHITE),
+				if (accent) LookViews.color(context, R.attr.accentColor, Color.WHITE) else normal,
 				normal,
 			),
 		)
@@ -166,6 +176,55 @@ object LookWidgets {
 		text.setLinkTextColor(LookViews.color(text.context, R.attr.primaryTextColor, Color.WHITE))
 		text.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
 		LookViews.applyBodyFont(text)
+	}
+
+	/**
+	 * A popup window of the old screens (its layout's root): a dialog panel of the look, the view with the id
+	 * `title` in its title font, and text, buttons, choices, lists and check boxes of the look. The texts in [keep]
+	 * keep their colour (like a red warning) and only get the look's font.
+	 */
+	@JvmStatic
+	@JvmOverloads
+	fun stylePopup(root: ViewGroup, keep: Set<Int> = emptySet()) {
+		val context = root.context
+		root.background = GradientDrawable().apply {
+			setColor(LookViews.color(context, R.attr.dialogBackground, Color.BLACK))
+			cornerRadius = LookViews.dimension(context, R.attr.dialogRounding, 0f)
+			setStroke(1.dp(context), LookViews.color(context, R.attr.dialogBorderColor, Color.TRANSPARENT))
+		}
+		val accent = LookViews.color(context, R.attr.accentColor, Color.WHITE)
+		root.allViews().forEach { view ->
+			when {
+				view.id == R.id.title && view is TextView -> styleTitle(view, 24f)
+				view.id in keep && view is TextView -> LookViews.applyBodyFont(view)
+				view is CheckBox -> {
+					styleText(view, secondary = false)
+					view.buttonTintList = ColorStateList.valueOf(accent)
+				}
+				view is Button -> styleButton(view)
+				view is Spinner -> view.background = actionButtonBackground(context)
+				view is ListView -> view.background = panel(context)
+				view is ProgressBar -> view.indeterminateTintList = ColorStateList.valueOf(accent)
+				view is TextView -> {
+					styleText(view, secondary = view.id != R.id.summary)
+					// The old panels behind labels go: the popup is the panel
+					view.background = null
+				}
+			}
+		}
+	}
+
+	/**
+	 * A panel inside a popup (a list): the look's surface colour with the rounding of its buttons.
+	 */
+	private fun panel(context: Context): Drawable = GradientDrawable().apply {
+		setColor(LookViews.color(context, R.attr.surfaceBackground, Color.DKGRAY))
+		cornerRadius = LookViews.dimension(context, R.attr.actionButtonRounding, 0f)
+	}
+
+	private fun View.allViews(): Sequence<View> = when (this) {
+		is ViewGroup -> sequenceOf<View>(this) + children.flatMap { it.allViews() }
+		else -> sequenceOf(this)
 	}
 
 	private const val DISABLED_AMOUNT = 0.4f

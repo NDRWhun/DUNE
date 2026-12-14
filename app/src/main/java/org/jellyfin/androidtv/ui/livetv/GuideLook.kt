@@ -1,7 +1,6 @@
 package org.jellyfin.androidtv.ui.livetv
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -11,9 +10,7 @@ import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.ImageButton
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils
@@ -163,33 +160,11 @@ object GuideLook {
 	}
 
 	/**
-	 * A popup of the guide (program_detail_popup, new_program_record_popup): a dialog panel of the look, the title
-	 * in its title font, text, buttons, choices and check boxes of the look.
+	 * A popup of the guide (program_detail_popup, new_program_record_popup): see [LookWidgets.stylePopup]; the
+	 * recording line keeps its red.
 	 */
 	@JvmStatic
-	fun stylePopup(root: ViewGroup) {
-		val context = root.context
-		root.background = GradientDrawable().apply {
-			setColor(LookViews.color(context, R.attr.dialogBackground, Color.BLACK))
-			cornerRadius = LookViews.dimension(context, R.attr.dialogRounding, 0f)
-			setStroke(1.dp(context), LookViews.color(context, R.attr.dialogBorderColor, Color.TRANSPARENT))
-		}
-		root.findViewById<TextView>(R.id.title)?.let { LookWidgets.styleTitle(it, 24f) }
-		val accent = LookViews.color(context, R.attr.accentColor, Color.WHITE)
-		root.allViews().forEach { view ->
-			when {
-				view.id == R.id.title -> Unit
-				view.id == R.id.recordLine -> LookViews.applyBodyFont(view as TextView)
-				view is CheckBox -> {
-					LookWidgets.styleText(view, secondary = false)
-					view.buttonTintList = ColorStateList.valueOf(accent)
-				}
-				view is Button -> LookWidgets.styleButton(view)
-				view is Spinner -> view.background = LookWidgets.actionButtonBackground(context)
-				view is TextView -> LookWidgets.styleText(view, secondary = view.id != R.id.summary)
-			}
-		}
-	}
+	fun stylePopup(root: ViewGroup) = LookWidgets.stylePopup(root, keep = setOf(R.id.recordLine))
 
 	/**
 	 * The line "on channel, date (in ...)" of a popup: the channel in the look's accent colour.
@@ -240,8 +215,4 @@ object GuideLook {
 		if (favorite) button.imageTintList = null
 	}
 
-	private fun View.allViews(): Sequence<View> = when (this) {
-		is ViewGroup -> sequenceOf<View>(this) + children.flatMap { it.allViews() }
-		else -> sequenceOf(this)
-	}
 }
