@@ -662,7 +662,7 @@
     <string name="nocturne_original_series">Serial oryginalny</string>
     <string name="nocturne_movie">Film</string>
     <string name="pref_home_style">Styl ekranu głównego</string>
-    <string name="pref_home_style_classic">Klasyczny</string>
+    <string name="pref_home_style_classic">Klasyczny (starszy)</string>
     <string name="home_looks_top_movies">Top 10 filmów na twoim serwerze</string>
     <string name="home_looks_top_shows">Top 10 seriali na twoim serwerze</string>
     <string name="home_looks_recommended">Polecane dla ciebie</string>

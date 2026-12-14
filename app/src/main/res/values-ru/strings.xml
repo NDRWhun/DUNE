@@ -714,7 +714,7 @@
     <string name="nocturne_original_series">Оригинальный сериал</string>
     <string name="nocturne_movie">Фильм</string>
     <string name="pref_home_style">Стиль главной</string>
-    <string name="pref_home_style_classic">Классический</string>
+    <string name="pref_home_style_classic">Классический (устаревший)</string>
     <string name="home_looks_top_movies">Топ-10 фильмов на вашем сервере</string>
     <string name="home_looks_top_shows">Топ-10 сериалов на вашем сервере</string>
     <string name="home_looks_recommended">Рекомендуем вам</string>

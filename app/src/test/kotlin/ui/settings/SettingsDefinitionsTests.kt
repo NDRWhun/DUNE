@@ -303,7 +303,7 @@ class SettingsDefinitionsTests : FunSpec({
 		fixture.page(SettingsCategory.ADVANCED, signedIn(tv = false)).has(SystemPreferences.disableUiModeWarning) shouldBe true
 	}
 
-	test("The look sets its theme, and Classic puts back the default theme") {
+	test("The look sets its theme, and Classic puts back its own default theme") {
 		val fixture = SettingsFixture()
 		val home = fixture.page(SettingsCategory.HOME)
 		val look = home.itemFor(UserPreferences.homeStyle).shouldBeInstanceOf<SettingItem.Choice>()
@@ -316,7 +316,7 @@ class SettingsDefinitionsTests : FunSpec({
 
 		pick(HomeStyle.CLASSIC) shouldBe SettingOutcome.Done
 		fixture.user[UserPreferences.homeStyle] shouldBe HomeStyle.CLASSIC
-		fixture.user[UserPreferences.appTheme] shouldBe UserPreferences.appTheme.defaultValue
+		fixture.user[UserPreferences.appTheme] shouldBe AppTheme.LEGACY_DEFAULT
 	}
 
 	test("Classic keeps a theme that isn't one of a look") {

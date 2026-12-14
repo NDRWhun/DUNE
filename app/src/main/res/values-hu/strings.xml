@@ -573,7 +573,7 @@
     <string name="pref_report_device_profile_title">Lejátszási képességek jelentése a szervernek</string>
     <string name="pref_report_device_profile_summary">Hibakeresési dokumentum feltöltése a Jellyfin szerverre a lejátszási képességekről</string>
     <string name="pref_home_style">Kezdőképernyő stílusa</string>
-    <string name="pref_home_style_classic">Klasszikus</string>
+    <string name="pref_home_style_classic">Klasszikus (régi)</string>
     <string name="home_looks_top_movies">Top 10 film a szervereden</string>
     <string name="home_looks_top_shows">Top 10 sorozat a szervereden</string>
     <string name="home_looks_recommended">Neked ajánljuk</string>

@@ -119,7 +119,7 @@ private val NEXT_UP_DAYS = listOf(0, 7, 14, 30, 60, 90, 180, 365)
 
 /**
  * The look of the home screen. It also sets the theme of the other screens: Ember, Lumina and Nocturne each have
- * one. Classic keeps a theme that isn't one of theirs, and otherwise goes back to the default theme.
+ * one. The legacy Classic keeps a theme that isn't one of theirs, and otherwise goes back to its own default theme.
  */
 internal fun SettingsStores.lookBinding() = SettingBinding(
 	keys = setOf(UserPreferences.homeStyle.key, UserPreferences.appTheme.key),
@@ -129,7 +129,7 @@ internal fun SettingsStores.lookBinding() = SettingBinding(
 		val theme = AppTheme.entries.firstOrNull { it.homeStyle == style }
 		when {
 			theme != null -> user[UserPreferences.appTheme] = theme
-			user[UserPreferences.appTheme].homeStyle != null -> user[UserPreferences.appTheme] = UserPreferences.appTheme.defaultValue
+			user[UserPreferences.appTheme].homeStyle != null -> user[UserPreferences.appTheme] = AppTheme.LEGACY_DEFAULT
 		}
 	},
 )

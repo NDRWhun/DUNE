@@ -57,14 +57,16 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 */
 		var imageQuality = stringPreference("image_quality", "normal")
 		/**
-		 * Select the app theme
+		 * Select the app theme. New installs start with the theme of the Lumina look; installs from before the looks
+		 * keep [AppTheme.LEGACY_DEFAULT] (see the migration to version 9).
 		 */
-		var appTheme = enumPreference("app_theme", AppTheme.MUTED_PURPLE)
+		var appTheme = enumPreference("app_theme", AppTheme.LUMINA)
 
 		/**
-		 * Select the look of the home screen
+		 * Select the look of the home screen. New installs start with Lumina; installs from before the looks keep
+		 * the legacy [HomeStyle.CLASSIC] (see the migration to version 9).
 		 */
-		var homeStyle = enumPreference("home_style", HomeStyle.CLASSIC)
+		var homeStyle = enumPreference("home_style", HomeStyle.LUMINA)
 
 		/**
 		 * Play a short muted clip of the title that focus rests on, in the Ember, Lumina and Nocturne home styles
@@ -444,6 +446,13 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 				// Set subtitle text stroke color to black if it was enabled in a previous version
 				val subtitleStrokeSize = it.getInt("subtitles_stroke_size", 0)
 				putLong("subtitles_text_stroke_color", if (subtitleStrokeSize > 0) 0XFF000000L else 0X00FFFFFFL)
+			}
+
+			// DUNE: Lumina became the default look
+			migration(toVersion = 9) {
+				// Installs that never chose a look or a theme keep what they had: the Classic look and its theme
+				if (!it.contains(homeStyle.key)) putString(homeStyle.key, HomeStyle.CLASSIC.name)
+				if (!it.contains(appTheme.key)) putString(appTheme.key, AppTheme.LEGACY_DEFAULT.name)
 			}
 		}
 	}

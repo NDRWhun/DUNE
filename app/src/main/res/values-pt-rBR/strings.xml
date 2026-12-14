@@ -658,7 +658,7 @@
     <string name="nocturne_original_series">Série original</string>
     <string name="nocturne_movie">Filme</string>
     <string name="pref_home_style">Estilo do início</string>
-    <string name="pref_home_style_classic">Clássico</string>
+    <string name="pref_home_style_classic">Clássico (antigo)</string>
     <string name="home_looks_top_movies">Top 10 filmes no seu servidor</string>
     <string name="home_looks_top_shows">Top 10 séries no seu servidor</string>
     <string name="home_looks_recommended">Recomendados para você</string>

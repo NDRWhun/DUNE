@@ -71,7 +71,7 @@ class LookSettingsActivity : FragmentActivity() {
 		val look = intent.getStringExtra(EXTRA_LOOK)
 			?.let { name -> HomeStyle.entries.firstOrNull { it.name == name } }
 			?.takeIf { it != HomeStyle.CLASSIC }
-			?: HomeStyle.EMBER
+			?: HomeStyle.LUMINA
 		viewModel.start(look)
 
 		val imageSource = CoilLookImageSource(applicationContext, api, imageLoader)

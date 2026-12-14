@@ -721,7 +721,7 @@
     <string name="nocturne_original_series">Originele serie</string>
     <string name="nocturne_movie">Film</string>
     <string name="pref_home_style">Stijl startpagina</string>
-    <string name="pref_home_style_classic">Klassiek</string>
+    <string name="pref_home_style_classic">Klassiek (oud)</string>
     <string name="home_looks_top_movies">Top 10 films op je server</string>
     <string name="home_looks_top_shows">Top 10 series op je server</string>
     <string name="home_looks_recommended">Aanbevolen voor jou</string>

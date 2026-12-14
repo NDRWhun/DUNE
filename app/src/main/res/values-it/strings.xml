@@ -769,7 +769,7 @@
     <string name="nocturne_original_series">Serie originali</string>
     <string name="nocturne_movie">Film</string>
     <string name="pref_home_style">Stile della Home</string>
-    <string name="pref_home_style_classic">Classico</string>
+    <string name="pref_home_style_classic">Classico (vecchio)</string>
     <string name="home_looks_top_movies">Top 10 film sul tuo server</string>
     <string name="home_looks_top_shows">Top 10 serie sul tuo server</string>
     <string name="home_looks_recommended">Consigliati per te</string>
