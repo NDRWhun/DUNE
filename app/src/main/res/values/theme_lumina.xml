@@ -169,6 +169,7 @@
         <item name="cardImageRounding">6dp</item>
         <item name="cardFocusScale">1.06</item>
         <item name="cardFocusBorderWidth">3dp</item>
+        <item name="cardFocusBorderGap">0dp</item>
         <item name="cardFocusBar">false</item>
         <item name="lookStyle">lumina</item>
         <item name="actionButtonBackground">@color/lumina_button</item>

@@ -88,6 +88,7 @@
         <item name="cardImageRounding">0dp</item>
         <item name="cardFocusScale">1.0</item>
         <item name="cardFocusBorderWidth">0dp</item>
+        <item name="cardFocusBorderGap">0dp</item>
         <item name="cardFocusBar">false</item>
         <item name="lookStyle">classic</item>
         <item name="actionButtonBackground">#1FFFFFFF</item>

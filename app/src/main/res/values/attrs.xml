@@ -123,6 +123,9 @@
         <!-- The outline of the picture of the card with focus, in focusBorderColor; 0dp for none. Only for the
              looks (cardTitleMode always or focused): the classic cards keep drawable/card_focused_border. -->
         <attr name="cardFocusBorderWidth" format="dimension" />
+        <!-- The space between the picture and its focus outline. The outline is drawn around the picture, never
+             over it, and the card keeps room for it. -->
+        <attr name="cardFocusBorderGap" format="dimension" />
         <!-- Whether a bar in accentColor shows under the card with focus -->
         <attr name="cardFocusBar" format="boolean" />
         <!-- The look of the theme, for the Compose parts of the old screens (LookViews.look) -->

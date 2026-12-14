@@ -3,7 +3,12 @@ package org.jellyfin.androidtv.ui.card;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.animation.ValueAnimator;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -55,8 +60,14 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
     private int titleMode = LookViews.CARD_TITLE_CLASSIC;
     private boolean focusBar = false;
     private float imageRounding = 0f;
+    // The focus outline of a look, drawn by the card around its picture (see dispatchDraw)
+    private float ringWidth = 0f;
+    private float ringGap = 0f;
+    private float ringProgress = 0f;
     @Nullable
-    private Drawable lookFocusBorder = null;
+    private ValueAnimator ringAnimator = null;
+    private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF ringRect = new RectF();
 
     @Override
     protected void onFinishInflate() {
@@ -200,11 +211,18 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
 
         float borderWidth = LookViews.dimension(context, R.attr.cardFocusBorderWidth, 0f);
         if (borderWidth > 0f) {
-            GradientDrawable border = new GradientDrawable();
-            border.setColor(0);
-            border.setStroke(Math.round(borderWidth), LookViews.color(context, R.attr.focusBorderColor, 0xFFFFFFFF));
-            border.setCornerRadius(imageRounding);
-            lookFocusBorder = border;
+            // The outline goes around the picture instead of over it, where the rounded corners of the picture
+            // would cut it. The picture keeps a margin for it, so it fits inside the card.
+            ringWidth = borderWidth;
+            ringGap = LookViews.dimension(context, R.attr.cardFocusBorderGap, 0f);
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setStrokeWidth(ringWidth);
+            ringPaint.setColor(LookViews.color(context, R.attr.focusBorderColor, 0xFFFFFFFF));
+            int space = (int) Math.ceil(ringGap + ringWidth);
+            ViewGroup.MarginLayoutParams imageParams = (ViewGroup.MarginLayoutParams) binding.mainImage.getLayoutParams();
+            imageParams.setMargins(space, space, space, space);
+            binding.mainImage.setLayoutParams(imageParams);
+            setWillNotDraw(false);
         }
 
         if (focusBar) {
@@ -225,13 +243,66 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
         if (titleMode == LookViews.CARD_TITLE_CLASSIC) {
             return ContextCompat.getDrawable(getContext(), R.drawable.card_focused_border);
         }
-        return lookFocusBorder;
+        // The looks draw their outline themselves, around the picture (dispatchDraw)
+        return null;
+    }
+
+    /**
+     * Fades the outline of a look in or out.
+     */
+    private void animateRing(boolean focused) {
+        if (ringWidth <= 0f) return;
+        float target = focused ? 1f : 0f;
+        if (ringAnimator != null) ringAnimator.cancel();
+        if (!isAttachedToWindow()) {
+            ringProgress = target;
+            invalidate();
+            return;
+        }
+        ringAnimator = ValueAnimator.ofFloat(ringProgress, target);
+        ringAnimator.setDuration(150);
+        ringAnimator.addUpdateListener(animation -> {
+            ringProgress = (float) animation.getAnimatedValue();
+            invalidate();
+        });
+        ringAnimator.start();
+    }
+
+    @Override
+    protected void dispatchDraw(@NonNull Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (ringWidth <= 0f || ringProgress <= 0f) return;
+
+        // Where the picture is in this card
+        float left = binding.mainImage.getLeft();
+        float top = binding.mainImage.getTop();
+        ViewParent parent = binding.mainImage.getParent();
+        while (parent instanceof View && parent != this) {
+            View view = (View) parent;
+            left += view.getLeft();
+            top += view.getTop();
+            parent = view.getParent();
+        }
+
+        float offset = ringGap + ringWidth / 2f;
+        ringRect.set(
+            left - offset,
+            top - offset,
+            left + binding.mainImage.getWidth() + offset,
+            top + binding.mainImage.getHeight() + offset
+        );
+        float radius = imageRounding > 0f ? imageRounding + offset : 0f;
+        int color = ringPaint.getColor();
+        ringPaint.setAlpha(Math.round(Color.alpha(color) * ringProgress));
+        canvas.drawRoundRect(ringRect, radius, radius, ringPaint);
+        ringPaint.setColor(color);
     }
 
     /**
      * Shows the title of a look that only shows it under the card with focus, and the bar of a look that has one.
      */
     private void updateLookFocus(boolean focused) {
+        animateRing(focused);
         if (titleMode == LookViews.CARD_TITLE_FOCUSED) {
             int visibility = focused ? VISIBLE : INVISIBLE;
             binding.title.setVisibility(visibility);

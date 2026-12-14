@@ -167,6 +167,7 @@
         <item name="cardImageRounding">6dp</item>
         <item name="cardFocusScale">1.05</item>
         <item name="cardFocusBorderWidth">2dp</item>
+        <item name="cardFocusBorderGap">3dp</item>
         <item name="cardFocusBar">false</item>
         <item name="lookStyle">ember</item>
         <item name="actionButtonBackground">@color/ember_button</item>

@@ -168,6 +168,7 @@
         <item name="cardImageRounding">2dp</item>
         <item name="cardFocusScale">1.05</item>
         <item name="cardFocusBorderWidth">0dp</item>
+        <item name="cardFocusBorderGap">0dp</item>
         <item name="cardFocusBar">true</item>
         <item name="lookStyle">nocturne</item>
         <item name="actionButtonBackground">@color/nocturne_button</item>
