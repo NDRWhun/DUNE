@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.AttrRes
+import androidx.core.graphics.ColorUtils
 import androidx.core.widget.TextViewCompat
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.util.dp
@@ -60,7 +61,8 @@ object LookWidgets {
 				intArrayOf(),
 			),
 			intArrayOf(
-				normal and 0x00FFFFFF or (DISABLED_ALPHA shl 24),
+				// Opaque: a tint with alpha doesn't dim every icon drawable the same way
+				ColorUtils.blendARGB(Color.BLACK, normal, DISABLED_AMOUNT),
 				LookViews.color(context, R.attr.actionButtonFocusedTextColor, Color.BLACK),
 				LookViews.color(context, R.attr.accentColor, Color.WHITE),
 				normal,
@@ -94,6 +96,29 @@ object LookWidgets {
 	@JvmStatic
 	fun styleIcon(icon: ImageView) {
 		icon.imageTintList = actionButtonContent(icon.context)
+	}
+
+	/**
+	 * A round icon button (the controls of the music player, the buttons of a popup): nothing until it has focus,
+	 * then the focus fill and outline of the look's action buttons; the icon in [actionButtonContent].
+	 */
+	@JvmStatic
+	fun styleIconButton(button: ImageView) {
+		val context = button.context
+		val border = LookViews.dimension(context, R.attr.actionButtonFocusedBorderWidth, 0f)
+		val focused = GradientDrawable().apply {
+			shape = GradientDrawable.OVAL
+			setColor(LookViews.color(context, R.attr.actionButtonFocusedBackground, Color.WHITE))
+			if (border > 0f) setStroke(border.toInt(), LookViews.color(context, R.attr.actionButtonFocusedBorderColor, Color.WHITE))
+		}
+		button.background = StateListDrawable().apply {
+			setEnterFadeDuration(context.resources.getInteger(R.integer.button_fade_duration))
+			setExitFadeDuration(context.resources.getInteger(R.integer.button_fade_duration))
+			addState(intArrayOf(android.R.attr.state_focused), focused)
+			addState(intArrayOf(), GradientDrawable().apply { setColor(Color.TRANSPARENT) })
+		}
+		button.foreground = null
+		styleIcon(button)
 	}
 
 	/**
@@ -143,5 +168,5 @@ object LookWidgets {
 		LookViews.applyBodyFont(text)
 	}
 
-	private const val DISABLED_ALPHA = 0x66
+	private const val DISABLED_AMOUNT = 0.4f
 }

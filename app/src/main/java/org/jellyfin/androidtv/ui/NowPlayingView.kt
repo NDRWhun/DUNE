@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,8 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.ButtonBase
@@ -65,6 +68,13 @@ fun NowPlayingComposable(
 
 	LaunchedEffect(item == null) { onFocusableChange(item != null) }
 
+	// The progress in the progress colour of the look's theme, white in the legacy Classic look
+	val context = LocalContext.current
+	val look = JellyfinTheme.look
+	val progressColor = remember(look) {
+		if (look == HomeStyle.CLASSIC) Color.White else Color(LookViews.color(context, R.attr.progressPrimary, android.graphics.Color.WHITE))
+	}
+
 	Box(modifier = Modifier.fillMaxSize()) {
 		AnimatedContent(
 			targetState = item,
@@ -84,9 +94,9 @@ fun NowPlayingComposable(
 							.height(1.dp)
 							.drawWithContent {
 								// Background
-								drawRect(Color.White, alpha = 0.4f)
+								drawRect(progressColor, alpha = 0.4f)
 								// Foreground
-								drawRect(Color.White, size = size.copy(width = progress * size.width))
+								drawRect(progressColor, size = size.copy(width = progress * size.width))
 							}
 					)
 
