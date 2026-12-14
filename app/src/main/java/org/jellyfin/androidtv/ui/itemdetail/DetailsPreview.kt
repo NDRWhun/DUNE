@@ -13,8 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
@@ -30,6 +28,7 @@ import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.background.BackdropFade
 import org.jellyfin.androidtv.ui.home.looks.preview.ApiLookPreviewSource
 import org.jellyfin.androidtv.ui.home.looks.preview.ExoLookPreviewPlayer
 import org.jellyfin.androidtv.ui.home.looks.preview.LocalLookPreviews
@@ -154,14 +153,12 @@ private fun DetailsPreviewContent(
 						drawContent()
 						// The same faded left and bottom edges as the backdrop. More is less here, like there
 						if (fading > 0) {
-							val horizontalFade = ((1.7f - fading) * 62f).dp.toPx()
-							val verticalFade = ((1.5f - fading) * 320f).dp.toPx()
 							drawRect(
-								brush = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = horizontalFade),
+								brush = BackdropFade.leftEdge(BackdropFade.horizontalSize(fading).dp.toPx()),
 								blendMode = BlendMode.DstIn,
 							)
 							drawRect(
-								brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), endY = verticalFade),
+								brush = BackdropFade.bottomEdge(BackdropFade.verticalSize(fading).dp.toPx()),
 								blendMode = BlendMode.DstIn,
 							)
 						}

@@ -344,23 +344,12 @@ fun AppBackground() {
 											.drawWithContent {
 												drawContent()
 												if (backdropFadingIntensity > 0) { // More is less & less is more here
-													val horizontalFadeSize = (1.7f - backdropFadingIntensity) * 62f
-													val verticalFadeSize = (1.5f - backdropFadingIntensity) * 320f
-
 													drawRect(
-														brush = Brush.horizontalGradient(
-															colors = listOf(Color.Transparent, Color.Black),
-															startX = 0f,
-															endX = horizontalFadeSize.dp.toPx(),
-														),
+														brush = BackdropFade.leftEdge(BackdropFade.horizontalSize(backdropFadingIntensity).dp.toPx()),
 														blendMode = BlendMode.DstIn,
 													)
 													drawRect(
-														brush = Brush.verticalGradient(
-															colors = listOf(Color.Black, Color.Transparent),
-															startY = 0f,
-															endY = verticalFadeSize.dp.toPx(),
-														),
+														brush = BackdropFade.bottomEdge(BackdropFade.verticalSize(backdropFadingIntensity).dp.toPx()),
 														blendMode = BlendMode.DstIn,
 													)
 												}

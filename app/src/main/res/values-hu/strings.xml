@@ -63,6 +63,7 @@
     <string name="lbl_cancel_recording">Felvétel megszakítása</string>
     <string name="lbl_cancel">Mégse</string>
     <string name="lbl_play">Lejátszás</string>
+    <string name="lbl_play_external">Lejátszás külső lejátszóval</string>
     <string name="lbl_play_all">Összes lejátszása</string>
     <string name="lbl_other">Egyéb</string>
     <string name="lbl_tv_series">Sorozatok</string>
