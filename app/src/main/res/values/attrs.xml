@@ -99,6 +99,32 @@
         <attr name="dialogButtonAllCaps" format="boolean" />
         <!-- The text of popup and context menus, on popupMenuBackground -->
         <attr name="popupMenuTextColor" format="reference|color" />
+        <!-- The fonts of a look for the old screens, @null for the system font (the legacy Classic look). They are
+             downloadable fonts, set by LookViews once they are loaded. Titles: row titles, card titles, headers. -->
+        <attr name="lookTitleFont" format="reference" />
+        <attr name="lookBodyFont" format="reference" />
+        <!-- The cards of rows and grids (LegacyImageCardView) -->
+        <!-- How a card shows its title: classic as it always did, always under the picture in the look's font,
+             or only under the card with focus (the others show just their picture) -->
+        <attr name="cardTitleMode" format="enum">
+            <enum name="classic" value="0" />
+            <enum name="always" value="1" />
+            <enum name="focused" value="2" />
+        </attr>
+        <attr name="cardTitleTextSize" format="dimension" />
+        <!-- The line under the title of a card and its rating, see cardSubtitleTextColor for the details view -->
+        <attr name="cardContentTextColor" format="reference|color" />
+        <!-- The heart of a favourite -->
+        <attr name="cardFavoriteColor" format="reference|color" />
+        <!-- The corners of the picture of a card -->
+        <attr name="cardImageRounding" format="dimension" />
+        <!-- How much a card grows when it has focus -->
+        <attr name="cardFocusScale" format="float" />
+        <!-- The outline of the picture of the card with focus, in focusBorderColor; 0dp for none. Only for the
+             looks (cardTitleMode always or focused): the classic cards keep drawable/card_focused_border. -->
+        <attr name="cardFocusBorderWidth" format="dimension" />
+        <!-- Whether a bar in accentColor shows under the card with focus -->
+        <attr name="cardFocusBar" format="boolean" />
     </declare-styleable>
     <declare-styleable name="StrokeTextView">
         <attr name="strokeWidth" format="float" />

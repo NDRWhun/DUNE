@@ -3,15 +3,19 @@ package org.jellyfin.androidtv.ui.card;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,6 +25,7 @@ import androidx.leanback.widget.BaseCardView;
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.databinding.ViewCardLegacyImageBinding;
 import org.jellyfin.androidtv.ui.AsyncImageView;
+import org.jellyfin.androidtv.ui.base.LookViews;
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.util.ContextExtensionsKt;
@@ -44,6 +49,14 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
 
     private float defaultScale = 1.0f;
     private float focusScale = 1.0f;
+
+    // How the look of the theme shows the card (attrs.xml, cardTitleMode and on). The legacy Classic look keeps
+    // the card as it always was.
+    private int titleMode = LookViews.CARD_TITLE_CLASSIC;
+    private boolean focusBar = false;
+    private float imageRounding = 0f;
+    @Nullable
+    private Drawable lookFocusBorder = null;
 
     @Override
     protected void onFinishInflate() {
@@ -115,6 +128,8 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
             setCardType(CARD_TYPE_MAIN_ONLY);
         }
 
+        applyLookStyle(context);
+
         // "hack" to trigger KeyProcessor to open the menu for this item on long press
         setOnLongClickListener(v -> {
             Activity activity = ContextExtensionsKt.getActivity(getContext());
@@ -142,6 +157,92 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
         });
     }
 
+    /**
+     * Gives the card the shape, fonts, title placement and focus of the look of the theme. Nothing changes in the
+     * legacy Classic look.
+     */
+    private void applyLookStyle(Context context) {
+        titleMode = LookViews.cardTitleMode(context);
+        if (titleMode == LookViews.CARD_TITLE_CLASSIC) return;
+
+        focusScale = LookViews.getFloat(context, R.attr.cardFocusScale, 1.0f);
+        focusBar = LookViews.getBoolean(context, R.attr.cardFocusBar, false);
+        imageRounding = LookViews.dimension(context, R.attr.cardImageRounding, 0f);
+
+        // Clean text in the font of the look, without the shadow of the classic cards
+        for (TextView text : new TextView[]{binding.title, binding.contentText, binding.badgeText, binding.overlayText, binding.overlayCount}) {
+            text.setShadowLayer(0f, 0f, 0f, 0);
+        }
+        LookViews.applyTitleFont(binding.title);
+        LookViews.applyTitleFont(binding.overlayText);
+        LookViews.applyBodyFont(binding.contentText);
+        LookViews.applyBodyFont(binding.badgeText);
+        LookViews.applyBodyFont(binding.overlayCount);
+        binding.unwatchedCount.setTextColor(LookViews.color(context, R.attr.primaryTextColor, 0xFFFFFFFF));
+        LookViews.applyTitleFont(binding.unwatchedCount);
+
+        if (imageRounding > 0f) {
+            final float radius = imageRounding;
+            binding.mainImage.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                }
+            });
+            binding.mainImage.setClipToOutline(true);
+
+            // The name strip over the bottom of the picture follows its corners
+            GradientDrawable strip = new GradientDrawable();
+            strip.setColor(LookViews.color(context, R.attr.cardFooterBackground, 0xFF1A1A1A));
+            strip.setCornerRadii(new float[]{0f, 0f, 0f, 0f, radius, radius, radius, radius});
+            binding.nameOverlay.setBackground(strip);
+        }
+
+        float borderWidth = LookViews.dimension(context, R.attr.cardFocusBorderWidth, 0f);
+        if (borderWidth > 0f) {
+            GradientDrawable border = new GradientDrawable();
+            border.setColor(0);
+            border.setStroke(Math.round(borderWidth), LookViews.color(context, R.attr.focusBorderColor, 0xFFFFFFFF));
+            border.setCornerRadius(imageRounding);
+            lookFocusBorder = border;
+        }
+
+        if (focusBar) {
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) binding.title.getLayoutParams();
+            params.topMargin = Utils.convertDpToPixel(context, 5);
+            binding.title.setLayoutParams(params);
+            binding.focusBar.setVisibility(INVISIBLE);
+        }
+
+        updateLookFocus(false);
+    }
+
+    /**
+     * The outline the picture of the card shows while the card has focus, or null for none.
+     */
+    @Nullable
+    public Drawable getFocusBorder() {
+        if (titleMode == LookViews.CARD_TITLE_CLASSIC) {
+            return ContextCompat.getDrawable(getContext(), R.drawable.card_focused_border);
+        }
+        return lookFocusBorder;
+    }
+
+    /**
+     * Shows the title of a look that only shows it under the card with focus, and the bar of a look that has one.
+     */
+    private void updateLookFocus(boolean focused) {
+        if (titleMode == LookViews.CARD_TITLE_FOCUSED) {
+            int visibility = focused ? VISIBLE : INVISIBLE;
+            binding.title.setVisibility(visibility);
+            binding.contentText.setVisibility(visibility);
+            binding.badgeLayout.setVisibility(visibility);
+        }
+        if (focusBar) {
+            binding.focusBar.setVisibility(focused ? VISIBLE : INVISIBLE);
+        }
+    }
+
     private boolean isFocusedState = false;
 
     @SuppressLint({"NewApi", "WrongConstant"})
@@ -156,9 +257,11 @@ public class LegacyImageCardView extends BaseCardView implements androidx.lifecy
         if (isFocusedState == shouldShowBorder) return;
         isFocusedState = shouldShowBorder;
 
+        updateLookFocus(shouldShowBorder);
+
         if (shouldShowBorder) {
             // Apply border to the main image view with proper insets
-            Drawable border = ContextCompat.getDrawable(getContext(), R.drawable.card_focused_border);
+            Drawable border = getFocusBorder();
             int padding = (int) getContext().getResources().getDimension(R.dimen.card_border_padding);
 
             // Set the border as the foreground of the main image

@@ -79,6 +79,16 @@
         <item name="dialogButtonSpacing">0dp</item>
         <item name="dialogButtonAllCaps">true</item>
         <item name="popupMenuTextColor">?android:attr/textColorPrimary</item>
+        <item name="lookTitleFont">@null</item>
+        <item name="lookBodyFont">@null</item>
+        <item name="cardTitleMode">classic</item>
+        <item name="cardTitleTextSize">@dimen/lb_basic_card_title_text_size</item>
+        <item name="cardContentTextColor">@color/lb_basic_card_title_text_color</item>
+        <item name="cardFavoriteColor">#CC3333</item>
+        <item name="cardImageRounding">0dp</item>
+        <item name="cardFocusScale">1.0</item>
+        <item name="cardFocusBorderWidth">0dp</item>
+        <item name="cardFocusBar">false</item>
 
         <!-- Media Folders Buttons -->
         <item name="mediaFolderButtonBackground">@color/transparent</item>

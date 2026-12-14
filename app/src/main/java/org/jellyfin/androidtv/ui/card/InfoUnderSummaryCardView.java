@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.BaseCardView;
 
 import org.jellyfin.androidtv.R;
+import org.jellyfin.androidtv.ui.base.LookViews;
 import org.jellyfin.androidtv.ui.AsyncImageView;
 import org.jellyfin.androidtv.util.ContextExtensionsKt;
 import org.jellyfin.androidtv.util.Utils;
@@ -68,6 +69,12 @@ public class InfoUnderSummaryCardView extends BaseCardView implements androidx.l
 
         nf.setMinimumFractionDigits(1);
         nf.setMaximumFractionDigits(1);
+
+        // The fonts of the look (none in the legacy Classic look)
+        LookViews.applyTitleFont(title);
+        for (TextView text : new TextView[]{summary, communityRating, criticRating, year, duration}) {
+            LookViews.applyBodyFont(text);
+        }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             android.animation.StateListAnimator stateListAnimator = new android.animation.StateListAnimator();

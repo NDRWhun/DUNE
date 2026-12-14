@@ -156,6 +156,16 @@
         <item name="dialogButtonSpacing">8dp</item>
         <item name="dialogButtonAllCaps">false</item>
         <item name="popupMenuTextColor">@color/ember_text_primary</item>
+        <item name="lookTitleFont">@font/inter_medium</item>
+        <item name="lookBodyFont">@font/inter_regular</item>
+        <item name="cardTitleMode">focused</item>
+        <item name="cardTitleTextSize">13sp</item>
+        <item name="cardContentTextColor">@color/ember_text_secondary</item>
+        <item name="cardFavoriteColor">@color/ember_accent</item>
+        <item name="cardImageRounding">6dp</item>
+        <item name="cardFocusScale">1.05</item>
+        <item name="cardFocusBorderWidth">2dp</item>
+        <item name="cardFocusBar">false</item>
 
         <!-- Popup and context menus: items in the look's menu text colour -->
         <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>

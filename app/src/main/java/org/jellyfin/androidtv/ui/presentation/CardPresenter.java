@@ -811,10 +811,10 @@ public class CardPresenter extends Presenter {
             View mainImage = v.findViewById(R.id.main_image);
             if (mainImage != null) {
                 if (hasFocus) {
-                    Drawable border = ContextCompat.getDrawable(
-                        v.getContext(),
-                        R.drawable.card_focused_border
-                    );
+                    // The outline of the look (none in some looks), or the classic one
+                    Drawable border = v instanceof LegacyImageCardView
+                        ? ((LegacyImageCardView) v).getFocusBorder()
+                        : ContextCompat.getDrawable(v.getContext(), R.drawable.card_focused_border);
                     if (border != null) { // Null check for safety
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
                             mainImage.setForeground(border);

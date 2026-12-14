@@ -159,6 +159,16 @@
         <item name="dialogButtonSpacing">8dp</item>
         <item name="dialogButtonAllCaps">false</item>
         <item name="popupMenuTextColor">@color/lumina_text_primary</item>
+        <item name="lookTitleFont">@font/nunito_sans_bold</item>
+        <item name="lookBodyFont">@font/nunito_sans_regular</item>
+        <item name="cardTitleMode">always</item>
+        <item name="cardTitleTextSize">14sp</item>
+        <item name="cardContentTextColor">@color/lumina_text_secondary</item>
+        <item name="cardFavoriteColor">@color/lumina_text_primary</item>
+        <item name="cardImageRounding">6dp</item>
+        <item name="cardFocusScale">1.06</item>
+        <item name="cardFocusBorderWidth">3dp</item>
+        <item name="cardFocusBar">false</item>
 
         <!-- Popup and context menus: items in the look's menu text colour -->
         <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>
