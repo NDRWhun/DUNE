@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.browsing;
 
 import static org.koin.java.KoinJavaComponent.inject;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.DisplayMetrics;
@@ -52,6 +53,7 @@ import org.jellyfin.androidtv.databinding.PopupEmptyBinding;
 import org.jellyfin.androidtv.preference.LibraryPreferences;
 import org.jellyfin.androidtv.preference.PreferencesRepository;
 import org.jellyfin.androidtv.ui.AlphaPickerView;
+import org.jellyfin.androidtv.ui.base.LookViews;
 import org.jellyfin.androidtv.ui.VerticalAlphaPickerView;
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher;
@@ -290,6 +292,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         loadGrid();
         addTools();
         setupAlphabetSidebar();
+        if (LookViews.isLook(requireContext())) BrowseGridLook.styleHeader(binding.getRoot());
     }
 
     private void throttleScrollSpeed(View view) {
@@ -915,15 +918,23 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     }
 
     private ImageButton createToolbarButton(int iconRes, String contentDesc, String label, int size, View.OnClickListener clickListener) {
-        LinearLayout buttonContainer = new LinearLayout(requireContext());
+        return createToolbarButton(binding.toolBar, iconRes, contentDesc, label, size, clickListener);
+    }
+
+    /**
+     * Adds a button with an icon and a label to [toolBar], in the style of the look of the theme.
+     */
+    static ImageButton createToolbarButton(LinearLayout toolBar, int iconRes, String contentDesc, String label, int size, View.OnClickListener clickListener) {
+        Context context = toolBar.getContext();
+        LinearLayout buttonContainer = new LinearLayout(context);
         buttonContainer.setOrientation(LinearLayout.HORIZONTAL);
         buttonContainer.setGravity(Gravity.CENTER_VERTICAL);
         buttonContainer.setPadding(8, 4, 8, 4);
         LinearLayout.LayoutParams containerParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4, getResources().getDisplayMetrics());
+        int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4, context.getResources().getDisplayMetrics());
         containerParams.setMargins(0, 0, margin, 0);
         buttonContainer.setLayoutParams(containerParams);
-        ImageButton button = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
+        ImageButton button = new ImageButton(context, null, 0, R.style.Button_Icon);
         button.setImageResource(iconRes);
         button.setMaxHeight(size - 4);
         button.setAdjustViewBounds(true);
@@ -931,10 +942,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         button.setOnClickListener(clickListener);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(size - 4, size - 4);
         button.setLayoutParams(buttonParams);
-        TextView textView = new TextView(requireContext());
+        TextView textView = new TextView(context);
         textView.setText(label);
         textView.setTextSize(12);
-        textView.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
+        textView.setTextColor(ContextCompat.getColor(context, android.R.color.white));
         textView.setGravity(Gravity.CENTER_VERTICAL);
         textView.setPadding(2, 0, 2, 0);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -944,9 +955,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         buttonContainer.setFocusableInTouchMode(true);
         buttonContainer.setBackgroundResource(R.drawable.jellyfin_button_minimal);
         buttonContainer.setOnClickListener(clickListener);
+        if (LookViews.isLook(context)) BrowseGridLook.styleToolbarButton(buttonContainer, button, textView);
         buttonContainer.addView(button);
         buttonContainer.addView(textView);
-        binding.toolBar.addView(buttonContainer);
+        toolBar.addView(buttonContainer);
         return button;
     }
 

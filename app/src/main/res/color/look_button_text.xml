@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The text and icon of a plain button of a look (drawable/look_button_focus). Selected: the label or icon of a
+     button with focus. Activated: a filter that is on. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/dialogButtonFocusedTextColor" android:state_focused="true" />
+    <item android:color="?attr/dialogButtonFocusedTextColor" android:state_selected="true" />
+    <item android:color="?attr/accentColor" android:state_activated="true" />
+    <item android:color="?attr/primaryTextColor" />
+</selector>
