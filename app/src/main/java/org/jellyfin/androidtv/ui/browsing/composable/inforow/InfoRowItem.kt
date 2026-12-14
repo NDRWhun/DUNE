@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.browsing.composable.inforow
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,6 +19,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 
 /**
@@ -36,6 +39,11 @@ fun InfoRowItem(
 	// Content
 	content: @Composable RowScope.() -> Unit,
 ) {
+	if (JellyfinTheme.look != HomeStyle.CLASSIC) {
+		LookInfoRowItem(icon, contentDescription, colors, content)
+		return
+	}
+
 	val (backgroundColor, foregroundColor) = colors
 
 	val modifier = when {
@@ -67,6 +75,70 @@ fun InfoRowItem(
             }
 
 			content()
+		}
+	}
+}
+
+/**
+ * [InfoRowItem] in a look: plain values in the look's supporting text colour and font, the labels that had a light
+ * box (resolution, codecs, ratings) in an outlined box like the ratings of the look's home screen. The green and red
+ * labels (continuing, ended, new) keep their colours.
+ */
+@Composable
+private fun LookInfoRowItem(
+	icon: Painter?,
+	contentDescription: String?,
+	colors: Pair<Color, Color>,
+	content: @Composable RowScope.() -> Unit,
+) {
+	val scheme = JellyfinTheme.colorScheme
+	val boxed = colors != InfoRowColors.Transparent
+	val outlined = colors == InfoRowColors.Default
+	val shape = RoundedCornerShape(3.dp)
+
+	val modifier = when {
+		outlined -> Modifier
+			.border(1.dp, scheme.onBackgroundSecondary, shape)
+			.padding(horizontal = 4.dp)
+
+		boxed -> Modifier
+			.background(colors.first, shape)
+			.padding(horizontal = 4.dp)
+
+		else -> Modifier
+	}
+
+	ProvideTextStyle(
+		value = TextStyle(
+			color = when {
+				outlined || !boxed -> scheme.onBackgroundSecondary
+				else -> colors.second
+			},
+			fontSize = if (boxed) 10.sp else 13.sp,
+			fontWeight = if (boxed) FontWeight.Medium else FontWeight.Normal,
+		)
+	) {
+		// Only as high as the text, so the outline hugs it
+		Row(
+			horizontalArrangement = Arrangement.spacedBy(3.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			modifier = Modifier.fillMaxHeight(),
+		) {
+			Row(
+				horizontalArrangement = Arrangement.spacedBy(3.dp),
+				verticalAlignment = Alignment.CenterVertically,
+				modifier = modifier,
+			) {
+				if (icon != null) {
+					Image(
+						painter = icon,
+						contentDescription = contentDescription,
+						modifier = Modifier.size(12.dp),
+					)
+				}
+
+				content()
+			}
 		}
 	}
 }

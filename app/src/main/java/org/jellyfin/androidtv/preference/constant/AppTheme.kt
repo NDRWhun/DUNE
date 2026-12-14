@@ -58,6 +58,13 @@ enum class AppTheme(
 	/**
 	 * Near black with a purple accent. Selecting it also selects the Nocturne home style.
 	 */
-	NOCTURNE(R.string.pref_theme_nocturne),
+	NOCTURNE(R.string.pref_theme_nocturne);
+
+	companion object {
+		/**
+		 * The default theme from before the looks: the theme of the legacy Classic look when no other one is chosen.
+		 */
+		val LEGACY_DEFAULT = MUTED_PURPLE
+	}
 }
 

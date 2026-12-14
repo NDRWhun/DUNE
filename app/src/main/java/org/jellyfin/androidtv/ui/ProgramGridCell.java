@@ -16,6 +16,8 @@ import android.widget.TextView;
 
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.preference.LiveTvPreferences;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.livetv.GuideLook;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
 import org.jellyfin.androidtv.util.DateTimeExtensionsKt;
 import org.jellyfin.androidtv.util.Utils;
@@ -34,6 +36,7 @@ public class ProgramGridCell extends RelativeLayout implements RecordingIndicato
     private int mBackgroundColor = 0;
     private boolean isLast;
     private boolean isFirst;
+    private boolean mLook;
 
     public ProgramGridCell(Context context, LiveTvGuide activity, BaseItemDto program, boolean keyListen) {
         super(context);
@@ -46,6 +49,8 @@ public class ProgramGridCell extends RelativeLayout implements RecordingIndicato
         LayoutInflater inflater = LayoutInflater.from(context);
         View v = inflater.inflate(R.layout.program_grid_cell, this, false);
         this.addView(v);
+        mLook = LookViews.isLook(context);
+        if (mLook) v.setBackground(null);
 
         setFocusable(true);
 
@@ -97,6 +102,7 @@ public class ProgramGridCell extends RelativeLayout implements RecordingIndicato
             mRecIndicator.setImageResource(R.drawable.ic_record_red);
         }
 
+        if (mLook) GuideLook.initTile(this, mBackgroundColor);
 
         if (keyListen) {
             setOnClickListener(new OnClickListener() {
@@ -135,7 +141,7 @@ public class ProgramGridCell extends RelativeLayout implements RecordingIndicato
                 mBackgroundColor = getResources().getColor(R.color.guide_kids_bg);
             }
 
-            setBackgroundColor(mBackgroundColor);
+            if (!mLook) setBackgroundColor(mBackgroundColor);
         }
     }
 
@@ -143,7 +149,10 @@ public class ProgramGridCell extends RelativeLayout implements RecordingIndicato
     protected void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
 
-        if (gainFocus) {
+        if (mLook) {
+            GuideLook.styleTile(this, gainFocus, mBackgroundColor);
+            if (gainFocus) mActivity.setSelectedProgram(this);
+        } else if (gainFocus) {
             setBackgroundResource(R.drawable.channel_guide_focused_background);
             mActivity.setSelectedProgram(this);
         } else {

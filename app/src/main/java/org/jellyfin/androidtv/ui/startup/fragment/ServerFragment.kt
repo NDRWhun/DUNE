@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.startup.StartupLook
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.ui.AsyncImageView
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
 import org.jellyfin.androidtv.auth.model.AuthenticatedState
@@ -77,6 +79,7 @@ class ServerFragment : Fragment() {
 		}
 
 		_binding = FragmentServerBinding.inflate(inflater, container, false)
+		if (LookViews.isLook(requireContext())) StartupLook.styleServer(binding)
 
 		val userAdapter = UserAdapter(requireContext(), server, startupViewModel, authenticationRepository, serverUserRepository)
 		userAdapter.onItemPressed = { user ->
@@ -252,6 +255,7 @@ class ServerFragment : Fragment() {
 
 		override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
 			val view = LayoutInflater.from(parent.context).inflate(R.layout.view_circular_user_profile, parent, false)
+			if (LookViews.isLook(parent.context)) StartupLook.styleUser(view)
 			return ViewHolder(view)
 		}
 
@@ -278,6 +282,7 @@ class ServerFragment : Fragment() {
 					.translationZ(if (hasFocus) 8.8f else 0f)
 					.setDuration(200)
 					.start()
+				if (LookViews.isLook(holder.itemView.context)) StartupLook.focusUser(holder.itemView, hasFocus)
 
 				if (hasFocus) {
 					// Scroll to the focused position

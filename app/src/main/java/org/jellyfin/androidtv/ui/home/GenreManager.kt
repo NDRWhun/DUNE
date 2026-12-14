@@ -6,6 +6,7 @@ import androidx.leanback.widget.Presenter
 import androidx.leanback.widget.Row
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.constant.ChangeTriggerType
 import org.jellyfin.androidtv.constant.ImageType
@@ -317,7 +318,7 @@ class GenreManager(
 					setUniformAspect(true)
 				}
 
-				HomeFragmentBrowseRowDefRow(BrowseRowDef("Music Playlists", musicPlaylistQuery, GENRE_ITEM_LIMIT, false, true))
+				HomeFragmentBrowseRowDefRow(BrowseRowDef(context.getString(R.string.lbl_music_playlists), musicPlaylistQuery, GENRE_ITEM_LIMIT, false, true))
 					.addToRowsAdapter(context, noInfoCardPresenter, rowsAdapter)
 			}
 		}
@@ -357,7 +358,7 @@ class GenreManager(
 					}
 				// Create the row definition with chunk size and change triggers
 				val rowDef = BrowseRowDef(
-					"Collections",
+					context.getString(R.string.lbl_collections),
 					query,
 					15, // chunkSize
 					false, // preferParentThumb

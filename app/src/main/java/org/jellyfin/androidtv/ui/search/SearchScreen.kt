@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,11 +32,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +52,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -59,7 +65,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
@@ -68,10 +77,16 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.base.ColorScheme
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
+import org.jellyfin.androidtv.ui.base.lookFontFamily
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.util.ImageHelper
 import org.jellyfin.androidtv.util.ImagePreloader
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.koin.android.ext.android.inject
 import timber.log.Timber
 
@@ -88,12 +103,8 @@ fun SearchScreen(
 
 	var query by remember { mutableStateOf(initialQuery ?: "") }
 	var isSearchFocused by remember { mutableStateOf(false) }
-	var isVoiceButtonFocused by remember { mutableStateOf(false) }
-	var isClearButtonFocused by remember { mutableStateOf(false) }
 
 	val searchFieldFocusRequester = remember { FocusRequester() }
-	val voiceButtonFocusRequester = remember { FocusRequester() }
-	val clearButtonFocusRequester = remember { FocusRequester() }
 	val launchVoiceSearch: () -> Unit = {
 		onVoiceSearch()
 	}
@@ -145,6 +156,71 @@ fun SearchScreen(
 		}
 	}
 
+	SearchLayout(
+		query = query,
+		results = searchResults.toList(),
+		onQueryChange = { newQuery ->
+			query = newQuery
+			viewModel.searchDebounced(newQuery)
+			if (newQuery.isEmpty()) {
+				hideKeyboard()
+			}
+		},
+		onSearch = {
+			if (query.isNotBlank()) {
+				viewModel.searchImmediately(query)
+				hideKeyboard()
+			}
+		},
+		onClear = {
+			query = ""
+			viewModel.searchDebounced("")
+			searchFieldFocusRequester.requestFocus()
+		},
+		onSearchFocusChanged = {
+			isSearchFocused = it
+			if (it) {
+				showKeyboard()
+			}
+		},
+		onVoiceSearch = launchVoiceSearch,
+		onItemClicked = onNavigateToItem,
+		imageUrl = { item, width, height ->
+			val imageHelper: ImageHelper by (context as FragmentActivity).inject()
+			when (item.type) {
+				BaseItemKind.BOX_SET -> imageHelper.getThumbImageUrl(item, width, height)
+				else -> imageHelper.getPrimaryImageUrl(item, width, height)
+			}
+		},
+		searchFieldFocusRequester = searchFieldFocusRequester,
+		modifier = modifier,
+	)
+}
+
+/**
+ * The search page: the voice button, the search field, and the results or a message. [imageUrl] gives the address
+ * of the picture of an item at a size in pixels.
+ */
+@Composable
+internal fun SearchLayout(
+	query: String,
+	results: List<SearchResultGroup>,
+	onQueryChange: (String) -> Unit,
+	onSearch: () -> Unit,
+	onClear: () -> Unit,
+	onSearchFocusChanged: (Boolean) -> Unit,
+	onVoiceSearch: () -> Unit,
+	onItemClicked: (BaseRowItem) -> Unit,
+	imageUrl: (BaseItemDto, Int, Int) -> String?,
+	searchFieldFocusRequester: FocusRequester,
+	modifier: Modifier = Modifier,
+) {
+	val style = rememberSearchStyle()
+	var isVoiceButtonFocused by remember { mutableStateOf(false) }
+	var isClearButtonFocused by remember { mutableStateOf(false) }
+	val voiceButtonFocusRequester = remember { FocusRequester() }
+	val clearButtonFocusRequester = remember { FocusRequester() }
+
 	Column(
 		modifier = modifier
 			.fillMaxSize()
@@ -169,59 +245,42 @@ fun SearchScreen(
 			verticalAlignment = Alignment.CenterVertically
 		) {
 			TVButton(
-				onClick = launchVoiceSearch,
+				onClick = onVoiceSearch,
 				onFocusChanged = { isVoiceButtonFocused = it },
 				focusRequester = voiceButtonFocusRequester,
-				isFocused = isVoiceButtonFocused
+				isFocused = isVoiceButtonFocused,
+				style = style,
 			) {
 				Icon(
 					painterResource(R.drawable.ic_mic_filled),
 					contentDescription = stringResource(R.string.lbl_voice_search),
-					tint = if (isVoiceButtonFocused) Color.Red else Color.White,
+					tint = if (isVoiceButtonFocused) style.voiceIconFocused else style.buttonIcon,
 					modifier = Modifier.size(24.dp)
 				)
 			}
 
 			TVSearchFieldWithKeyboard(
 				value = query,
-				onValueChange = { newQuery ->
-					query = newQuery
-					viewModel.searchDebounced(newQuery)
-					if (newQuery.isEmpty()) {
-						hideKeyboard()
-					}
-				},
-				onSearch = {
-					if (query.isNotBlank()) {
-						viewModel.searchImmediately(query)
-						hideKeyboard()
-					}
-				},
-				onFocusChanged = {
-					isSearchFocused = it
-					if (it) {
-						showKeyboard()
-					}
-				},
+				onValueChange = onQueryChange,
+				onSearch = onSearch,
+				onFocusChanged = onSearchFocusChanged,
 				focusRequester = searchFieldFocusRequester,
+				style = style,
 				modifier = Modifier.weight(1f)
 			)
 
 			if (query.isNotEmpty()) {
 				TVButton(
-					onClick = {
-						query = ""
-						viewModel.searchDebounced("")
-						searchFieldFocusRequester.requestFocus()
-					},
+					onClick = onClear,
 					onFocusChanged = { isClearButtonFocused = it },
 					focusRequester = clearButtonFocusRequester,
-					isFocused = isClearButtonFocused
+					isFocused = isClearButtonFocused,
+					style = style,
 				) {
 					Icon(
 						Icons.Default.Close,
 						contentDescription = stringResource(R.string.lbl_cancel),
-						tint = if (isClearButtonFocused) Color.Black else Color.White,
+						tint = if (isClearButtonFocused) style.buttonIconFocused else style.buttonIcon,
 						modifier = Modifier.size(24.dp)
 					)
 				}
@@ -229,20 +288,22 @@ fun SearchScreen(
 		}
 
 		AnimatedVisibility(
-			visible = searchResults.isNotEmpty(),
+			visible = results.isNotEmpty(),
 			enter = fadeIn(),
 			exit = fadeOut()
 		) {
 			SearchResultsList(
-				results = searchResults.toList(),
-				onItemClicked = onNavigateToItem,
+				results = results,
+				onItemClicked = onItemClicked,
+				imageUrl = imageUrl,
+				style = style,
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f)
 			)
 		}
 
-		if (searchResults.isEmpty() && query.isNotBlank()) {
+		if (results.isEmpty() && query.isNotBlank()) {
 			Box(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -256,18 +317,18 @@ fun SearchScreen(
 					Icon(
 						Icons.Default.Search,
 						contentDescription = null,
-						tint = Color.Gray,
+						tint = style.textSecondary,
 						modifier = Modifier.size(64.dp)
 					)
 					Text(
 						text = stringResource(R.string.no_results_found),
-						color = Color.White,
-						style = MaterialTheme.typography.headlineSmall
+						color = style.text,
+						style = style.messageTitle ?: MaterialTheme.typography.headlineSmall
 					)
 					Text(
 						text = stringResource(R.string.lbl_search_try),
-						color = Color.Gray,
-						style = MaterialTheme.typography.bodyMedium
+						color = style.textSecondary,
+						style = style.messageBody ?: MaterialTheme.typography.bodyMedium
 					)
 				}
 			}
@@ -287,18 +348,18 @@ fun SearchScreen(
 					Icon(
 						Icons.Default.Search,
 						contentDescription = null,
-						tint = Color.Gray,
+						tint = style.textSecondary,
 						modifier = Modifier.size(64.dp)
 					)
 					Text(
 						text = stringResource(R.string.start_typing),
-						color = Color.White,
-						style = MaterialTheme.typography.headlineSmall
+						color = style.text,
+						style = style.messageTitle ?: MaterialTheme.typography.headlineSmall
 					)
 					Text(
 						text = stringResource(R.string.use_keyboard_or),
-						color = Color.Gray,
-						style = MaterialTheme.typography.bodyMedium
+						color = style.textSecondary,
+						style = style.messageBody ?: MaterialTheme.typography.bodyMedium
 					)
 				}
 			}
@@ -313,6 +374,7 @@ private fun TVSearchFieldWithKeyboard(
 	onSearch: () -> Unit,
 	onFocusChanged: (Boolean) -> Unit,
 	focusRequester: FocusRequester,
+	style: SearchStyle,
 	modifier: Modifier = Modifier
 ) {
 	var isFocused by remember { mutableStateOf(false) }
@@ -330,24 +392,25 @@ private fun TVSearchFieldWithKeyboard(
 		placeholder = {
 			Text(
 				stringResource(R.string.lbl_search_hint),
-				color = Color.Gray
+				color = style.fieldPlaceholder,
+				style = style.fieldPlaceholderStyle ?: LocalTextStyle.current,
 			)
 		},
 		leadingIcon = {
 			Icon(
 				Icons.Default.Search,
 				contentDescription = stringResource(R.string.lbl_search_hint),
-				tint = if (isFocused) Color.White else Color.Gray
+				tint = if (isFocused) style.fieldIconFocused else style.fieldIcon
 			)
 		},
 		colors = OutlinedTextFieldDefaults.colors(
-			focusedTextColor = Color.White,
-			unfocusedTextColor = Color.White,
-			cursorColor = Color.White,
-			focusedBorderColor = Color.White,
-			unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-			focusedContainerColor = Color.White.copy(alpha = 0.15f),
-			unfocusedContainerColor = Color.White.copy(alpha = 0.08f)
+			focusedTextColor = style.fieldText.color,
+			unfocusedTextColor = style.fieldText.color,
+			cursorColor = style.fieldCursor,
+			focusedBorderColor = style.fieldBorderFocused,
+			unfocusedBorderColor = style.fieldBorder,
+			focusedContainerColor = style.fieldContainerFocused,
+			unfocusedContainerColor = style.fieldContainer
 		),
 		keyboardOptions = KeyboardOptions(
 			imeAction = ImeAction.Search
@@ -356,11 +419,8 @@ private fun TVSearchFieldWithKeyboard(
 			onSearch = { onSearch() }
 		),
 		singleLine = true,
-		shape = RoundedCornerShape(8.dp),
-		textStyle = TextStyle(
-			fontSize = 18.sp,
-			color = Color.White
-		)
+		shape = style.fieldShape,
+		textStyle = style.fieldText
 	)
 }
 
@@ -370,6 +430,7 @@ private fun TVButton(
 	onFocusChanged: (Boolean) -> Unit,
 	focusRequester: FocusRequester,
 	isFocused: Boolean,
+	style: SearchStyle,
 	modifier: Modifier = Modifier,
 	content: @Composable () -> Unit
 ) {
@@ -377,12 +438,12 @@ private fun TVButton(
 		modifier = modifier
 			.size(50.dp)
 			.background(
-				color = if (isFocused) Color.White else Color.White.copy(alpha = 0.08f),
+				color = if (isFocused) style.buttonBackgroundFocused else style.buttonBackground,
 				shape = CircleShape
 			)
 			.border(
 				width = if (isFocused) 2.dp else 1.dp,
-				color = if (isFocused) Color.White else Color.Gray.copy(alpha = 0.5f),
+				color = if (isFocused) style.buttonBorderFocused else style.buttonBorder,
 				shape = CircleShape
 			)
 			.focusRequester(focusRequester)
@@ -408,18 +469,20 @@ private fun TVButton(
 private fun SearchResultsList(
 	results: List<SearchResultGroup>,
 	onItemClicked: (BaseRowItem) -> Unit,
+	imageUrl: (BaseItemDto, Int, Int) -> String?,
+	style: SearchStyle,
 	modifier: Modifier = Modifier
 ) {
-	val context = LocalContext.current
-
 	LazyColumn(
 		modifier = modifier,
-		verticalArrangement = Arrangement.spacedBy(34.dp)
+		verticalArrangement = Arrangement.spacedBy(style.groupSpacing)
 	) {
 		items(results, key = { it.labelRes }) { group ->
 			SearchResultGroup(
 				title = stringResource(group.labelRes),
 				items = group.items.toList(),
+				imageUrl = imageUrl,
+				style = style,
 				onItemClick = { baseItemDto ->
 					val baseRowItem = BaseItemDtoBaseRowItem(baseItemDto)
 					onItemClicked(baseRowItem)
@@ -434,17 +497,19 @@ private fun SearchResultsList(
 @Composable
 private fun SearchResultGroup(
 	title: String,
-	items: List<org.jellyfin.sdk.model.api.BaseItemDto>,
-	onItemClick: (org.jellyfin.sdk.model.api.BaseItemDto) -> Unit
+	items: List<BaseItemDto>,
+	imageUrl: (BaseItemDto, Int, Int) -> String?,
+	style: SearchStyle,
+	onItemClick: (BaseItemDto) -> Unit
 ) {
 	Column(
 		modifier = Modifier.fillMaxWidth(),
 		verticalArrangement = Arrangement.spacedBy(12.dp)
 	) {
 		Text(
-			text = title.uppercase(),
-			color = Color.White,
-			style = MaterialTheme.typography.titleMedium,
+			text = if (style.groupTitleUppercase) title.uppercase() else title,
+			color = style.groupTitle?.color ?: style.text,
+			style = style.groupTitle ?: MaterialTheme.typography.titleMedium,
 			modifier = Modifier.padding(horizontal = 20.dp)
 		)
 
@@ -455,6 +520,8 @@ private fun SearchResultGroup(
 			items(items, key = { it.id }) { item ->
 				SearchItemCard(
 					item = item,
+					imageUrl = imageUrl,
+					style = style,
 					onClick = { onItemClick(item) }
 				)
 			}
@@ -464,18 +531,18 @@ private fun SearchResultGroup(
 
 @Composable
 private fun SearchItemCard(
-	item: org.jellyfin.sdk.model.api.BaseItemDto,
+	item: BaseItemDto,
+	imageUrl: (BaseItemDto, Int, Int) -> String?,
+	style: SearchStyle,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
-	val context = LocalContext.current
-	val imageHelper: ImageHelper by (context as FragmentActivity).inject()
 	var isCardFocused by remember { mutableStateOf(false) }
 
 	val (cardWidth, cardHeight) = when (item.type) {
-		org.jellyfin.sdk.model.api.BaseItemKind.EPISODE -> Pair(220, 110)
-		org.jellyfin.sdk.model.api.BaseItemKind.MUSIC_VIDEO -> Pair(220, 110)
-		org.jellyfin.sdk.model.api.BaseItemKind.BOX_SET -> Pair(220, 110)
+		BaseItemKind.EPISODE -> Pair(220, 110)
+		BaseItemKind.MUSIC_VIDEO -> Pair(220, 110)
+		BaseItemKind.BOX_SET -> Pair(220, 110)
 		else -> Pair(120, 180)
 	}
 
@@ -486,45 +553,47 @@ private fun SearchItemCard(
 			modifier = Modifier
 				.height(cardHeight.dp)
 				.onFocusChanged { isCardFocused = it.isFocused }
-				.scale(if (isCardFocused) 1.10f else 1.0f)
+				.scale(if (isCardFocused) style.cardFocusScale else 1.0f)
 				.border(
-					width = 2.dp,
-					color = if (isCardFocused) {
-						with(LocalContext.current) {
-							val attrs = intArrayOf(R.attr.focusBorderColor)
-							val typedArray = obtainStyledAttributes(attrs)
-							val colorInt = typedArray.getColor(0, Color.White.toArgb())
-							typedArray.recycle()
-							Color(colorInt)
-						}
-					} else {
-						Color.White.copy(alpha = 0.2f)
-					},
-					shape = RoundedCornerShape(3.dp)
+					width = style.cardBorderWidth,
+					color = if (isCardFocused) style.cardBorderFocused else style.cardBorder,
+					shape = style.cardBorderShape
 				)
-				.clip(RoundedCornerShape(2.dp))
+				.clip(style.cardShape)
+				.then(if (style.cardPlaceholder != null) Modifier.background(style.cardPlaceholder) else Modifier)
 				.clickable { onClick() }
 		) {
+			val placeholder = style.cardPlaceholder?.let { ColorPainter(it) }
 			AsyncImage(
-				model = when (item.type) {
-					org.jellyfin.sdk.model.api.BaseItemKind.BOX_SET ->
-						imageHelper.getThumbImageUrl(item, cardWidth * 2, cardHeight * 2)
-					else ->
-						imageHelper.getPrimaryImageUrl(item, cardWidth * 2, cardHeight * 2)
-				},
+				model = imageUrl(item, cardWidth * 2, cardHeight * 2),
 				contentDescription = item.name,
 				modifier = Modifier.fillMaxSize(),
+				placeholder = placeholder,
+				error = placeholder,
+				fallback = placeholder,
 				contentScale = androidx.compose.ui.layout.ContentScale.Crop
+			)
+		}
+
+		// A bar under the card with focus, in looks that have one
+		style.cardFocusBar?.let { bar ->
+			Spacer(modifier = Modifier.height(7.dp))
+			Box(
+				modifier = Modifier
+					.fillMaxWidth()
+					.height(2.dp)
+					.graphicsLayer { alpha = if (isCardFocused) 1f else 0f }
+					.background(bar),
 			)
 		}
 
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(horizontal = 1.dp, vertical = 15.dp)
+				.padding(horizontal = 1.dp, vertical = style.cardTextPadding)
 		) {
 			val displayText = when (item.type) {
-				org.jellyfin.sdk.model.api.BaseItemKind.EPISODE -> {
+				BaseItemKind.EPISODE -> {
 					val seriesName = item.seriesName ?: ""
 					val episodeName = item.name ?: ""
 					val seasonNumber = item.parentIndexNumber ?: 0
@@ -541,10 +610,189 @@ private fun SearchItemCard(
 
 			Text(
 				text = displayText,
-				color = Color.White,
-				style = MaterialTheme.typography.bodyMedium,
-				maxLines = 2
+				color = if (isCardFocused) style.cardTextFocused else style.cardText,
+				style = style.cardTextStyle ?: MaterialTheme.typography.bodyMedium,
+				maxLines = 2,
+				overflow = if (style.cardTextStyle != null) TextOverflow.Ellipsis else TextOverflow.Clip,
 			)
 		}
 	}
+}
+
+/**
+ * The colours, shapes and text of the search page. The legacy Classic look keeps the page as it was
+ * ([classicSearchStyle]), the looks get their colours and font from [JellyfinTheme] ([lookSearchStyle]).
+ */
+@Immutable
+internal data class SearchStyle(
+	val text: Color,
+	val textSecondary: Color,
+	val messageTitle: TextStyle?,
+	val messageBody: TextStyle?,
+	val buttonBackground: Color,
+	val buttonBackgroundFocused: Color,
+	val buttonBorder: Color,
+	val buttonBorderFocused: Color,
+	val buttonIcon: Color,
+	val buttonIconFocused: Color,
+	val voiceIconFocused: Color,
+	val fieldText: TextStyle,
+	val fieldPlaceholder: Color,
+	val fieldPlaceholderStyle: TextStyle?,
+	val fieldIcon: Color,
+	val fieldIconFocused: Color,
+	val fieldCursor: Color,
+	val fieldBorder: Color,
+	val fieldBorderFocused: Color,
+	val fieldContainer: Color,
+	val fieldContainerFocused: Color,
+	val fieldShape: Shape,
+	val groupTitle: TextStyle?,
+	val groupTitleUppercase: Boolean,
+	val groupSpacing: Dp,
+	val cardShape: Shape,
+	val cardBorderShape: Shape,
+	val cardBorderWidth: Dp,
+	val cardBorder: Color,
+	val cardBorderFocused: Color,
+	val cardFocusScale: Float,
+	val cardPlaceholder: Color?,
+	val cardFocusBar: Color?,
+	val cardText: Color,
+	val cardTextFocused: Color,
+	val cardTextStyle: TextStyle?,
+	val cardTextPadding: Dp,
+)
+
+@Composable
+private fun rememberSearchStyle(): SearchStyle {
+	val look = JellyfinTheme.look
+	val colors = JellyfinTheme.colorScheme
+	val context = LocalContext.current
+	return remember(look, colors, context) {
+		if (look == HomeStyle.CLASSIC) classicSearchStyle(context) else lookSearchStyle(look, colors)
+	}
+}
+
+/**
+ * The search page as it always was.
+ */
+private fun classicSearchStyle(context: Context): SearchStyle {
+	val typedArray = context.obtainStyledAttributes(intArrayOf(R.attr.focusBorderColor))
+	val focusBorder = Color(typedArray.getColor(0, Color.White.toArgb()))
+	typedArray.recycle()
+
+	return SearchStyle(
+		text = Color.White,
+		textSecondary = Color.Gray,
+		messageTitle = null,
+		messageBody = null,
+		buttonBackground = Color.White.copy(alpha = 0.08f),
+		buttonBackgroundFocused = Color.White,
+		buttonBorder = Color.Gray.copy(alpha = 0.5f),
+		buttonBorderFocused = Color.White,
+		buttonIcon = Color.White,
+		buttonIconFocused = Color.Black,
+		voiceIconFocused = Color.Red,
+		fieldText = TextStyle(fontSize = 18.sp, color = Color.White),
+		fieldPlaceholder = Color.Gray,
+		fieldPlaceholderStyle = null,
+		fieldIcon = Color.Gray,
+		fieldIconFocused = Color.White,
+		fieldCursor = Color.White,
+		fieldBorder = Color.Gray.copy(alpha = 0.5f),
+		fieldBorderFocused = Color.White,
+		fieldContainer = Color.White.copy(alpha = 0.08f),
+		fieldContainerFocused = Color.White.copy(alpha = 0.15f),
+		fieldShape = RoundedCornerShape(8.dp),
+		groupTitle = null,
+		groupTitleUppercase = true,
+		groupSpacing = 34.dp,
+		cardShape = RoundedCornerShape(2.dp),
+		cardBorderShape = RoundedCornerShape(3.dp),
+		cardBorderWidth = 2.dp,
+		cardBorder = Color.White.copy(alpha = 0.2f),
+		cardBorderFocused = focusBorder,
+		cardFocusScale = 1.10f,
+		cardPlaceholder = null,
+		cardFocusBar = null,
+		cardText = Color.White,
+		cardTextFocused = Color.White,
+		cardTextStyle = null,
+		cardTextPadding = 15.dp,
+	)
+}
+
+/**
+ * The search page in [look]: the field and buttons like the look's buttons, the result rows like its home rows (the
+ * tiles' corners and focus, the row titles), all in the look's colours and font.
+ */
+private fun lookSearchStyle(look: HomeStyle, colors: ColorScheme): SearchStyle {
+	val font = lookFontFamily(look)
+	val radius = when (look) {
+		HomeStyle.NOCTURNE -> 2.dp
+		else -> 6.dp
+	}
+	val rowTitle = when (look) {
+		HomeStyle.LUMINA -> TextStyle(fontFamily = font, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.onBackground)
+		HomeStyle.NOCTURNE -> TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.onBackground)
+		else -> TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = colors.onBackground)
+	}
+	val cardText = TextStyle(
+		fontFamily = font,
+		fontWeight = if (look == HomeStyle.LUMINA) FontWeight.Bold else FontWeight.Normal,
+		fontSize = if (look == HomeStyle.LUMINA) 13.sp else 12.sp,
+		lineHeight = 16.sp,
+	)
+
+	return SearchStyle(
+		text = colors.onBackground,
+		textSecondary = colors.onBackgroundSecondary,
+		messageTitle = TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 22.sp),
+		messageBody = TextStyle(fontFamily = font, fontSize = 15.sp),
+		buttonBackground = colors.button,
+		buttonBackgroundFocused = colors.buttonFocused,
+		buttonBorder = Color.Transparent,
+		buttonBorderFocused = colors.buttonFocused,
+		buttonIcon = colors.onButton,
+		buttonIconFocused = colors.onButtonFocused,
+		voiceIconFocused = colors.onButtonFocused,
+		fieldText = TextStyle(fontFamily = font, fontSize = 18.sp, color = colors.onBackground),
+		fieldPlaceholder = colors.onBackgroundSecondary,
+		fieldPlaceholderStyle = TextStyle(fontFamily = font, fontSize = 18.sp),
+		fieldIcon = colors.onBackgroundSecondary,
+		fieldIconFocused = colors.onBackground,
+		fieldCursor = colors.focus,
+		fieldBorder = Color.Transparent,
+		fieldBorderFocused = colors.focus,
+		fieldContainer = colors.surface,
+		fieldContainerFocused = colors.surface,
+		fieldShape = when (look) {
+			HomeStyle.LUMINA -> RoundedCornerShape(percent = 50)
+			HomeStyle.NOCTURNE -> RoundedCornerShape(6.dp)
+			else -> RoundedCornerShape(4.dp)
+		},
+		groupTitle = rowTitle,
+		groupTitleUppercase = false,
+		groupSpacing = 24.dp,
+		cardShape = RoundedCornerShape(radius),
+		cardBorderShape = RoundedCornerShape(radius),
+		cardBorderWidth = when (look) {
+			HomeStyle.LUMINA -> 3.dp
+			else -> 2.dp
+		},
+		cardBorder = Color.Transparent,
+		// Nocturne shows the bar under the card instead of an outline
+		cardBorderFocused = if (look == HomeStyle.NOCTURNE) Color.Transparent else colors.focus,
+		cardFocusScale = when (look) {
+			HomeStyle.LUMINA -> 1.08f
+			else -> 1.05f
+		},
+		cardPlaceholder = colors.surface,
+		cardFocusBar = if (look == HomeStyle.NOCTURNE) colors.accent else null,
+		cardText = colors.onBackgroundSecondary,
+		cardTextFocused = colors.onBackground,
+		cardTextStyle = cardText,
+		cardTextPadding = 10.dp,
+	)
 }

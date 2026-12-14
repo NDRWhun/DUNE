@@ -8,6 +8,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
@@ -21,6 +22,8 @@ import androidx.lifecycle.ViewTreeLifecycleOwner;
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.auth.repository.UserRepository;
 import org.jellyfin.androidtv.data.model.DataRefreshService;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.livetv.GuideLook;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
 import org.jellyfin.androidtv.ui.livetv.TvManager;
 import org.jellyfin.androidtv.util.Utils;
@@ -49,6 +52,7 @@ public class LiveProgramDetailPopup {
     private Button mSeriesSettingsButton;
 
     private EmptyResponse mTuneAction;
+    private final boolean mLook;
 
     private View mAnchor;
     private int mPosLeft;
@@ -74,6 +78,8 @@ public class LiveProgramDetailPopup {
         mDButtonRow = layout.findViewById(R.id.buttonRow);
         mDInfoRow = layout.findViewById(R.id.infoRow);
         mDSimilarRow = layout.findViewById(R.id.similarRow);
+        mLook = LookViews.isLook(context);
+        if (mLook) GuideLook.stylePopup((ViewGroup) layout);
     }
 
     public boolean isShowing() {
@@ -240,6 +246,11 @@ public class LiveProgramDetailPopup {
             mFirstButton = createTuneButton();
         }
         mDSimilarRow.setVisibility(View.GONE);
+
+        if (mLook) {
+            GuideLook.stylePopupTimeline(mDTimeline);
+            GuideLook.stylePopupButtons(mDButtonRow);
+        }
     }
 
     public Button createTuneButton() {
@@ -260,11 +271,13 @@ public class LiveProgramDetailPopup {
         boolean isFav = channel.getUserData() != null && channel.getUserData().isFavorite();
 
         android.widget.ImageButton fave = addImgButton(mDButtonRow, isFav ? R.drawable.ic_heart_red : R.drawable.ic_heart);
+        fave.setTag(isFav);
         fave.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 LiveProgramDetailPopupHelperKt.toggleFavorite(LiveProgramDetailPopup.this, channel, channel -> {
                     fave.setImageDrawable(ContextCompat.getDrawable(mContext, channel.getUserData().isFavorite() ? R.drawable.ic_heart_red : R.drawable.ic_heart));
+                    if (mLook) GuideLook.styleFavorite(fave, channel.getUserData().isFavorite());
                     mTvGuide.refreshFavorite(channel.getId());
                     DataRefreshService dataRefreshService = KoinJavaComponent.<DataRefreshService>get(DataRefreshService.class);
                     dataRefreshService.setLastFavoriteUpdate(Instant.now());

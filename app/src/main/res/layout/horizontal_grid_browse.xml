@@ -59,7 +59,7 @@
             android:layout_marginStart="4dp"
             android:visibility="gone"
             android:src="@drawable/ic_star"
-            android:contentDescription="Community rating" />
+            android:contentDescription="@string/lbl_community_rating" />
 
         <TextView
             android:id="@+id/communityRating"
@@ -89,7 +89,7 @@
             android:layout_height="16dp"
             android:layout_marginStart="4dp"
             android:visibility="gone"
-            android:contentDescription="Critic rating" />
+            android:contentDescription="@string/lbl_critic_rating" />
 
         <TextView
             android:id="@+id/criticRating"

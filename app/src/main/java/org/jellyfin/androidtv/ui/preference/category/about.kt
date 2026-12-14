@@ -43,13 +43,13 @@ fun OptionsScreen.aboutCategory(fragment: Fragment) = category {
 	setTitle(R.string.pref_about_title)
 
 	link {
-		title = "Dune app version"
+		setTitle(R.string.pref_app_version)
 		content = CURRENT_VERSION
 		icon = R.drawable.dune_icon
 	}
 
 	action {
-		title = "Check for updates"
+		setTitle(R.string.look_settings_check_updates)
 		icon = R.drawable.ic_check_update
 		onActivate = {
 			checkForUpdates(fragment)

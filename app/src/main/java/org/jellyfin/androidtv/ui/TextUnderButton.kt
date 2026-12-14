@@ -6,9 +6,13 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.databinding.TextUnderButtonBinding
+import org.jellyfin.androidtv.ui.base.LookViews
+import org.jellyfin.androidtv.ui.base.LookWidgets
 import org.jellyfin.androidtv.util.dp
 
 class TextUnderButton @JvmOverloads constructor(
@@ -24,6 +28,24 @@ class TextUnderButton @JvmOverloads constructor(
 		isFocusableInTouchMode = true
 		descendantFocusability = FOCUS_BLOCK_DESCENDANTS
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) defaultFocusHighlightEnabled = false
+		if (LookViews.isLook(context)) styleLook()
+	}
+
+	/**
+	 * The button in a look: the action buttons of the look (actionButton* attributes, like the buttons of the details
+	 * page), the label under it in the look's font, brighter with focus.
+	 */
+	private fun styleLook() {
+		binding.imageButton.background = LookWidgets.actionButtonBackground(context)
+		binding.imageButton.foreground = null
+		LookWidgets.styleIcon(binding.imageButton)
+
+		binding.label.apply {
+			isDuplicateParentStateEnabled = true
+			alpha = 1f
+			setTextColor(ContextCompat.getColorStateList(context, R.color.look_row_text_secondary))
+			LookViews.applyBodyFont(this)
+		}
 	}
 
 	fun setLabel(text: String?) {

@@ -24,6 +24,8 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     private CustomPlaybackTransportControlGlue playerGlue;
     private VideoPlayerAdapter playerAdapter;
     private boolean shouldShowOverlay = true;
+    // The controls of a look replace these ones: they never show
+    private boolean controlsDisabled = false;
     private Lazy<PlaybackControllerContainer> playbackControllerContainer = inject(PlaybackControllerContainer.class);
     private final Lazy<UserSettingPreferences> userSettingPreferences = inject(UserSettingPreferences.class);
     private Lazy<ImageLoader> imageLoader = inject(ImageLoader.class);
@@ -61,7 +63,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
 
     @Override
     public void showControlsOverlay(boolean runAnimation) {
-        if (shouldShowOverlay) {
+        if (shouldShowOverlay && !controlsDisabled) {
             super.showControlsOverlay(runAnimation);
             playerAdapter.getMasterOverlayFragment().show();
         }
@@ -85,6 +87,10 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
 
     public void setShouldShowOverlay(boolean shouldShowOverlay) {
         this.shouldShowOverlay = shouldShowOverlay;
+    }
+
+    public void setControlsDisabled(boolean controlsDisabled) {
+        this.controlsDisabled = controlsDisabled;
     }
 
     public void hideOverlay() {

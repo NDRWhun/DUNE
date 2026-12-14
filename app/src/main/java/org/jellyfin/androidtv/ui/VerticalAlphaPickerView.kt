@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import androidx.core.view.children
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.databinding.ViewButtonAlphaPickerBinding
+import org.jellyfin.androidtv.ui.base.LookViews
 
 class VerticalAlphaPickerView @JvmOverloads constructor(
     context: Context,
@@ -20,11 +21,13 @@ class VerticalAlphaPickerView @JvmOverloads constructor(
     init {
         orientation = VERTICAL
 
+        val look = LookViews.isLook(context)
         val letters = "#${resources.getString(R.string.byletter_letters)}"
         letters.forEach { letter ->
             val binding = ViewButtonAlphaPickerBinding.inflate(LayoutInflater.from(context), this, false)
             binding.button.apply {
                 text = letter.toString()
+                if (look) styleLookLetter(this)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT

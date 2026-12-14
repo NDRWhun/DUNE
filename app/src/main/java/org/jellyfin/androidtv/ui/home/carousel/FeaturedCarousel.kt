@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +68,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.ShapeDefaults
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.composable.AsyncImage
 import org.jellyfin.androidtv.ui.composable.modifier.getBackdropFadingColor
@@ -275,6 +277,7 @@ private fun Android12CompatibleCarousel(
 ) {
 	val carouselFocusRequester = remember { FocusRequester() }
 	var carouselHasFocus by remember { mutableStateOf(false) }
+	val carouselDescription = stringResource(R.string.look_settings_featured)
 
 	Box(
 		modifier = modifier
@@ -323,7 +326,7 @@ private fun Android12CompatibleCarousel(
 			)
 			.clip(RoundedCornerShape(12.dp))
 			.semantics {
-				contentDescription = "Featured items carousel - Android 12 compatibility mode"
+				contentDescription = carouselDescription
 			}
 	) {
 		if (items.isNotEmpty()) {
@@ -661,7 +664,7 @@ private fun WatchNowButton(onItemSelected: () -> Unit) {
 		)
 		Spacer(Modifier.size(3.6.dp))
 		Text(
-			text = "Watch Now",
+			text = stringResource(R.string.watch_now),
 			style = MaterialTheme.typography.titleMedium.copy(
 				fontSize = 13.8.sp,
 				fontWeight = FontWeight.Medium

@@ -13,11 +13,13 @@ import android.widget.TextView;
 
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.databinding.ItemRowBinding;
+import org.jellyfin.androidtv.ui.base.LookViews;
 import org.jellyfin.androidtv.util.TimeUtils;
 import org.jellyfin.androidtv.util.sdk.BaseItemExtensionsKt;
 import org.jellyfin.sdk.model.api.BaseItemDto;
 import org.jellyfin.sdk.model.api.MediaType;
 
+import java.util.Arrays;
 import java.util.UUID;
 
 public class ItemRowView extends FrameLayout {
@@ -73,6 +75,9 @@ public class ItemRowView extends FrameLayout {
         mExtraName = binding.artistName;
         mRunTime = binding.runTime;
         mWatchedMark = binding.watchedMark;
+        if (LookViews.isLook(context)) {
+            ItemRowLook.style(mWholeRow, mItemName, Arrays.asList(mIndexNo, mExtraName, mRunTime, mWatchedMark));
+        }
         normalBackground = mWholeRow.getBackground();
         setFocusable(true);
     }
@@ -147,6 +152,7 @@ public class ItemRowView extends FrameLayout {
             mIndexNo.setBackgroundResource(R.drawable.blank10x10);
             mIndexNo.setText(Integer.toString(ourIndex));
         }
+        if (LookViews.isLook(mContext)) ItemRowLook.stylePlaying(mIndexNo, playing);
         return playing;
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.modifier.childFocusRestorer
@@ -72,7 +73,8 @@ fun Toolbar(
 		Text(
 			text = currentTime,
 			fontSize = 14.sp,
-			color = Color.White,
+			// The clock of the look's home screen, white in the legacy Classic look
+			color = if (JellyfinTheme.look == HomeStyle.CLASSIC) Color.White else JellyfinTheme.colorScheme.onBackgroundSecondary,
 			modifier = Modifier
 				.padding(end = 0.dp) // Reduced from 34dp to 24dp (about 30% less than previous)
                 .padding(horizontal = 4.dp) // Reduced horizontal padding

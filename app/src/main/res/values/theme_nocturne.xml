@@ -10,6 +10,10 @@
     <color name="nocturne_button">#26222F</color>
     <color name="nocturne_inactive">#4B4658</color>
     <color name="nocturne_rail_icon">#6F6A80</color>
+    <color name="nocturne_panel">#F0161220</color>
+    <color name="nocturne_panel_border">#338B5CF6</color>
+    <color name="nocturne_focus">#FFFFFF</color>
+    <color name="nocturne_synopsis">#D6D1E4</color>
 
     <style name="Theme.Jellyfin.Nocturne" parent="Theme.Jellyfin">
         <!-- Base colors -->
@@ -127,14 +131,77 @@
         <item name="android:popupMenuStyle">@style/PopupMenu</item>
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
         <item name="android:datePickerStyle">@style/DatePickerCustom</item>
-        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header.Look.Nocturne</item>
+
+        <!-- Look attributes (attrs.xml) -->
+        <item name="primaryTextColor">@color/nocturne_text_primary</item>
+        <item name="secondaryTextColor">@color/nocturne_text_secondary</item>
+        <item name="cardTitleTextColor">@color/nocturne_text_primary</item>
+        <item name="cardSubtitleTextColor">@color/nocturne_text_secondary</item>
+        <item name="cardFooterBackground">@color/nocturne_surface</item>
+        <item name="badgeColor">@color/nocturne_accent</item>
+        <item name="accentColor">@color/nocturne_accent</item>
+        <item name="rowHeaderTextColor">@color/nocturne_text_primary</item>
+        <item name="surfaceBackground">@color/nocturne_surface</item>
+        <item name="surfaceElevatedBackground">@color/nocturne_button</item>
+        <item name="dividerColor">@color/nocturne_inactive</item>
+        <item name="dialogWindowBackground">@drawable/look_dialog_background</item>
+        <item name="dialogBackground">@color/nocturne_panel</item>
+        <item name="dialogBorderColor">@color/nocturne_panel_border</item>
+        <item name="dialogRounding">12dp</item>
+        <item name="dialogTextColor">@color/nocturne_text_primary</item>
+        <item name="dialogSecondaryTextColor">@color/nocturne_text_secondary</item>
+        <item name="dialogButtonBackground">@color/nocturne_button</item>
+        <item name="dialogButtonTextColor">@color/nocturne_text_primary</item>
+        <item name="dialogButtonFocusedBackground">@color/nocturne_focus</item>
+        <item name="dialogButtonFocusedTextColor">@color/nocturne_background</item>
+        <item name="dialogButtonRounding">6dp</item>
+        <item name="dialogButtonSpacing">8dp</item>
+        <item name="dialogButtonAllCaps">false</item>
+        <item name="popupMenuTextColor">@color/nocturne_text_primary</item>
+        <item name="lookTitleFont">@font/inter_medium</item>
+        <item name="lookBodyFont">@font/inter_regular</item>
+        <item name="cardTitleMode">focused</item>
+        <item name="cardTitleTextSize">12sp</item>
+        <item name="cardContentTextColor">@color/nocturne_text_secondary</item>
+        <item name="cardFavoriteColor">@color/nocturne_accent</item>
+        <item name="cardImageRounding">2dp</item>
+        <item name="cardFocusScale">1.05</item>
+        <item name="cardFocusBorderWidth">0dp</item>
+        <item name="cardFocusBorderGap">0dp</item>
+        <item name="cardFocusBar">true</item>
+        <item name="lookStyle">nocturne</item>
+        <item name="actionButtonBackground">@color/nocturne_button</item>
+        <item name="actionButtonTextColor">@color/white</item>
+        <item name="actionButtonFocusedBackground">@color/nocturne_button</item>
+        <item name="actionButtonFocusedTextColor">@color/white</item>
+        <item name="actionButtonFocusedBorderColor">@color/nocturne_accent</item>
+        <item name="actionButtonFocusedBorderWidth">2dp</item>
+        <item name="actionButtonRounding">3dp</item>
+        <item name="actionButtonAllCaps">false</item>
+        <item name="actionButtonLabels">always</item>
+        <item name="detailsTitleFont">@font/oswald_regular</item>
+        <item name="detailsTitleTextSize">36sp</item>
+        <item name="detailsOverviewTextColor">@color/nocturne_synopsis</item>
+        <item name="detailsOverviewBackground">@android:color/transparent</item>
+        <item name="userAvatarShape">circle</item>
+
+        <!-- Popup and context menus: items in the look's menu text colour -->
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Small</item>
+
+        <!-- Dialogs: the builders without a theme of their own get the dialog of the look -->
+        <item name="android:alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
     </style>
 
-    <!-- Preferences theme -->
-    <style name="Theme.Jellyfin.Nocturne.Preferences" parent="Theme.Jellyfin.Preferences">
-        <item name="colorPrimary">@color/nocturne_accent_deep</item>
-        <item name="colorPrimaryDark">@color/nocturne_background</item>
-        <item name="colorAccent">@color/nocturne_accent</item>
-        <item name="android:windowBackground">@color/nocturne_background</item>
+    <!-- The old settings screens (PreferencesActivity): see-through like Theme.Jellyfin.Preferences, with the
+         panel in the colours of the look (PreferenceThemeOverlay.Jellyfin.Look) -->
+    <style name="Theme.Jellyfin.Nocturne.Preferences" parent="Theme.Jellyfin.Nocturne">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:colorBackground">@android:color/transparent</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.Jellyfin.Look</item>
     </style>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.databinding.FragmentHomeBinding
 import org.jellyfin.androidtv.databinding.FragmentHomeClassicBinding
@@ -447,7 +449,7 @@ class HomeFragment : Fragment() {
                                 .padding(horizontal = 20.dp, vertical = 16.dp)
                         ) {
                             androidx.compose.material3.Text(
-                                text = "No featured content available",
+                                text = stringResource(R.string.featured_none),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold
@@ -467,7 +469,7 @@ class HomeFragment : Fragment() {
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
                         ) {
                             androidx.compose.material3.Text(
-                                text = "Error loading featured content",
+                                text = stringResource(R.string.featured_load_error),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.error
                             )
@@ -476,7 +478,7 @@ class HomeFragment : Fragment() {
                                 onClick = { carouselViewModel.refresh() },
                                 modifier = Modifier.padding(top = 16.dp)
                             ) {
-                                androidx.compose.material3.Text("Retry")
+                                androidx.compose.material3.Text(stringResource(R.string.home_looks_retry))
                             }
                         }
                     }

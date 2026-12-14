@@ -14,6 +14,8 @@ import androidx.core.view.marginEnd
 import androidx.leanback.widget.RowPresenter
 import org.jellyfin.androidtv.data.model.InfoItem
 import org.jellyfin.androidtv.ui.DetailRowView
+import org.jellyfin.androidtv.ui.DetailsLook
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.ui.itemdetail.MyDetailsOverviewRow
 import org.jellyfin.androidtv.util.InfoLayoutHelper
 import org.jellyfin.androidtv.util.MarkdownRenderer
@@ -109,6 +111,7 @@ class MyDetailsOverviewRowPresenter(
 				)
 				params.gravity = android.view.Gravity.CENTER_VERTICAL
 				resolutionTextView.layoutParams = params
+				if (LookViews.isLook(view.context)) DetailsLook.styleInfoText(resolutionTextView)
 				binding.fdMainInfoRow.addView(resolutionTextView)
 			}
 
@@ -134,6 +137,7 @@ class MyDetailsOverviewRowPresenter(
 				)
 				params.gravity = android.view.Gravity.CENTER_VERTICAL
 				bulletTextView.layoutParams = params
+				if (LookViews.isLook(view.context)) DetailsLook.styleInfoText(bulletTextView)
 				binding.fdMainInfoRow.addView(bulletTextView, 1)
 			}
 

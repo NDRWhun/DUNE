@@ -29,6 +29,7 @@ import org.jellyfin.androidtv.ui.preference.screen.LicensesScreen
 import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.util.AppUpdater
 import org.jellyfin.androidtv.util.LocaleUtils
+import org.jellyfin.androidtv.util.applyTheme
 import org.jellyfin.sdk.api.client.ApiClient
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -66,12 +67,15 @@ class LookSettingsActivity : FragmentActivity() {
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
+		// The theme of the look, for the dialogs opened from here (like the update dialogs). Only set, never
+		// recreated: the settings draw their look themselves and a new look shows when they close.
+		applyTheme(recreate = false)
 		super.onCreate(savedInstanceState)
 
 		val look = intent.getStringExtra(EXTRA_LOOK)
 			?.let { name -> HomeStyle.entries.firstOrNull { it.name == name } }
 			?.takeIf { it != HomeStyle.CLASSIC }
-			?: HomeStyle.EMBER
+			?: HomeStyle.LUMINA
 		viewModel.start(look)
 
 		val imageSource = CoilLookImageSource(applicationContext, api, imageLoader)

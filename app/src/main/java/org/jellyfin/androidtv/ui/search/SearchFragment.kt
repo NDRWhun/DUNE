@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -41,7 +42,7 @@ class SearchFragment : Fragment() {
 				viewModel.searchImmediately(matches[0])
 			}
 		} else {
-			Toast.makeText(requireContext(), "No voice input recognized", Toast.LENGTH_SHORT).show()
+			Toast.makeText(requireContext(), R.string.voice_search_no_input, Toast.LENGTH_SHORT).show()
 		}
 	}
 
@@ -53,7 +54,7 @@ class SearchFragment : Fragment() {
 			}
 			voiceSearchLauncher.launch(intent)
 		} catch (e: Exception) {
-			Toast.makeText(requireContext(), "Voice search not supported", Toast.LENGTH_SHORT).show()
+			Toast.makeText(requireContext(), R.string.voice_search_not_available, Toast.LENGTH_SHORT).show()
 		}
 	}
 
@@ -68,17 +69,19 @@ class SearchFragment : Fragment() {
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 
 			setContent {
-				SearchScreen(
-					viewModel = viewModel,
-					initialQuery = arguments?.getString(EXTRA_QUERY),
-					onNavigateToItem = { baseRowItem ->
-						val itemLauncher: ItemLauncher by inject()
-						itemLauncher.launch(baseRowItem, null, requireContext())
-					},
-					onVoiceSearch = {
-						launchVoiceSearch()
-					}
-				)
+				JellyfinLookTheme {
+					SearchScreen(
+						viewModel = viewModel,
+						initialQuery = arguments?.getString(EXTRA_QUERY),
+						onNavigateToItem = { baseRowItem ->
+							val itemLauncher: ItemLauncher by inject()
+							itemLauncher.launch(baseRowItem, null, requireContext())
+						},
+						onVoiceSearch = {
+							launchVoiceSearch()
+						}
+					)
+				}
 			}
 		}
 	}

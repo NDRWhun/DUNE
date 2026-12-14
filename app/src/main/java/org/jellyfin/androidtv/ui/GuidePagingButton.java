@@ -8,6 +8,8 @@ import android.widget.RelativeLayout;
 
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.databinding.ProgramGridCellBinding;
+import org.jellyfin.androidtv.ui.base.LookViews;
+import org.jellyfin.androidtv.ui.livetv.GuideLook;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment;
 import org.jellyfin.androidtv.util.Utils;
@@ -29,7 +31,12 @@ public class GuidePagingButton extends RelativeLayout {
         ProgramGridCellBinding binding = ProgramGridCellBinding.inflate(inflater, this, true);
         binding.programName.setText(label);
 
-        setBackgroundColor(Utils.getThemeColor(context, R.attr.buttonDefaultNormalBackground));
+        if (LookViews.isLook(context)) {
+            binding.getRoot().setBackground(null);
+            GuideLook.initTile(this, 0);
+        } else {
+            setBackgroundColor(Utils.getThemeColor(context, R.attr.buttonDefaultNormalBackground));
+        }
         setFocusable(true);
         setOnClickListener(v -> guide.displayChannels(start, LiveTvGuideFragment.PAGE_SIZE));
     }
@@ -37,6 +44,11 @@ public class GuidePagingButton extends RelativeLayout {
     @Override
     protected void onFocusChanged(boolean hasFocus, int direction, Rect previouslyFocused) {
         super.onFocusChanged(hasFocus, direction, previouslyFocused);
+
+        if (LookViews.isLook(getContext())) {
+            GuideLook.styleTile(this, hasFocus, 0);
+            return;
+        }
 
         setBackgroundColor(Utils.getThemeColor(getContext(),
             hasFocus ? android.R.attr.colorAccent : R.attr.buttonDefaultNormalBackground));

@@ -1,5 +1,7 @@
 package org.jellyfin.androidtv.ui.picture
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -7,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.Animation
 import android.view.animation.AnimationUtils
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -21,9 +24,12 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.databinding.FragmentPictureViewerBinding
 import org.jellyfin.androidtv.ui.AsyncImageView
 import org.jellyfin.androidtv.ui.ScreensaverViewModel
+import org.jellyfin.androidtv.ui.base.LookViews
+import org.jellyfin.androidtv.ui.base.LookWidgets
 import org.jellyfin.androidtv.util.apiclient.getUrl
 import org.jellyfin.androidtv.util.apiclient.itemImages
 import org.jellyfin.androidtv.util.createKeyHandler
+import org.jellyfin.androidtv.util.dp
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.ImageType
@@ -81,6 +87,25 @@ class PictureViewerFragment : Fragment(), View.OnKeyListener {
 		}.launchIn(lifecycleScope)
 	}
 
+	/**
+	 * The buttons over the photo in a look: a panel of the look and round buttons with its focus. The legacy Classic
+	 * look keeps its button bar.
+	 */
+	private fun styleLook() {
+		val context = requireContext()
+		binding.actions.background = GradientDrawable().apply {
+			setColor(ColorUtils.setAlphaComponent(LookViews.color(context, R.attr.surfaceElevatedBackground, Color.BLACK), 0xD9))
+			cornerRadius = 28.dp(context).toFloat()
+		}
+		binding.actions.setPadding(8.dp(context), 8.dp(context), 8.dp(context), 8.dp(context))
+		arrayOf(binding.actionPrevious, binding.actionPlayPause, binding.actionNext).forEach { button ->
+			LookWidgets.styleIconButton(button)
+			button.setPadding(10.dp(context), 10.dp(context), 10.dp(context), 10.dp(context))
+		}
+		// Play and pause is activated while the slideshow runs: no accent colour for that
+		binding.actionPlayPause.imageTintList = LookWidgets.actionButtonContent(context, accent = false)
+	}
+
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
 		_binding = FragmentPictureViewerBinding.inflate(inflater, container, false)
 		binding.actionPrevious.setOnClickListener {
@@ -102,6 +127,7 @@ class PictureViewerFragment : Fragment(), View.OnKeyListener {
 				resetHideActionsTimer()
 			}
 		}
+		if (LookViews.isLook(requireContext())) styleLook()
 		return binding.root
 	}
 

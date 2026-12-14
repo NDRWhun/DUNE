@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The buttons of a dialog, in the colours of the theme (dialogButton* in attrs.xml) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Focused state (when button is selected but not pressed) -->
     <item android:state_focused="true" android:state_pressed="false">
         <shape android:shape="rectangle">
-            <solid android:color="#4DFFFFFF" />
-            <corners android:radius="4dp" />
+            <solid android:color="?attr/dialogButtonFocusedBackground" />
+            <corners android:radius="?attr/dialogButtonRounding" />
         </shape>
     </item>
-    
+
     <!-- Pressed state -->
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="#80FFFFFF" />
-            <corners android:radius="4dp" />
+            <corners android:radius="?attr/dialogButtonRounding" />
         </shape>
     </item>
-    
+
     <!-- Default state -->
     <item>
-        <color android:color="@android:color/transparent" />
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/dialogButtonBackground" />
+            <corners android:radius="?attr/dialogButtonRounding" />
+        </shape>
     </item>
 </selector>

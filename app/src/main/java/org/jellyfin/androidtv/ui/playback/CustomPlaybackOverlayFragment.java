@@ -58,9 +58,14 @@ import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragmentHelperKt;
 import org.jellyfin.androidtv.ui.livetv.TvManager;
 import org.jellyfin.androidtv.preference.UserPreferences;
+import org.jellyfin.androidtv.preference.constant.HomeStyle;
 import org.jellyfin.androidtv.ui.navigation.Destinations;
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.ui.playback.overlay.LeanbackOverlayFragment;
+import org.jellyfin.androidtv.ui.playback.overlay.look.PlayerLookController;
+import org.jellyfin.androidtv.ui.playback.overlay.look.PlayerLookHost;
+import org.jellyfin.androidtv.ui.playback.overlay.look.PlayerLookKt;
+import org.jellyfin.androidtv.ui.playback.overlay.look.PlayerLookViewKt;
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository;
 import org.jellyfin.androidtv.util.PlaybackHelper;
 import org.jellyfin.androidtv.ui.presentation.CardPresenter;
@@ -132,6 +137,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private boolean mPopupPanelVisible = false;
     private boolean navigating = false;
 
+    // The controls of the Ember, Lumina or Nocturne look, null for the original controls
+    @Nullable
+    private PlayerLookController lookController;
+    @Nullable
+    private View lookView;
+
     protected LeanbackOverlayFragment leanbackOverlayFragment;
 
     private final Lazy<org.jellyfin.sdk.api.client.ApiClient> api = inject(org.jellyfin.sdk.api.client.ApiClient.class);
@@ -167,6 +178,11 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         int mediaPosition = videoQueueManager.getValue().getCurrentMediaPosition();
 
         playbackControllerContainer.getValue().setPlaybackController(new PlaybackController(mItemsToPlay, this, mediaPosition));
+
+        // The looks have their own controls, except for live TV
+        BaseItemKind startKind = mItemsToPlay.get(Math.max(0, Math.min(mediaPosition, mItemsToPlay.size() - 1))).getType();
+        HomeStyle look = PlayerLookKt.playerLook(userPreferences.getValue().get(UserPreferences.Companion.getHomeStyle()), startKind);
+        if (look != null) lookController = new PlayerLookController(look, this, lookHost);
 
         // setup fade task
         mHideTask = () -> {
@@ -206,6 +222,18 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         binding.getRoot().addView(tvGuideBinding.getRoot());
         tvGuideBinding.getRoot().setVisibility(View.GONE);
 
+        if (lookController != null) {
+            // The controls of the look replace the original ones and take every key
+            binding.leanbackFragment.setVisibility(View.GONE);
+            binding.exoPlayerView.setFocusable(false);
+            binding.skipOverlay.setFocusable(false);
+            binding.skipOverlay.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            binding.skipOverlay.setLookStyle(lookController.getStyle());
+
+            lookView = PlayerLookViewKt.createPlayerLookView(requireContext(), lookController);
+            binding.getRoot().addView(lookView, 1, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
         binding.getRoot().setOnTouchListener((v, event) -> {
             //and then manage our fade timer
             if (mFadeEnabled) startFadeTimer();
@@ -237,6 +265,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         super.onDestroyView();
 
         binding = null;
+        lookView = null;
         // To fix race condition in hide timer
         mIsVisible = false;
     }
@@ -247,6 +276,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         if (mItemsToPlay == null || mItemsToPlay.isEmpty()) return;
 
         prepareOverlayFragment();
+        if (lookController != null && leanbackOverlayFragment != null) leanbackOverlayFragment.setControlsDisabled(true);
 
         //pre-load animations
         fadeOut = AnimationUtils.loadAnimation(requireContext(), R.anim.fade_out);
@@ -308,6 +338,11 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         // Set initial skip overlay state
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+
+        if (lookView != null) {
+            final View view = lookView;
+            view.post(view::requestFocus);
+        }
     }
 
     @Override
@@ -409,6 +444,50 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             } else {
                 Timber.d("Unknown item type clicked: %s", item != null ? item.getClass().getName() : "null");
             }
+        }
+    };
+
+    private final PlayerLookHost lookHost = new PlayerLookHost() {
+        @Override
+        public void closePlayer() {
+            CustomPlaybackOverlayFragment.this.closePlayer();
+        }
+
+        @Override
+        public boolean handleSkipPromptKey(int keyCode) {
+            if (binding == null || !binding.skipOverlay.getVisible()) return false;
+
+            // Hide without doing anything
+            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                clearSkipOverlay();
+                return true;
+            }
+
+            // Hide with seek
+            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+                Long target = binding.skipOverlay.getTargetPositionMs();
+                PlaybackController controller = playbackControllerContainer.getValue().getPlaybackController();
+                if (target == null || controller == null) return false;
+
+                setSkipOperationInProgress(true);
+                controller.seek(target, true);
+                clearSkipOverlay();
+                // Clear flag after delay to ensure seek completes
+                mHandler.postDelayed(() -> setSkipOperationInProgress(false), 100);
+                return true;
+            }
+
+            return false;
+        }
+
+        @Override
+        public void onControlsVisibilityChanged(boolean visible) {
+            if (binding != null) binding.skipOverlay.setSkipUiEnabled(!visible && !mGuideVisible && !mPopupPanelVisible);
+        }
+
+        @Override
+        public void playEpisode(@NonNull UUID id) {
+            switchToEpisode(id);
         }
     };
 
@@ -1290,6 +1369,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         binding.skipOverlay.setCurrentPositionMs(time);
         if (leanbackOverlayFragment != null)
             leanbackOverlayFragment.updateCurrentPosition();
+        if (lookController != null) lookController.onProgress();
     }
 
     public void setSecondaryTime(long time) {
@@ -1306,6 +1386,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     public void setPlayPauseActionState(final int state) {
         leanbackOverlayFragment.updatePlayState();
+        if (lookController != null) lookController.onPlayStateChanged();
     }
 
     public void clearSkipOverlay() {
@@ -1323,6 +1404,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     public void updateDisplay() {
         BaseItemDto current = playbackControllerContainer.getValue().getPlaybackController().getCurrentlyPlayingItem();
         if (current != null && getContext() != null) {
+            if (lookController != null) lookController.onItemChanged();
             leanbackOverlayFragment.mediaInfoChanged();
             leanbackOverlayFragment.onFullyInitialized();
             leanbackOverlayFragment.recordingStateChanged();

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The panel of the old settings screens in the Ember, Lumina and Nocturne themes: the leanback preference
+        panel with the look attributes (attrs.xml) of the activity theme instead of its own blue-grey colours.
+    -->
+    <style name="PreferenceThemeOverlay.Jellyfin.Look" parent="PreferenceThemeOverlayLeanback">
+        <!-- The panel, and the bar with the title of the screen -->
+        <item name="android:windowBackground">?attr/surfaceBackground</item>
+        <item name="defaultBrandColor">?attr/defaultBackground</item>
+        <!-- Category names, switches and checks -->
+        <item name="android:colorAccent">?attr/accentColor</item>
+        <item name="android:colorControlActivated">?attr/accentColor</item>
+        <item name="android:colorControlNormal">?attr/secondaryTextColor</item>
+        <!-- Titles and summaries -->
+        <item name="android:textColorPrimary">@color/preference_text_primary</item>
+        <item name="android:textColorSecondary">@color/preference_text_secondary</item>
+    </style>
+</resources>

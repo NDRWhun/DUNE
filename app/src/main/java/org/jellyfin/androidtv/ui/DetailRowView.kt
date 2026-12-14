@@ -7,6 +7,7 @@ import android.view.View
 import android.view.View.OnFocusChangeListener
 import android.widget.FrameLayout
 import org.jellyfin.androidtv.databinding.ViewRowDetailsBinding
+import org.jellyfin.androidtv.ui.base.LookViews
 
 class DetailRowView @JvmOverloads constructor(
 	context: Context,
@@ -49,5 +50,6 @@ class DetailRowView @JvmOverloads constructor(
 	init {
 		binding.fdButtonRow.setOnHierarchyChangeListener(buttonsHierarchyChangeListener)
 		binding.mainImage.clipToOutline = true
+		if (LookViews.isLook(context)) DetailsLook.style(binding)
 	}
 }

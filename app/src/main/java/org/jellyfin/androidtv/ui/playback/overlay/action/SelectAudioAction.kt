@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.PopupMenu
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.playback.PlaybackController
+import org.jellyfin.androidtv.ui.playback.audioTrackLabel
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
 
@@ -32,8 +33,12 @@ class SelectAudioAction(
 		dismissPopup()
 		popup = PopupMenu(context, view, Gravity.END).apply {
 			with(menu) {
+				val unknown = context.getString(R.string.lbl_bracket_unknown)
+				val mono = context.getString(R.string.lbl_audio_mono)
+				val stereo = context.getString(R.string.lbl_audio_stereo)
+				val locale = context.resources.configuration.locales[0]
 				for (track in audioTracks) {
-					add(0, track.index, track.index, track.displayTitle).apply {
+					add(0, track.index, track.index, track.audioTrackLabel(unknown, mono, stereo, locale)).apply {
 						isChecked = currentAudioIndex == track.index
 					}
 				}

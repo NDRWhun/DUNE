@@ -677,12 +677,12 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         sortOptions.put(2, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
         sortOptions.put(3, new SortOption(getString(R.string.lbl_premier_date), ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING));
         sortOptions.put(4, new SortOption(getString(R.string.lbl_critic_rating), ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING));
-        sortOptions.put(5, new SortOption("Airtime", ItemSortBy.AIRED_EPISODE_ORDER, SortOrder.DESCENDING));
+        sortOptions.put(5, new SortOption(getString(R.string.lbl_airtime), ItemSortBy.AIRED_EPISODE_ORDER, SortOrder.DESCENDING));
 
         // Add Sort Order category
-        sortOptions.put(100, new SortOption("Sort Order", null, null));
-        sortOptions.put(101, new SortOption("Ascending", null, SortOrder.ASCENDING));
-        sortOptions.put(102, new SortOption("Descending", null, SortOrder.DESCENDING));
+        sortOptions.put(100, new SortOption(getString(R.string.lbl_sort_order), null, null));
+        sortOptions.put(101, new SortOption(getString(R.string.lbl_ascending), null, SortOrder.ASCENDING));
+        sortOptions.put(102, new SortOption(getString(R.string.lbl_descending), null, SortOrder.DESCENDING));
 
         loadSortPreferences();
     }

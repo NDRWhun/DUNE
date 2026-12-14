@@ -52,21 +52,21 @@ class CustomSeekProvider(
 		if (trickPlayInfo == null) return
 
 		val currentTimeMs = (index * forwardTime).coerceIn(0, videoPlayerAdapter.duration)
-		val currentTile = currentTimeMs.floorDiv(trickPlayInfo.interval).toInt()
-
-		val tileSize = trickPlayInfo.tileWidth * trickPlayInfo.tileHeight
-		val tileOffset = currentTile % tileSize
-		val tileIndex = currentTile / tileSize
-
-		val tileOffsetX = tileOffset % trickPlayInfo.tileWidth
-		val tileOffsetY = tileOffset / trickPlayInfo.tileWidth
-		val offsetX = tileOffsetX * trickPlayInfo.width
-		val offsetY = tileOffsetY * trickPlayInfo.height
+		val tile = trickplayTile(
+			positionMs = currentTimeMs,
+			interval = trickPlayInfo.interval,
+			columns = trickPlayInfo.tileWidth,
+			rows = trickPlayInfo.tileHeight,
+			width = trickPlayInfo.width,
+			height = trickPlayInfo.height,
+		)
+		val offsetX = tile.x
+		val offsetY = tile.y
 
 		val url = api.trickPlayApi.getTrickplayTileImageUrl(
 			itemId = item.id,
 			width = trickPlayInfo.width,
-			index = tileIndex,
+			index = tile.index,
 			mediaSourceId = mediaSourceId,
 		)
 

@@ -34,7 +34,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.playback.overlay.look.PlayerLookSkipPrompt
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository
+import org.jellyfin.sdk.model.api.MediaSegmentType
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -91,6 +94,8 @@ class SkipOverlayView @JvmOverloads constructor(
 	private val _currentPosition = MutableStateFlow(Duration.ZERO)
 	private val _targetPosition = MutableStateFlow<Duration?>(null)
 	private val _skipUiEnabled = MutableStateFlow(true)
+	private val _segmentType = MutableStateFlow<MediaSegmentType?>(null)
+	private val _lookStyle = MutableStateFlow<HomeStyle?>(null)
 
 	var currentPosition: Duration
 		get() = _currentPosition.value
@@ -122,6 +127,24 @@ class SkipOverlayView @JvmOverloads constructor(
 			_skipUiEnabled.value = value
 		}
 
+	/**
+	 * The kind of segment the prompt skips, for its label in the looks.
+	 */
+	var segmentType: MediaSegmentType?
+		get() = _segmentType.value
+		set(value) {
+			_segmentType.value = value
+		}
+
+	/**
+	 * The look the prompt is drawn in, or null for the original prompt.
+	 */
+	var lookStyle: HomeStyle?
+		get() = _lookStyle.value
+		set(value) {
+			_lookStyle.value = value
+		}
+
 	fun setMediaSegmentRepository(repository: MediaSegmentRepository) {
 		this.mediaSegmentRepository = repository
 	}
@@ -140,6 +163,8 @@ class SkipOverlayView @JvmOverloads constructor(
 		val skipUiEnabled by _skipUiEnabled.collectAsState()
 		val currentPosition by _currentPosition.collectAsState()
 		val targetPosition by _targetPosition.collectAsState()
+		val segmentType by _segmentType.collectAsState()
+		val lookStyle by _lookStyle.collectAsState()
 
 		val visible by remember(skipUiEnabled, currentPosition, targetPosition) {
 			derivedStateOf { visible }
@@ -152,6 +177,8 @@ class SkipOverlayView @JvmOverloads constructor(
 			_targetPosition.value = null
 		}
 
-		SkipOverlayComposable(visible)
+		val style = lookStyle
+		if (style == null || style == HomeStyle.CLASSIC) SkipOverlayComposable(visible)
+		else PlayerLookSkipPrompt(visible, style, segmentType)
 	}
 }

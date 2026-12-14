@@ -29,6 +29,18 @@ private val AppTheme.style
 	}
 
 /**
+ * The theme of the old settings screens ([org.jellyfin.androidtv.ui.preference.PreferencesActivity]) for a theme:
+ * the Ember, Lumina and Nocturne themes have one in their colours, the others share the see-through default.
+ */
+val AppTheme.preferencesStyle
+	get() = when (this) {
+		AppTheme.EMBER -> R.style.Theme_Jellyfin_Ember_Preferences
+		AppTheme.LUMINA -> R.style.Theme_Jellyfin_Lumina_Preferences
+		AppTheme.NOCTURNE -> R.style.Theme_Jellyfin_Nocturne_Preferences
+		else -> R.style.Theme_Jellyfin_Preferences
+	}
+
+/**
  * Private view model for the [applyTheme] extension to store the currently set theme.
  */
 class ThemeViewModel : ViewModel() {
@@ -40,8 +52,9 @@ class ThemeViewModel : ViewModel() {
  * [FragmentActivity.onResume]. It recreates the activity when the theme changed after it was set.
  * Do not call during resume if the activity may not be recreated (like in the video player).
  *
- * [recreate] is false from onCreate, before the views exist: the theme then applies to them as they are made, and
- * recreating the activity right after it started would only build it twice.
+ * [recreate] is false from onCreate, before the views exist (before `super.onCreate` for an activity that must not
+ * start again): the theme then applies to the views as they are made, and recreating the activity right after it
+ * started would only build it twice.
  */
 fun FragmentActivity.applyTheme(recreate: Boolean = true) {
 	val viewModel by viewModels<ThemeViewModel>()

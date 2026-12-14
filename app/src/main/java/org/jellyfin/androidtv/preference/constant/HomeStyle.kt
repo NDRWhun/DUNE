@@ -11,7 +11,8 @@ enum class HomeStyle(
 	override val nameRes: Int,
 ) : PreferenceEnum {
 	/**
-	 * The original home screen.
+	 * The original home screen. A legacy look: it keeps working and looks as it always did, but gets no new theme
+	 * work. New installs start with [LUMINA].
 	 */
 	CLASSIC(R.string.pref_home_style_classic),
 

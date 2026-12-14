@@ -226,7 +226,7 @@ fun HomeToolbar(
 
                     if (isSearchFocused) {
                         Text(
-                            text = "Search",
+                            text = stringResource(R.string.lbl_search),
                             color = if (isSearchFocused) Color.Black else Color.White,
                             fontSize = 14.sp,
                             modifier = Modifier
@@ -297,7 +297,7 @@ fun HomeToolbar(
 
                     if (isLibraryFocused) {
                         Text(
-                            text = "Home",
+                            text = stringResource(R.string.lbl_home),
                             color = if (isLibraryFocused) Color.Black else Color.White,
                             fontSize = 14.sp,
                             modifier = Modifier
@@ -369,7 +369,7 @@ fun HomeToolbar(
                         // Show text when focused
                         if (isLiveTvFocused) {
                             Text(
-                                text = "Live",
+                                text = stringResource(R.string.lbl_live),
                                 color = if (isLiveTvFocused) Color.Black else Color.White,
                                 fontSize = 14.sp,
                                 modifier = Modifier
@@ -407,7 +407,7 @@ fun HomeToolbar(
                             }
 
                             if (moviesLibrary == null) {
-                                showError("No Movies library found")
+                                showError(context.getString(R.string.random_movie_no_library))
                                 return@launch
                             }
 
@@ -427,13 +427,13 @@ fun HomeToolbar(
                                     openRandomMovie(movie)
                                 }
                             } else {
-                                showError("No movies found in the library")
+                                showError(context.getString(R.string.no_movies_found))
                             }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             Timber.e(e, "Error getting random movie")
-                            showError("Error: ${e.message ?: "Unknown error"}")
+                            showError(context.getString(R.string.random_movie_error, e.message ?: context.getString(R.string.lbl_bracket_unknown)))
                         }
                     }
                 }
@@ -494,7 +494,7 @@ fun HomeToolbar(
                         // Show text when focused
                         if (isMasksFocused) {
                             Text(
-                                text = "Random",
+                                text = stringResource(R.string.lbl_random),
                                 color = if (isMasksFocused) Color.Black else Color.White,
                                 fontSize = 14.sp,
                                 modifier = Modifier
@@ -565,7 +565,7 @@ fun HomeToolbar(
 
                     if (isSettingsFocused) {
                         Text(
-                            text = "Settings",
+                            text = stringResource(R.string.lbl_settings),
                             color = if (isSettingsFocused) Color.Black else Color.White,
                             fontSize = 14.sp,
                             modifier = Modifier
@@ -634,7 +634,7 @@ fun HomeToolbar(
 
                     if (isFavoritesFocused) {
                         Text(
-                            text = "Favorites",
+                            text = stringResource(R.string.lbl_favorites),
                             color = if (isFavoritesFocused) Color.Black else Color.White,
                             fontSize = 14.sp,
                             modifier = Modifier
