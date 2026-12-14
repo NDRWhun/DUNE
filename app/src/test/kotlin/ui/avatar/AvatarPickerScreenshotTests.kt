@@ -1,6 +1,8 @@
 package org.jellyfin.androidtv.ui.avatar
 
 import androidx.compose.ui.input.key.Key
+import org.jellyfin.androidtv.preference.constant.HomeStyle
+import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
 import org.jellyfin.androidtv.ui.home.looks.shared.LookScreenshotTest
 import org.jellyfin.androidtv.ui.home.looks.shared.SampleLookData
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
@@ -56,4 +58,26 @@ class AvatarPickerScreenshotTests : LookScreenshotTest() {
 	fun failed() = capture("avatar_picker_failed") {
 		AvatarPicker(SampleLookData.user, AvatarStatus.FAILED, onPick = {}, onRemove = {})
 	}
+
+	/**
+	 * The picker in [look], with the remove button focused. Ember and the legacy Classic look are the same.
+	 */
+	private fun captureLook(look: HomeStyle) =
+		capture("avatar_picker_${look.name.lowercase()}", prepare = { press(Key.DirectionDown, times = 3) }) {
+			JellyfinLookTheme(look) {
+				AvatarPicker(userWithPicture, AvatarStatus.READY, onPick = {}, onRemove = {})
+			}
+		}
+
+	@Test
+	fun classicLook() = captureLook(HomeStyle.CLASSIC)
+
+	@Test
+	fun emberLook() = captureLook(HomeStyle.EMBER)
+
+	@Test
+	fun luminaLook() = captureLook(HomeStyle.LUMINA)
+
+	@Test
+	fun nocturneLook() = captureLook(HomeStyle.NOCTURNE)
 }
