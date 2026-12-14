@@ -35,9 +35,14 @@ New versions can be installed from the app: **Settings → About → Check for u
 ## Features
 
 ### Home screen looks
-Four home screens, chosen in **Settings → Home → Look**:
-- **Ember**, **Lumina** and **Nocturne**: full-screen home screens in the style of current streaming apps, with a featured carousel and rows such as Continue watching, genres and recommendations. Ember also has a Top 10 row.
-- **Classic**: the original DUNE home screen.
+Four looks, chosen in **Settings → Home → Look**:
+- **Ember**, **Lumina** and **Nocturne**: full-screen home screens in the style of current streaming apps, with a featured carousel and rows such as Continue watching, genres and recommendations. Ember also has a Top 10 row. New installs start on Lumina.
+- **Classic (legacy)**: the original DUNE home screen. It still works but gets no new features; anyone already using it keeps it after updating.
+
+The look also styles the rest of the app: details pages, library grids and rows, search, the user and server screens, sign-in, dialogs and menus, the music player, the TV guide and the screensaver.
+
+### Player
+In Ember, Lumina and Nocturne the video player has its own controls in the style of the look, with panels for audio and subtitles, speed and quality, and episodes, its own skip button, and look-styled Next up and Are you still watching? screens. Audio tracks are named by language and format, like "English - 5.1 Dolby Atmos", instead of their file names. Classic and Live TV keep the original controls.
 
 ### Settings
 Ember, Lumina and Nocturne each have their own settings screen in their style, grouped into Profile, Home, Playback, Subtitles, Audio, Appearance, Libraries, Screensaver, Accounts, Advanced and About. Subtitle changes show in a live preview. Classic keeps the original settings screens.
@@ -75,7 +80,7 @@ Playback of movies, series, music and Live TV with the program guide, subtitle a
 
 ## Languages
 
-DUNE's own text is in English and Hungarian. The rest of the app's text comes from the official Jellyfin Android TV client and its translations, which are made on [Jellyfin's Weblate](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv); translations made there go to the Jellyfin client, not to DUNE.
+DUNE's own text is in English, Hungarian, German, French, Spanish, Italian, Brazilian Portuguese, Dutch, Polish and Russian. The rest of the app's text comes from the official Jellyfin Android TV client and its translations, which are made on [Jellyfin's Weblate](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv); translations made there go to the Jellyfin client, not to DUNE.
 
 ## Building from source
 
