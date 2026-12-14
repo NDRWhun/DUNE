@@ -1,10 +1,6 @@
 package org.jellyfin.androidtv.ui
 
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -16,6 +12,7 @@ import androidx.core.view.setPadding
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.databinding.TextUnderButtonBinding
 import org.jellyfin.androidtv.ui.base.LookViews
+import org.jellyfin.androidtv.ui.base.LookWidgets
 import org.jellyfin.androidtv.util.dp
 
 class TextUnderButton @JvmOverloads constructor(
@@ -39,33 +36,9 @@ class TextUnderButton @JvmOverloads constructor(
 	 * page), the label under it in the look's font, brighter with focus.
 	 */
 	private fun styleLook() {
-		val rounding = LookViews.dimension(context, R.attr.actionButtonRounding, 0f)
-		val border = LookViews.dimension(context, R.attr.actionButtonFocusedBorderWidth, 0f)
-		fun shape(fill: Int, stroke: Int) = GradientDrawable().apply {
-			setColor(LookViews.color(context, fill, Color.TRANSPARENT))
-			cornerRadius = rounding
-			if (stroke != 0 && border > 0f) setStroke(border.toInt(), LookViews.color(context, stroke, Color.WHITE))
-		}
-
-		binding.imageButton.background = StateListDrawable().apply {
-			setEnterFadeDuration(context.resources.getInteger(R.integer.button_fade_duration))
-			setExitFadeDuration(context.resources.getInteger(R.integer.button_fade_duration))
-			addState(intArrayOf(android.R.attr.state_focused), shape(R.attr.actionButtonFocusedBackground, R.attr.actionButtonFocusedBorderColor))
-			addState(intArrayOf(), shape(R.attr.actionButtonBackground, 0))
-		}
+		binding.imageButton.background = LookWidgets.actionButtonBackground(context)
 		binding.imageButton.foreground = null
-		binding.imageButton.imageTintList = ColorStateList(
-			arrayOf(
-				intArrayOf(android.R.attr.state_focused),
-				intArrayOf(android.R.attr.state_activated),
-				intArrayOf(),
-			),
-			intArrayOf(
-				LookViews.color(context, R.attr.actionButtonFocusedTextColor, Color.BLACK),
-				LookViews.color(context, R.attr.accentColor, Color.WHITE),
-				LookViews.color(context, R.attr.actionButtonTextColor, Color.WHITE),
-			),
-		)
+		LookWidgets.styleIcon(binding.imageButton)
 
 		binding.label.apply {
 			isDuplicateParentStateEnabled = true

@@ -24,12 +24,18 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 
 @Composable
 fun SplashScreen() {
 	Box(
-		modifier = Modifier.background(colorResource(id = R.color.not_quite_black)),
+		// The page of the look, or the colour the legacy Classic look always had
+		modifier = Modifier.background(
+			if (JellyfinTheme.look == HomeStyle.CLASSIC) colorResource(id = R.color.not_quite_black)
+			else JellyfinTheme.colorScheme.background
+		),
 	) {
 		Column(
 			horizontalAlignment = Alignment.CenterHorizontally,

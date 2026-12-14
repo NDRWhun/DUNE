@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.startup.StartupLook
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.auth.model.UnavailableQuickConnectState
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.databinding.FragmentUserLoginBinding
@@ -54,6 +56,7 @@ class UserLoginFragment : Fragment() {
 		savedInstanceState: Bundle?
 	): View {
 		_binding = FragmentUserLoginBinding.inflate(inflater, container, false)
+		if (LookViews.isLook(requireContext())) StartupLook.styleUserLogin(binding)
 
 		binding.cancel.setOnClickListener { parentFragmentManager.popBackStack() }
 		binding.useCredentials.setOnClickListener { setLoginMethod<UserLoginCredentialsFragment>() }

@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.startup.StartupLook
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.auth.model.ConnectedState
 import org.jellyfin.androidtv.auth.model.ConnectingState
 import org.jellyfin.androidtv.auth.model.Server
@@ -43,6 +45,7 @@ import org.jellyfin.androidtv.databinding.FragmentSelectServerBinding
 import org.jellyfin.androidtv.ui.ServerButtonView
 import org.jellyfin.androidtv.ui.SpacingItemDecoration
 import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
@@ -60,6 +63,7 @@ class SelectServerFragment : Fragment() {
 	@Suppress("LongMethod")
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 		_binding = FragmentSelectServerBinding.inflate(inflater, container, false)
+		if (LookViews.isLook(requireContext())) StartupLook.styleSelectServer(binding)
 
 		// Create spacing for recycler view of 8dp
 		@Suppress("MagicNumber")
@@ -164,6 +168,7 @@ class SelectServerFragment : Fragment() {
 		binding.notifications.setContent {
 			JellyfinLookTheme {
 				val notificationsRepository = koinInject<NotificationsRepository>()
+				val classic = JellyfinTheme.look == HomeStyle.CLASSIC
 				val notifications by notificationsRepository.notifications.collectAsState()
 
 				Column(
@@ -176,12 +181,15 @@ class SelectServerFragment : Fragment() {
 							modifier = Modifier
 								.fillMaxWidth()
 								.clip(JellyfinTheme.shapes.medium)
-								.background(colorResource(id = R.color.lb_basic_card_info_bg_color)),
+								.background(
+									if (classic) colorResource(id = R.color.lb_basic_card_info_bg_color)
+									else JellyfinTheme.colorScheme.surfaceElevated
+								),
 						) {
 							Text(
 								text = notification.message,
 								modifier = Modifier.padding(10.dp),
-								color = colorResource(id = R.color.white),
+								color = if (classic) colorResource(id = R.color.white) else JellyfinTheme.colorScheme.onSurface,
 							)
 						}
 					}

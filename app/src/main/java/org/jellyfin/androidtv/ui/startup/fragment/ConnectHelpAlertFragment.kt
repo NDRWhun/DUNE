@@ -31,7 +31,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.base.Icon
+import org.jellyfin.androidtv.preference.constant.HomeStyle
 import org.jellyfin.androidtv.ui.base.JellyfinLookTheme
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.LocalTextStyle
 import org.jellyfin.androidtv.ui.base.ProvideTextStyle
 import org.jellyfin.androidtv.ui.base.Text
@@ -44,10 +46,14 @@ private fun ConnectHelpAlert(
 ) {
 	val focusRequester = remember { FocusRequester() }
 
+	// The page and text of the look, or the colours the legacy Classic look always had
+	val classic = JellyfinTheme.look == HomeStyle.CLASSIC
 	Box(
-		modifier = Modifier.background(colorResource(R.color.not_quite_black))
+		modifier = Modifier.background(
+			if (classic) colorResource(R.color.not_quite_black) else JellyfinTheme.colorScheme.background
+		)
 	) {
-		ProvideTextStyle(LocalTextStyle.current.copy(color = colorResource(R.color.white))) {
+		ProvideTextStyle(LocalTextStyle.current.copy(color = if (classic) colorResource(R.color.white) else JellyfinTheme.colorScheme.onBackground)) {
 			Row(
 				modifier = Modifier
 					.fillMaxWidth()

@@ -183,6 +183,7 @@
         <item name="detailsTitleTextSize">36sp</item>
         <item name="detailsOverviewTextColor">@color/nocturne_synopsis</item>
         <item name="detailsOverviewBackground">@android:color/transparent</item>
+        <item name="userAvatarShape">circle</item>
 
         <!-- Popup and context menus: items in the look's menu text colour -->
         <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Jellyfin.PopupMenu.Large</item>

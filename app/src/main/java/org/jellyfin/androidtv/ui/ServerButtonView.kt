@@ -10,6 +10,8 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.startup.StartupLook
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.databinding.ViewButtonServerBinding
 import org.jellyfin.androidtv.util.MenuBuilder
 import org.jellyfin.androidtv.util.popupMenu
@@ -30,6 +32,17 @@ class ServerButtonView @JvmOverloads constructor(
 		descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
 		// Use the same ripple as the default button style
 		foreground = ContextCompat.getDrawable(context, R.drawable.button_default_ripple)
+
+		if (LookViews.isLook(context)) {
+			foreground = null
+			StartupLook.styleServerButton(
+				root = binding.root,
+				name = binding.serverName,
+				details = listOf(binding.serverAddress, binding.serverVersion),
+				icon = binding.iconDefault,
+				progress = binding.iconProgress,
+			)
+		}
 	}
 
 	var name: String

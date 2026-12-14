@@ -153,6 +153,11 @@
         <attr name="detailsTitleTextSize" format="dimension" />
         <attr name="detailsOverviewTextColor" format="reference|color" />
         <attr name="detailsOverviewBackground" format="reference|color" />
+        <!-- The pictures of the users on the user selection screen: round, or with the corners of cardImageRounding -->
+        <attr name="userAvatarShape" format="enum">
+            <enum name="circle" value="0" />
+            <enum name="rounded" value="1" />
+        </attr>
     </declare-styleable>
     <declare-styleable name="StrokeTextView">
         <attr name="strokeWidth" format="float" />

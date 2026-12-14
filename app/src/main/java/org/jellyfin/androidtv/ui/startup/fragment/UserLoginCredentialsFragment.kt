@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.ui.startup.StartupLook
+import org.jellyfin.androidtv.ui.base.LookViews
 import org.jellyfin.androidtv.auth.model.ApiClientErrorLoginState
 import org.jellyfin.androidtv.auth.model.AuthenticatedState
 import org.jellyfin.androidtv.auth.model.AuthenticatingState
@@ -35,6 +37,7 @@ class UserLoginCredentialsFragment : Fragment() {
 		savedInstanceState: Bundle?
 	): View {
 		_binding = FragmentUserLoginCredentialsBinding.inflate(inflater, container, false)
+		if (LookViews.isLook(requireContext())) StartupLook.styleCredentials(binding)
 
 		with(binding.username) {
 			// Prefill username

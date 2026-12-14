@@ -103,6 +103,7 @@
         <item name="detailsTitleTextSize">26sp</item>
         <item name="detailsOverviewTextColor">?android:attr/textColorPrimary</item>
         <item name="detailsOverviewBackground">#49504E4E</item>
+        <item name="userAvatarShape">circle</item>
 
         <!-- Media Folders Buttons -->
         <item name="mediaFolderButtonBackground">@color/transparent</item>
