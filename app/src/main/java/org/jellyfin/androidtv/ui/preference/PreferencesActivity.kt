@@ -8,17 +8,22 @@ import android.view.WindowManager
 import androidx.core.os.bundleOf
 import androidx.fragment.app.FragmentActivity
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.preference.screen.UserPreferencesScreen
 import org.jellyfin.androidtv.util.LocaleUtils
+import org.jellyfin.androidtv.util.preferencesStyle
+import org.koin.android.ext.android.inject
 import android.content.Context
 
 class PreferencesActivity : FragmentActivity(R.layout.fragment_content_view) {
+	private val userPreferences by inject<UserPreferences>()
+
 	override fun attachBaseContext(newBase: Context) {
 		super.attachBaseContext(LocaleUtils.wrapContext(newBase))
 	}
 	override fun onCreate(savedInstanceState: Bundle?) {
-		// Set the theme before super.onCreate
-		setTheme(R.style.Theme_Jellyfin_Preferences)
+		// Set the theme before super.onCreate: the settings theme of the chosen theme
+		setTheme(userPreferences[UserPreferences.appTheme].preferencesStyle)
 
 		// Make the window transparent
 		window.apply {

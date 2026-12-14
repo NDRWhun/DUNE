@@ -166,11 +166,13 @@
         <item name="alertDialogTheme">@style/AlertDialogTheme</item>
     </style>
 
-    <!-- Preferences theme -->
-    <style name="Theme.Jellyfin.Ember.Preferences" parent="Theme.Jellyfin.Preferences">
-        <item name="colorPrimary">@color/ember_accent</item>
-        <item name="colorPrimaryDark">@color/ember_background</item>
-        <item name="colorAccent">@color/ember_accent</item>
-        <item name="android:windowBackground">@color/ember_background</item>
+    <!-- The old settings screens (PreferencesActivity): see-through like Theme.Jellyfin.Preferences, with the
+         panel in the colours of the look (PreferenceThemeOverlay.Jellyfin.Look) -->
+    <style name="Theme.Jellyfin.Ember.Preferences" parent="Theme.Jellyfin.Ember">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:colorBackground">@android:color/transparent</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.Jellyfin.Look</item>
     </style>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The title of a setting in the look's text colour, faded while it can't be changed -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.3" android:color="?attr/primaryTextColor" android:state_enabled="false" />
+    <item android:color="?attr/primaryTextColor" />
+</selector>

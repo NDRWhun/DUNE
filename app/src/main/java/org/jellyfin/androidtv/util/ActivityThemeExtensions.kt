@@ -29,6 +29,18 @@ private val AppTheme.style
 	}
 
 /**
+ * The theme of the old settings screens ([org.jellyfin.androidtv.ui.preference.PreferencesActivity]) for a theme:
+ * the Ember, Lumina and Nocturne themes have one in their colours, the others share the see-through default.
+ */
+val AppTheme.preferencesStyle
+	get() = when (this) {
+		AppTheme.EMBER -> R.style.Theme_Jellyfin_Ember_Preferences
+		AppTheme.LUMINA -> R.style.Theme_Jellyfin_Lumina_Preferences
+		AppTheme.NOCTURNE -> R.style.Theme_Jellyfin_Nocturne_Preferences
+		else -> R.style.Theme_Jellyfin_Preferences
+	}
+
+/**
  * Private view model for the [applyTheme] extension to store the currently set theme.
  */
 class ThemeViewModel : ViewModel() {
