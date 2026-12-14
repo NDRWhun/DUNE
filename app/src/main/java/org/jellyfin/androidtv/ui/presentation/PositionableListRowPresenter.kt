@@ -2,6 +2,8 @@ package org.jellyfin.androidtv.ui.presentation
 
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
+import androidx.leanback.widget.Presenter
 import androidx.leanback.widget.RowHeaderPresenter
 import androidx.leanback.widget.RowPresenter
 import org.jellyfin.androidtv.R
@@ -34,6 +36,9 @@ class PositionableListRowPresenter : CustomListRowPresenter {
 
         // Configure header to always be visible
         headerPresenter = object : RowHeaderPresenter() {
+            override fun onCreateViewHolder(parent: ViewGroup): Presenter.ViewHolder =
+                super.onCreateViewHolder(parent).also { CustomRowHeaderPresenter.applyLookFont(it) }
+
             override fun onSelectLevelChanged(holder: ViewHolder) {
                 super.onSelectLevelChanged(holder)
                 // Keep header always visible

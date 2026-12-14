@@ -130,7 +130,7 @@
         <item name="android:popupMenuStyle">@style/PopupMenu</item>
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
         <item name="android:datePickerStyle">@style/DatePickerCustom</item>
-        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header.Look.Nocturne</item>
 
         <!-- Look attributes (attrs.xml) -->
         <item name="primaryTextColor">@color/nocturne_text_primary</item>

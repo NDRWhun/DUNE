@@ -128,7 +128,7 @@
         <item name="android:popupMenuStyle">@style/PopupMenu</item>
         <item name="android:popupWindowStyle">@style/PopupWindow</item>
         <item name="android:datePickerStyle">@style/DatePickerCustom</item>
-        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header</item>
+        <item name="rowHeaderStyle">@style/Widget.Jellyfin.Row.Header.Look.Ember</item>
 
         <!-- Look attributes (attrs.xml) -->
         <item name="primaryTextColor">@color/ember_text_primary</item>
